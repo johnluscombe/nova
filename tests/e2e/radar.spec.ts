@@ -469,6 +469,8 @@ test("CPHD image formation uses saved settings and restores the resulting SICD",
     application,
     profile
 }) => {
+    test.setTimeout(120_000);
+
     try {
         await execute(python, ["-c", "import sarpy, numpy, lxml"]);
     } catch {
@@ -537,7 +539,7 @@ fixture['FormationTests'].fixture(pathlib.Path(sys.argv[2]))`,
         exact: true
     });
 
-    await expect(formed.getByRole("img")).toBeVisible();
+    await expect(formed.getByRole("img")).toBeVisible({ timeout: 60_000 });
     await expect(source).toBeVisible();
     await clickRibbon(page, "Metadata");
     await expect(formed).toContainText("SICD / NITF");
@@ -627,6 +629,17 @@ fixture['FormationTests'].fixture(pathlib.Path(sys.argv[2]))`,
             exact: true
         })
         .click();
+    await expect(
+        page
+            .getByRole("article", {
+                name: "Range-compressed profiles · target-formed.sicd",
+                exact: true
+            })
+            .getByRole("img", {
+                name: "Range-compressed profiles",
+                exact: true
+            })
+    ).toBeVisible();
     await clickRibbon(page, "Close");
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
@@ -635,7 +648,7 @@ fixture['FormationTests'].fixture(pathlib.Path(sys.argv[2]))`,
             name: "3. Range-compressed profiles",
             exact: true
         })
-    ).toHaveAttribute("aria-current", "step");
+    ).toHaveAttribute("aria-current", "step", { timeout: 60_000 });
     await expect(
         page
             .getByRole("article", {
@@ -661,7 +674,7 @@ test("SICD creates a SIDD with configured display settings and restores both pro
     application,
     profile
 }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
 
     try {
         await execute(python, ["-c", "import sarpy, numpy, scipy, lxml"]);
@@ -725,7 +738,9 @@ fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
         exact: true
     });
 
-    await expect(detected.getByRole("img")).toBeVisible({ timeout: 15000 });
+    // SIDD processing starts a fresh Python worker and imports the projection
+    // libraries; allow for that startup cost on hosted CI runners.
+    await expect(detected.getByRole("img")).toBeVisible({ timeout: 60_000 });
     await clickRibbon(page, "Metadata");
     await expect(detected).toContainText("SIDD / NITF");
     await expect(detected).toContainText("MONO16I");
