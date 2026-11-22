@@ -343,6 +343,23 @@
                 </div>
             </div>
             <div
+                class="ribbon-group"
+                role="group"
+                aria-labelledby="about-group-label">
+                <div class="ribbon-actions">
+                    <q-btn
+                        flat
+                        stack
+                        no-caps
+                        icon="info_outline"
+                        label="About"
+                        @click="$emit('about')" />
+                </div>
+                <div id="about-group-label" class="ribbon-group-label">
+                    About
+                </div>
+            </div>
+            <div
                 v-for="group in extraGroups"
                 :key="group.key"
                 class="ribbon-group"
@@ -433,6 +450,8 @@ defineEmits<{
     colorScale: [];
 
     settings: [];
+
+    about: [];
 
     pluginAction: [pluginId: string, actionId: string];
 

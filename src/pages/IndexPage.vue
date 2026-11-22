@@ -21,6 +21,7 @@
             @color-scale="workspace?.openColorScale()"
             @save-image="workspace?.saveImage()"
             @settings="settingsOpen = true"
+            @about="aboutOpen = true"
             @plugin-action="runPluginAction"
             @metadata="workspace?.toggleMetadata()"
             @axes="workspace?.toggleAxes()"
@@ -35,6 +36,7 @@
             @create-sidd="createSidd"
             @scaling="workspace?.setScaling($event)" />
         <SettingsDialog v-model="settingsOpen" />
+        <AboutDialog v-model="aboutOpen" />
         <q-dialog
             :model-value="!!actionMessage"
             @update:model-value="actionMessage = ''">
@@ -128,6 +130,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import ScenarioRibbon from "@/components/application/ScenarioRibbon.vue";
 import SettingsDialog from "@/components/application/SettingsDialog.vue";
+import AboutDialog from "@/components/application/AboutDialog.vue";
 import ImageWorkspace from "@/components/workspace/ImageWorkspace.vue";
 import type { ImagePluginStatus } from "../types/image";
 import type {
@@ -147,6 +150,7 @@ const scalingState = ref<ScalingState>({
 });
 const actionMessage = ref("");
 const settingsOpen = ref(false);
+const aboutOpen = ref(false);
 const busy = ref(false);
 const error = ref("");
 
