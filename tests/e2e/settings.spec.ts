@@ -42,10 +42,10 @@ test("scientific plugin settings have their own tab and save independently of ap
     application
 }) => {
     const page = await application.firstWindow();
-    // Give General enough room to fit, while the longer plugin page still scrolls.
-    await application.evaluate(({ BrowserWindow }) =>
-        BrowserWindow.getAllWindows()[0]!.setContentSize(1000, 1000)
-    );
+    // Emulate the CSS viewport: macOS can clamp native window sizes to the
+    // runner's display, leaving General scrollable despite setContentSize.
+    await page.setViewportSize({ width: 1000, height: 1000 });
+    await expect.poll(() => page.evaluate(() => innerHeight)).toBe(1000);
     const settings = page.getByRole("dialog", {
         name: "Settings",
         exact: true
@@ -136,4 +136,40 @@ test("scientific plugin settings have their own tab and save independently of ap
             exact: true
         })
     ).toHaveValue("2");
+});
+
+test("settings remain usable when a short viewport requires both tabs to scroll", async ({
+    application
+}) => {
+    const page = await application.firstWindow();
+    await page.setViewportSize({ width: 1000, height: 600 });
+    await clickRibbon(page, "Settings");
+    const settings = page.getByRole("dialog", {
+        name: "Settings",
+        exact: true
+    });
+    await expect(
+        settings.locator('.settings-panel[aria-label="Scientific Imagery"]')
+    ).toHaveCount(1);
+    // Clicking waits for the dialog's opening animation to finish before measuring.
+    await settings.getByRole("tab", { name: "General", exact: true }).click();
+    const bounds = await settings.boundingBox();
+
+    for (const tab of ["General", "Scientific Imagery"]) {
+        await settings.getByRole("tab", { name: tab, exact: true }).click();
+        expect(await settings.boundingBox()).toEqual(bounds);
+        expect(
+            await settings
+                .getByRole("tabpanel", { name: tab, exact: true })
+                .evaluate(panel => panel.scrollHeight - panel.clientHeight)
+        ).toBeGreaterThan(0);
+        await expect(
+            settings.getByRole("button", { name: "Save", exact: true })
+        ).toBeInViewport();
+        await expect(
+            settings.getByRole("button", { name: "Cancel", exact: true })
+        ).toBeInViewport();
+    }
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(settings).not.toBeVisible();
 });
