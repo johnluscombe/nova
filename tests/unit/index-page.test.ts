@@ -17,7 +17,19 @@ const workspace = vi.hoisted(() => ({
     hydrate: vi.fn(),
     snapshot: vi.fn(() => []),
     toggleMetadata: vi.fn(),
-    toggleStatistics: vi.fn()
+    toggleStatistics: vi.fn(),
+    formSicd: vi.fn(async () => {}),
+    createSidd: vi.fn(async () => {}),
+    openColorScale: vi.fn(),
+    saveImage: vi.fn(),
+    toggleAxes: vi.fn(),
+    togglePixelValues: vi.fn(),
+    toggleCrop: vi.fn(),
+    togglePolygon: vi.fn(),
+    clearRegion: vi.fn(),
+    toggleSlice: vi.fn(),
+    attachMetadata: vi.fn(),
+    setScaling: vi.fn()
 }));
 
 vi.mock("../../src/components/workspace/ImageWorkspace.vue", () => ({
@@ -80,9 +92,11 @@ stubs.QBtn = {
         '<button :disabled="disable" @click="$emit(\'click\')">{{ label }}</button>'
 };
 stubs.QDialog = {
+    name: "QDialog",
     props: ["modelValue"],
     template: '<div v-if="modelValue"><slot /></div>'
 };
+stubs.QBanner = { template: '<div><slot /><slot name="action" /></div>' };
 beforeEach(() => {
     vi.clearAllMocks();
     activeScenario.value = null;
@@ -412,4 +426,167 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
     expect(labels()).not.toContain("Metadata");
     expect(labels()).not.toContain("Slice");
     expect(labels()).not.toContain("Statistics");
+});
+
+test("scientific actions serialize processing and dispatch toolbar operations to the workspace", async () => {
+    await page();
+    const ribbon = wrapper!.getComponent({ name: "ScenarioRibbon" });
+    const workspaceComponent = wrapper!.getComponent({
+        name: "ImageWorkspace"
+    });
+    ribbon.vm.$emit("formSicd");
+    ribbon.vm.$emit("createSidd");
+    await flushPromises();
+    expect(workspace.formSicd).not.toHaveBeenCalled();
+    workspaceComponent.vm.$emit("imageContextChange", {
+        available: true,
+        scientific: true,
+        canFormSicd: true,
+        canCreateSidd: true
+    });
+    await flushPromises();
+    let finish!: () => void;
+    workspace.formSicd.mockImplementationOnce(
+        () =>
+            new Promise<void>(resolve => {
+                finish = resolve;
+            })
+    );
+    ribbon.vm.$emit("formSicd");
+    ribbon.vm.$emit("createSidd");
+    await flushPromises();
+    expect(workspace.formSicd).toHaveBeenCalledOnce();
+    expect(workspace.createSidd).not.toHaveBeenCalled();
+    ribbon.vm.$emit("pluginAction", "test", "export");
+    const drag = new Event("dragover", { cancelable: true });
+    const transfer = { dropEffect: "", files: [new File([""], "image.test")] };
+    Object.defineProperty(drag, "dataTransfer", { value: transfer });
+    window.dispatchEvent(drag);
+    expect(transfer.dropEffect).toBe("none");
+    const drop = new Event("drop", { cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: transfer });
+    window.dispatchEvent(drop);
+    await flushPromises();
+    expect(imagesMock.executeRibbonAction).not.toHaveBeenCalled();
+    expect(imagesMock.importFiles).not.toHaveBeenCalled();
+    finish();
+    await flushPromises();
+    ribbon.vm.$emit("createSidd");
+    await flushPromises();
+    expect(workspace.createSidd).toHaveBeenCalledOnce();
+    for (const [event, callback] of [
+        ["colorScale", workspace.openColorScale],
+        ["saveImage", workspace.saveImage],
+        ["axes", workspace.toggleAxes],
+        ["pixelValues", workspace.togglePixelValues],
+        ["statistics", workspace.toggleStatistics],
+        ["crop", workspace.toggleCrop],
+        ["polygon", workspace.togglePolygon],
+        ["clearRegion", workspace.clearRegion],
+        ["slice", workspace.toggleSlice],
+        ["attachMetadata", workspace.attachMetadata]
+    ] as const) {
+        ribbon.vm.$emit(event);
+        expect(callback).toHaveBeenCalledOnce();
+    }
+    ribbon.vm.$emit("scaling", "real");
+    expect(workspace.setScaling).toHaveBeenCalledWith("real");
+});
+
+test("plugin action messages can be dismissed and action errors have readable fallbacks", async () => {
+    await page();
+    const ribbon = wrapper!.getComponent({ name: "ScenarioRibbon" });
+    imagesMock.executeRibbonAction.mockResolvedValueOnce({
+        message: "Product exported"
+    });
+    ribbon.vm.$emit("pluginAction", "test", "export");
+    await flushPromises();
+    expect(wrapper!.text()).toContain("Product exported");
+    wrapper!
+        .findAllComponents({ name: "QDialog" })
+        .find(dialog => dialog.props("modelValue"))!
+        .vm.$emit("update:modelValue", false);
+    await flushPromises();
+    expect(wrapper!.text()).not.toContain("Product exported");
+    ribbon.vm.$emit("pluginAction", "test", "export");
+    imagesMock.executeRibbonAction.mockResolvedValueOnce({
+        message: "Product exported"
+    });
+    await flushPromises();
+    await click("OK");
+    expect(wrapper!.text()).not.toContain("Product exported");
+    imagesMock.executeRibbonAction.mockRejectedValueOnce("offline");
+    ribbon.vm.$emit("pluginAction", "test", "export");
+    await flushPromises();
+    expect(wrapper!.text()).toContain("Plugin action failed.");
+});
+
+test("missing decoder notices and metadata errors can be dismissed", async () => {
+    imagesMock.plugins.mockResolvedValueOnce({
+        directory: "/plugins",
+        plugins: [],
+        errors: ["Broken decoder"]
+    });
+    await page();
+    expect(wrapper!.text()).toContain("Install an image plugin");
+    expect(wrapper!.text()).toContain("Broken decoder");
+    await wrapper!.get('[aria-label="Dismiss plugin notice"]').trigger("click");
+    expect(wrapper!.text()).not.toContain("Broken decoder");
+    wrapper!
+        .getComponent({ name: "ImageWorkspace" })
+        .vm.$emit("metadataError", "Invalid JSON");
+    await flushPromises();
+    expect(wrapper!.text()).toContain("Invalid JSON");
+});
+
+test("file drops advertise copy semantics and stop after a scenario fails to open", async () => {
+    await page();
+    const transfer = {
+        dropEffect: "",
+        files: [new File([""], "scene.scenario"), new File([""], "image.test")]
+    };
+    const drag = new Event("dragover", { cancelable: true });
+    Object.defineProperty(drag, "dataTransfer", { value: transfer });
+    window.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+    expect(transfer.dropEffect).toBe("copy");
+    window.dispatchEvent(new Event("drop", { cancelable: true }));
+    scenarioMock.open.mockRejectedValueOnce(new Error("Corrupt scenario"));
+    const drop = new Event("drop", { cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: transfer });
+    window.dispatchEvent(drop);
+    await flushPromises();
+    expect(wrapper!.text()).toContain("Corrupt scenario");
+    expect(imagesMock.importFiles).not.toHaveBeenCalled();
+});
+
+test("page guards ignore image actions without a scenario and report unavailable desktop APIs", async () => {
+    await page();
+    const ribbon = wrapper!.getComponent({ name: "ScenarioRibbon" });
+    wrapper!.getComponent({ name: "ImageWorkspace" }).vm.$emit("change", []);
+    ribbon.vm.$emit("openImage");
+    await flushPromises();
+    expect(imagesMock.importFiles).not.toHaveBeenCalled();
+    expect(scenarioMock.saveWorkspace).not.toHaveBeenCalled();
+    await click("New");
+    delete window.images;
+    ribbon.vm.$emit("pluginAction", "test", "export");
+    ribbon.vm.$emit("openImage");
+    await flushPromises();
+    expect(wrapper!.text()).toContain("desktop");
+});
+
+test("failed startup restoration and invalid native file paths stay recoverable", async () => {
+    scenarioMock.restoreLast.mockRejectedValueOnce("missing database");
+    await page();
+    expect(wrapper!.text()).toContain("Unable to restore scenario.");
+    imagesMock.pathForFile.mockReturnValueOnce("");
+    const event = new Event("drop", { cancelable: true });
+    Object.defineProperty(event, "dataTransfer", {
+        value: { files: [new File([""], "scene.test")] }
+    });
+    window.dispatchEvent(event);
+    await flushPromises();
+    expect(wrapper!.text()).toContain("Unable to read dropped file paths.");
+    expect(scenarioMock.open).not.toHaveBeenCalled();
 });

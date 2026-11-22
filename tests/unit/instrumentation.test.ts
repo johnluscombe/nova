@@ -53,3 +53,47 @@ test("instrumentation preserves original Vue line locations instead of generated
         )
     ).toBeUndefined();
 });
+
+test("renderer instrumentation includes plugin-owned Vue panels but excludes native worker modules", () => {
+    const plugin = coverageInstrumentation();
+    const transform = plugin.transform as (
+        this: { getCombinedSourcemap(): unknown },
+        code: string,
+        id: string
+    ) => { code: string } | undefined;
+    const file = normalizePath(
+        path.resolve(
+            "src-electron/electron-assets/plugins/scientific-imagery/SettingsPanel.vue"
+        )
+    );
+    const context = {
+        getCombinedSourcemap: () => ({
+            version: 3,
+            sources: [file],
+            sourcesContent: ["const result = 42;"],
+            names: [],
+            mappings: "AAAA"
+        })
+    };
+    expect(transform.call(context, "const result = 42;", file)?.code).toContain(
+        "__coverage__"
+    );
+    expect(
+        transform.call(
+            context,
+            "",
+            normalizePath(
+                path.resolve(
+                    "src-electron/electron-assets/plugins/scientific-imagery/index.ts"
+                )
+            )
+        )
+    ).toBeUndefined();
+    expect(
+        transform.call(
+            context,
+            "",
+            normalizePath(path.resolve("src-electron/electron-main.ts"))
+        )
+    ).toBeUndefined();
+});

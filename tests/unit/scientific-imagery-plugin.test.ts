@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { openScientificImage } from "../../src-electron/electron-assets/plugins/scientific-imagery/index.ts";
 
@@ -429,4 +429,40 @@ test("reader failures show the actual diagnostic without font-cache chatter", as
             return true;
         }
     );
+});
+
+test("untrusted formation sidecars cannot bypass version, count, or size limits", async () => {
+    const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+    const directory = await mkdtemp(
+        path.join(tmpdir(), "nova-sidecar-limits-")
+    );
+    const file = path.join(directory, "formed.sicd");
+    const run = async () => ({
+        stdout: JSON.stringify({
+            width: 2,
+            height: 2,
+            previewDataUrl: "data:image/png;base64,eA==",
+            metadata: {
+                "Image formation application": "Nova CPU backprojection"
+            }
+        })
+    });
+
+    try {
+        for (const invalid of [
+            JSON.stringify({ version: 2, products: [] }),
+            JSON.stringify({ version: 1, products: Array(13).fill({}) }),
+            " ".repeat(4 * 1024 * 1024 + 1)
+        ]) {
+            await writeFile(`${file}.formation.json`, invalid);
+            const result = await openScientificImage(file, {}, run);
+            assert.equal(result.formationProducts, undefined);
+            assert.match(
+                String(result.metadata?.["Formation previews"]),
+                /Unavailable/
+            );
+        }
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
 });

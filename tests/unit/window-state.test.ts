@@ -1,4 +1,4 @@
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -73,4 +73,22 @@ test("rejects malformed native window preferences", () => {
         expect(fitWindowState(invalid, [primary])).toBeUndefined();
     }
     expect(fitWindowState(state, [])).toBeUndefined();
+});
+
+test("an unwritable window-state destination does not prevent application shutdown", async () => {
+    const directory = await mkdtemp(
+        path.join(tmpdir(), "nova-state-write-error-")
+    );
+    const blocked = path.join(directory, "not-a-directory");
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+        await writeFile(blocked, "existing file");
+        expect(() =>
+            saveWindowState(path.join(blocked, "window-state.json"), state)
+        ).not.toThrow();
+        expect(warning).toHaveBeenCalledOnce();
+    } finally {
+        warning.mockRestore();
+        await rm(directory, { recursive: true, force: true });
+    }
 });

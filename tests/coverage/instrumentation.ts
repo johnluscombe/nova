@@ -22,6 +22,9 @@ export function coverageInstrumentation(): Plugin {
     // directory before comparing it with module IDs. The trailing slash keeps
     // sibling directories such as src-other from matching.
     const sourceRoot = normalizePath(path.resolve("src")) + "/";
+    const pluginRoot =
+        normalizePath(path.resolve("src-electron/electron-assets/plugins")) +
+        "/";
 
     return {
         name: "nova-istanbul",
@@ -43,7 +46,12 @@ export function coverageInstrumentation(): Plugin {
             // Measure application code only, excluding dependencies, tests,
             // Electron entrypoints, and non-executable assets such as styles.
             if (
-                !filename?.startsWith(sourceRoot) ||
+                !filename ||
+                !(
+                    filename.startsWith(sourceRoot) ||
+                    (filename.startsWith(pluginRoot) &&
+                        filename.endsWith(".vue"))
+                ) ||
                 !/\.(vue|ts|js)$/.test(filename)
             ) {
                 return;

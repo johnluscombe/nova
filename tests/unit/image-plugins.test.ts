@@ -61,6 +61,53 @@ test("no plugins means no supported filters or image opening", () =>
         );
     }));
 
+test("plugin output validation rejects escaped crops and mismatched scaling", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "invalid-output",
+            `export default { open() { return {width: 4, height: 4, scaling: 'amplitude'}; }, crop() { return '/outside.png'; } };`
+        );
+        await host.reload();
+        const file = path.join(directory, "source.test");
+        await host.open(file);
+        await assert.rejects(
+            host.crop(file, "invalid-output", directory, {
+                left: 0,
+                top: 0,
+                width: 2,
+                height: 2,
+                sourceWidth: 4,
+                sourceHeight: 4
+            }),
+            /invalid cropped image path/
+        );
+        await assert.rejects(
+            host.open(file, "invalid-output", "real"),
+            /requested scaling/
+        );
+    }));
+
+test("bundled plugins are discovered in directory order", () =>
+    fixture(async directory => {
+        const bundled = path.join(directory, "bundled");
+        const installed = path.join(directory, "installed");
+        await mkdir(bundled);
+        for (const name of ["z-last", "a-first"]) {
+            await plugin(
+                bundled,
+                name,
+                "export default { open() { return {}; } };"
+            );
+        }
+        const host = new ImagePlugins(installed, bundled);
+        const state = await host.reload();
+        assert.deepEqual(
+            state.plugins.map(item => item.id),
+            ["a-first", "z-last"]
+        );
+    }));
+
 test("discovers plugins, isolates failures, invokes plugin-owned file I/O, and reloads additions", () =>
     fixture(async (directory, host) => {
         await host.reload();
@@ -1070,4 +1117,139 @@ test("legacy Scientific Imagery overrides retain source-unit color controls when
         });
 
         assert.equal(colored.metadata?.Color, "#0000ff");
+    }));
+
+test("raster exports choose the matching provider, preserve options, and reject invalid scaling", () =>
+    fixture(async (directory, host) => {
+        const code = `import { writeFile } from 'node:fs/promises'; export default {
+            open() { return {}; },
+            async exportImage(input, output, parameters, scaling, colorScale) {
+                await writeFile(output, JSON.stringify({ input, parameters, scaling, colorScale }));
+            }
+        };`;
+        await plugin(directory, "nova.raster", code, {
+            parameters: { python: "raster-python" }
+        });
+        await plugin(directory, "nova.sicd", code, {
+            parameters: { python: "radar-python" }
+        });
+        await host.reload();
+        const output = path.join(directory, "export.json");
+        const { readFile } = await import("node:fs/promises");
+        const color = {
+            minimum: 0,
+            maximum: 10,
+            colors: ["#000000", "#ffffff"]
+        };
+        for (const [input, interpreter] of [
+            ["source.sicd", "radar-python"],
+            ["source.png", "raster-python"]
+        ]) {
+            await host.exportRaster(input!, output, "real", color);
+            assert.deepEqual(JSON.parse(await readFile(output, "utf8")), {
+                input,
+                parameters: { python: interpreter },
+                scaling: "real",
+                colorScale: color
+            });
+        }
+        await assert.rejects(
+            host.exportRaster("source.png", output, "invalid" as never),
+            /Invalid export scaling/
+        );
+        await host.exportRaster("source.png", output);
+        assert.equal(
+            JSON.parse(await readFile(output, "utf8")).scaling,
+            undefined
+        );
+        await rm(path.join(directory, "nova.raster"), {
+            recursive: true,
+            force: true
+        });
+        await host.reload();
+        await host.exportRaster("source.png", output);
+        assert.equal(
+            JSON.parse(await readFile(output, "utf8")).parameters.python,
+            "radar-python"
+        );
+    }));
+
+test("exports without a suitable provider explain how to enable them", () =>
+    fixture(async (_directory, host) => {
+        await assert.rejects(
+            host.exportRaster("source.png", "out.png"),
+            /requires a raster export plugin/
+        );
+    }));
+
+test("decoders cannot advertise malformed capabilities, scaling, power references, or axes", () =>
+    fixture(async (directory, host) => {
+        const invalid = [
+            { supportsSourcePixels: "yes" },
+            { scalingOptions: ["real"], scaling: "amplitude" },
+            { peakPower: -1 },
+            { width: 0 },
+            {
+                axes: {
+                    row: {
+                        label: "Distance",
+                        unit: "m",
+                        origin: 0,
+                        spacing: 1
+                    },
+                    column: {
+                        label: "Distance",
+                        unit: "m",
+                        origin: 0,
+                        spacing: 1
+                    }
+                }
+            }
+        ];
+        for (const [index, result] of invalid.entries()) {
+            await plugin(
+                directory,
+                `bad-${index}`,
+                `export default { open() { return ${JSON.stringify(result)}; } };`
+            );
+        }
+        await host.reload();
+        for (const index of invalid.keys()) {
+            await assert.rejects(
+                host.open("source.test", `bad-${index}`),
+                /Invalid image/
+            );
+        }
+    }));
+
+test("SIDD creation opens its result and invalid region output is rejected", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "processor",
+            `export default {
+            open() { return { width: 8, height: 8, metadata: { Format: 'SICD / NITF' } }; },
+            createSidd() {},
+            readRegion() { return { statistics: { Mean: 'not a number' }, valueLabel: 'Intensity', sampled: false, sampleCount: 1 }; }
+        };`,
+            { extensions: ["test", "sidd"] }
+        );
+        await host.reload();
+        await host.open("source.test", "processor");
+        const { defaultSiddSettings } = await import("../../src/types/sidd");
+        const result = await host.createSidd(
+            "source.test",
+            "processor",
+            "detected.sidd",
+            defaultSiddSettings
+        );
+        assert.equal(result.name, "detected.sidd");
+        await assert.rejects(
+            host.readRegion("source.test", "processor", [
+                { row: 0, column: 0 },
+                { row: 3, column: 0 },
+                { row: 3, column: 3 }
+            ]),
+            /invalid region statistics/
+        );
     }));

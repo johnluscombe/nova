@@ -24,7 +24,7 @@
         "test:coverage": "vitest run --coverage",
         "test:e2e:coverage": "cross-env NOVA_COVERAGE=1 npm run test:e2e",
         "test:coverage:all": "shx rm -rf coverage/combined && npm run test:coverage && npm run test:e2e:coverage && npm run coverage:merge",
-        "coverage:merge": "shx rm -rf coverage/combined && shx mkdir -p coverage/combined/inputs coverage/combined/merged && shx cp coverage/unit/coverage-final.json coverage/combined/inputs/unit.json && shx cp coverage/playwright/coverage-playwright.json coverage/combined/inputs/playwright.json && nyc merge coverage/combined/inputs coverage/combined/merged/coverage.json && npm run coverage:report",
+        "coverage:merge": "node scripts/merge-coverage.ts && npm run coverage:report",
         "coverage:report": "nyc report --temp-dir coverage/combined/merged --report-dir coverage/combined --exclude-after-remap=false --reporter=text-summary --reporter=html --reporter=lcovonly --reporter=json --reporter=json-summary"
     },
     "dependencies": {

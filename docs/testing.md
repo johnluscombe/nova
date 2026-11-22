@@ -47,7 +47,7 @@ in `coverage/playwright/raw/` for inspection.
 ### Combined coverage
 
 `npm run test:coverage:all` runs both suites with coverage and generates a single
-Istanbul report in `coverage/combined/` using `nyc merge` and `nyc report`. The final summary’s **Lines**
+Istanbul report in `coverage/combined/` using Istanbul's coverage-map merger and `nyc report`. The final summary’s **Lines**
 percentage is the single overall metric. Shared files are merged by source path:
 a line covered by either suite is covered in the combined report. Percentages
 are computed from merged counts, not averaged between suites.
@@ -60,9 +60,9 @@ remain outside the combined scope.
 `npm run coverage:merge` merges existing unit and Playwright reports without
 rerunning tests. Use it only for reports from the same checkout; use
 `npm run test:coverage:all` to generate fresh reports together. Both input reports
-must be present. The full command stops if either suite fails. File staging uses `shx` for
-cross-platform npm scripts; `nyc merge` and `nyc report` perform the merge and
-report generation directly.
+must be present. The full command stops if either suite fails. The merge script normalizes Windows and POSIX path
+separators before combining coverage, so a file covered by both suites is counted
+once. `nyc report` generates the final reports.
 
 The Playwright coverage reporter optionally accepts an existing Istanbul JSON
 file instead of merging its default `coverage/playwright/raw/*.json` inputs:
@@ -100,6 +100,12 @@ Vite's combined source map directly to Istanbul, preserving original Vue SFC
 locations. A regression test verifies that generated line 1 remaps to original
 line 5 before merging. Avoid replacing those maps with identity maps: that makes
 unit and e2e coverage refer to different lines in the same Vue source file.
+
+Plugin-owned Vue settings panels are included alongside the main renderer. The
+combined percentage measures TypeScript/Vue code in the configured scope, not
+Python readers or the native Electron main/preload entrypoints. Those entrypoints
+retain their existing exclusions; native behavior is also exercised by Electron
+tests and worker command contracts by unit tests.
 
 ## GitHub Actions
 

@@ -170,3 +170,43 @@ test("SIDD plane metadata uses the product reference point and spacing", () => {
         column: { ...axes.column, label: "Column distance" }
     });
 });
+
+test("malformed scientific axis metadata reports the invalid field instead of inventing geometry", () => {
+    for (const patch of [
+        { Grid: { Type: "INVALID" } },
+        { Grid: { Type: "PLANE", Row: { SS: 0 }, Col: { SS: 1 } } },
+        {
+            Grid: { Type: "PLANE", Row: { SS: 1 }, Col: { SS: 1 } },
+            ImageData: {
+                NumRows: 20,
+                NumCols: 40,
+                FirstRow: -1,
+                FirstCol: 0,
+                SCPPixel: { Row: 0, Col: 0 }
+            }
+        },
+        { ImageData: { NumRows: "20", NumCols: 40 } },
+        { Grid: { Type: "PLANE", Row: { SS: "one" }, Col: { SS: 1 } } }
+    ]) {
+        const candidate = metadataAxesCandidates({
+            ...image,
+            attachedMetadata: [
+                attached({
+                    SICD: {
+                        Grid: { Type: "PLANE", Row: { SS: 1 }, Col: { SS: 1 } },
+                        ImageData: {
+                            NumRows: 20,
+                            NumCols: 40,
+                            FirstRow: 0,
+                            FirstCol: 0,
+                            SCPPixel: { Row: 0, Col: 0 }
+                        },
+                        ...patch
+                    }
+                })
+            ]
+        });
+        expect(candidate[0]!.error).toBeTruthy();
+        expect(candidate[0]!.axes).toBeUndefined();
+    }
+});

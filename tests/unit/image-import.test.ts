@@ -140,3 +140,60 @@ test("invalid metadata is reported without discarding the rest of the import", (
         await writeFile(json, " ".repeat(5 * 1024 * 1024 + 1));
         expect((await readMetadata(json)).error).toContain("exceeds 5 MB");
     }));
+
+test("imports reject excessive metadata and report unsupported or unmatched input", () =>
+    fixture(async directory => {
+        const imports = path.join(directory, "imports");
+        const json = path.join(directory, "alone.json");
+        await writeFile(json, "{}");
+        expect(
+            (await readMetadata(path.join(directory, "image.png"))).error
+        ).toContain("JSON file");
+        await expect(
+            prepareImport(
+                Array.from({ length: 33 }, (_, i) =>
+                    path.join(directory, `${i}.json`)
+                ),
+                imports,
+                new Set(["tif"])
+            )
+        ).rejects.toThrow(/at most 32/);
+        const result = await prepareImport(
+            [json, path.join(directory, "missing.zip")],
+            imports,
+            new Set(["tif"])
+        );
+        expect(result.errors.join("\n")).toContain("No image match");
+        expect(result.errors.join("\n")).toContain("No supported images");
+        expect(result.errors.join("\n")).toContain("missing.zip");
+        const empty = path.join(directory, "empty.zip");
+        await writeFile(
+            empty,
+            zipSync({ "notes.txt": strToU8("not imagery") })
+        );
+        expect(await extractImages(empty, imports, new Set(["tif"]))).toEqual(
+            []
+        );
+        expect(await readdir(imports)).toEqual([]);
+    }));
+
+test("ZIP member-count limits stop resource exhaustion and clean partial extraction", () =>
+    fixture(async directory => {
+        const archive = path.join(directory, "many.zip");
+        const imports = path.join(directory, "imports");
+        await writeFile(
+            archive,
+            zipSync(
+                Object.fromEntries(
+                    Array.from({ length: 10001 }, (_, i) => [
+                        `${i}.txt`,
+                        new Uint8Array()
+                    ])
+                )
+            )
+        );
+        await expect(
+            extractImages(archive, imports, new Set(["tif"]))
+        ).rejects.toThrow(/10,000 entries/);
+        expect(await readdir(imports)).toEqual([]);
+    }));

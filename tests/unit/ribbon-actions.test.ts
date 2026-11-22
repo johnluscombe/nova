@@ -1,0 +1,186 @@
+// @vitest-environment jsdom
+import { expect, test } from "vitest";
+import { mount } from "@vue/test-utils";
+import type { Component } from "vue";
+import Ribbon from "../../src/components/application/ScenarioRibbon.vue";
+
+test("ribbon commands, scaling choices, and plugin actions retain their declared identities", async () => {
+    const container = { template: "<div><slot /></div>" };
+    const stubs: Record<string, Component> = Object.fromEntries(
+        [
+            "QMenu",
+            "QList",
+            "QItemSection",
+            "QIcon",
+            "QSeparator",
+            "QLinearProgress"
+        ].map(name => [name, container])
+    );
+    stubs.QTabs = {
+        name: "QTabs",
+        props: ["modelValue"],
+        emits: ["update:modelValue"],
+        template: "<div><slot /></div>"
+    };
+    stubs.QTab = { props: ["label"], template: "<span>{{ label }}</span>" };
+    stubs.QBtn = {
+        props: ["label", "disable"],
+        emits: ["click"],
+        template:
+            '<div><button :disabled="disable" @click="$emit(\'click\')">{{ label }}</button><slot /></div>'
+    };
+    stubs.QItem = {
+        props: ["disable"],
+        emits: ["click"],
+        template:
+            '<button :disabled="disable" @click="$emit(\'click\')"><slot /></button>'
+    };
+    const wrapper = mount(Ribbon, {
+        props: {
+            busy: false,
+            hasScenario: true,
+            hasActiveWidget: true,
+            hasSliceImage: true,
+            hasActiveStatistics: true,
+            axesActive: true,
+            pixelValuesActive: true,
+            sliceModeActive: true,
+            cropState: { available: true, active: true },
+            regionState: { available: true, selected: true, drawing: true },
+            imageContext: {
+                available: true,
+                scientific: true,
+                canSave: true,
+                canFormSicd: true,
+                canCreateSidd: true
+            },
+            scalingState: {
+                options: ["amplitude", "real"],
+                value: "amplitude",
+                loading: false
+            },
+            pluginStatus: {
+                directory: "/plugins",
+                errors: [],
+                plugins: [
+                    {
+                        apiVersion: 1,
+                        id: "test",
+                        name: "Test",
+                        main: "index.ts",
+                        extensions: ["test"],
+                        ribbon: {
+                            tabs: [
+                                {
+                                    id: "home",
+                                    label: "Home",
+                                    groups: [
+                                        {
+                                            id: "file",
+                                            label: "File",
+                                            buttons: [
+                                                {
+                                                    id: "file-action",
+                                                    label: "Plugin file"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            id: "image",
+                                            label: "Image",
+                                            buttons: [
+                                                {
+                                                    id: "image-action",
+                                                    label: "Plugin image"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    id: "tools",
+                                    label: "Tools",
+                                    groups: [
+                                        {
+                                            id: "extra",
+                                            label: "Extra",
+                                            buttons: [
+                                                {
+                                                    id: "extra-action",
+                                                    label: "Plugin extra",
+                                                    requiresScenario: true
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        global: { stubs, directives: { "close-popup": () => {} } }
+    });
+    const click = async (label: string) => {
+        await wrapper
+            .findAll("button")
+            .find(button => button.text() === label)!
+            .trigger("click");
+    };
+
+    try {
+        for (const [label, event] of [
+            ["New", "newScenario"],
+            ["Open", "openScenario"],
+            ["Close", "closeScenario"],
+            ["Add Image", "openImage"],
+            ["Save", "saveImage"],
+            ["Settings", "settings"],
+            ["About", "about"]
+        ]) {
+            await click(label!);
+            expect(wrapper.emitted(event!)).toHaveLength(1);
+        }
+        await click("Plugin file");
+        await click("Plugin image");
+        expect(wrapper.emitted("pluginAction")).toEqual([
+            ["test", "file-action"],
+            ["test", "image-action"]
+        ]);
+        wrapper
+            .getComponent({ name: "QTabs" })
+            .vm.$emit("update:modelValue", "image-tools");
+        await wrapper.vm.$nextTick();
+        for (const [label, event] of [
+            ["Form SICD", "formSicd"],
+            ["Create SIDD", "createSidd"],
+            ["Metadata", "metadata"],
+            ["Axes", "axes"],
+            ["Pixel Values", "pixelValues"],
+            ["Statistics", "statistics"],
+            ["Color Scale", "colorScale"],
+            ["Crop", "crop"],
+            ["Attach Metadata", "attachMetadata"],
+            ["Polygon", "polygon"],
+            ["Clear Region", "clearRegion"],
+            ["Slice", "slice"]
+        ]) {
+            await click(label!);
+            expect(wrapper.emitted(event!)).toHaveLength(1);
+        }
+        await click("Real");
+        expect(wrapper.emitted("scaling")).toEqual([["real"]]);
+        wrapper
+            .getComponent({ name: "QTabs" })
+            .vm.$emit("update:modelValue", "test:tools");
+        await wrapper.vm.$nextTick();
+        await click("Plugin extra");
+        expect(wrapper.emitted("pluginAction")?.at(-1)).toEqual([
+            "test",
+            "extra-action"
+        ]);
+    } finally {
+        wrapper.unmount();
+    }
+});

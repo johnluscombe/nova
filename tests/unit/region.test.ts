@@ -18,6 +18,7 @@ test("polygon validation rejects crossings, degenerate shapes and out-of-bounds 
 
     for (const points of [
         rectangle.slice(0, 2),
+        [rectangle[0], rectangle[0], rectangle[2]],
         [{ row: -1, column: 0 }, ...rectangle.slice(1)],
         [{ row: NaN, column: 0 }, ...rectangle.slice(1)],
         [

@@ -26,6 +26,7 @@ export default defineConfig({
             include: [
                 "src/**/*.ts",
                 "src/**/*.vue",
+                "src-electron/**/*.vue",
                 "src-electron/**/*.ts",
                 "src-electron/electron-assets/plugins/**/*.ts"
             ],
