@@ -760,6 +760,8 @@ test("cropping a SICD preserves a scientific source product and restores it", as
     application,
     profile
 }) => {
+    test.setTimeout(120_000);
+
     try {
         await execute(python, ["-c", "import sarpy, numpy"]);
     } catch {
@@ -811,7 +813,8 @@ fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
         exact: true
     });
 
-    await expect(cropped.getByRole("img")).toBeVisible();
+    // Cropping and reopening the scientific product each start Python workers.
+    await expect(cropped.getByRole("img")).toBeVisible({ timeout: 60_000 });
     await expect(cropped).toContainText("32 × 32");
     await clickRibbon(page, "Metadata");
     await expect(cropped).toContainText("SICD / NITF");
@@ -822,7 +825,7 @@ fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
     await clickRibbon(page, "Close");
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
-    await expect(cropped.getByRole("img")).toBeVisible();
+    await expect(cropped.getByRole("img")).toBeVisible({ timeout: 60_000 });
     await expect(source.getByRole("img")).toBeVisible();
 });
 
