@@ -50,6 +50,10 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
+    /** One-based selected GeoTIFF band and number of available source bands. */
+    rasterBand?: number;
+
+    rasterBandCount?: number;
     /** Whether clipping/color mapping can operate on actual source quantities rather than preview luminance. */
     supportsSourceColorScale?: boolean;
 
@@ -163,12 +167,19 @@ export interface ImagePluginStatus {
  * Source reads and file writes run through the main process.
  */
 export interface ImageAPI {
+    /** Open a one-based GeoTIFF band without modifying its source file. */
+    selectBand(
+        filePath: string,
+        pluginId: string,
+        band: number
+    ): Promise<ImageInfo>;
     /** Render a scientific preview using source-unit clipping limits and an RGB palette. */
     colorScale(
         filePath: string,
         pluginId: string,
         scale: ColorScale | undefined,
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<ImageInfo>;
 
     /**
@@ -190,7 +201,8 @@ export interface ImageAPI {
     crop(
         filePath: string,
         pluginId: string,
-        selection: ImageCrop
+        selection: ImageCrop,
+        band?: number
     ): Promise<ImageInfo>;
 
     /**
@@ -232,7 +244,8 @@ export interface ImageAPI {
         filePath: string,
         pluginId: string,
         polygon: PolygonPoint[],
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<RegionStatistics>;
 
     /**
@@ -269,7 +282,8 @@ export interface ImageAPI {
         pluginId: string,
         row: number,
         column: number,
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<PixelData>;
 
     /**
@@ -303,7 +317,8 @@ export interface ImageAPI {
         pluginId: string,
         orientation: SliceOrientation,
         index: number,
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<SliceData>;
 
     /**

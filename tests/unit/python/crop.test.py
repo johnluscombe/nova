@@ -102,7 +102,11 @@ class CropTests(unittest.TestCase):
 
             with SIDDReader(str(detected)) as original:
                 height, width = original.get_data_size_as_tuple()[0]
-                pixels = original.read(slice(3, 13), slice(2, 14), squeeze=False)
+                # Detach expected pixels from the source memmap before closing
+                # its reader, so Windows can remove the temporary source file.
+                pixels = np.array(
+                    original.read(slice(3, 13), slice(2, 14), squeeze=False), copy=True
+                )
                 plane = original.sidd_meta[0].Measurement.PlaneProjection
                 point = plane.ReferencePoint.Point.get_array().copy()
                 time = plane.TimeCOAPoly(3, 2)
@@ -136,9 +140,11 @@ class CropTests(unittest.TestCase):
 
             with Image.open(output) as image:
                 np.testing.assert_array_equal(np.asarray(image), data[2:5, 3:7])
-                self.assertEqual(
-                    image.tag_v2[33922], (-3.0, -2.0, 0.0, 100.0, 200.0, 0.0)
-                )
+                # GDAL may normalize tiepoints; verify the shifted coordinates,
+                # not one particular equivalent TIFF tag representation.
+                tie, scale = image.tag_v2[33922], image.tag_v2[33550]
+                self.assertEqual(tie[3] - tie[0] * scale[0], 106)
+                self.assertEqual(tie[4] + tie[1] * scale[1], 194)
 
             with self.assertRaises(ValueError):
                 execute(source, root, selection(8, 0, 4, 2, 9, 7))

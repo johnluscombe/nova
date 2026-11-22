@@ -61,6 +61,42 @@ test("no plugins means no supported filters or image opening", () =>
         );
     }));
 
+test("GeoTIFF bands are validated and remain per request across source operations", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "geo",
+            `export default {
+            open(file, parameters) { return { width: 4, height: 4, rasterBand: parameters.rasterBand ?? 1, rasterBandCount: 2, axes: { row: { label: 'Latitude', unit: 'degree', origin: 40, spacing: -.1 }, column: { label: 'Longitude', unit: 'degree', origin: -120, spacing: .1 } } }; },
+            readPixel(file, row, column, parameters) { return { value: (parameters.rasterBand ?? 1) * 10, valueLabel: 'Source intensity' }; },
+            readSlice(file, orientation, index, parameters) { return { points: [{position: 0, value: (parameters.rasterBand ?? 1) * 10}], positionLabel: 'Column', valueLabel: 'Source intensity' }; }
+        };`
+        );
+        await host.reload();
+        const file = path.join(directory, "terrain.test");
+        await assert.rejects(host.selectBand(file, "geo", 2), /opened GeoTIFF/);
+        const first = await host.open(file);
+        const second = await host.selectBand(file, "geo", 2);
+        assert.equal(first.rasterBand, 1);
+        assert.equal(second.rasterBand, 2);
+        assert.equal(second.axes?.row.unit, "degree");
+        assert.equal(
+            (await host.readPixel(file, "geo", 0, 0, undefined, 1)).value,
+            10
+        );
+        assert.equal(
+            (await host.readPixel(file, "geo", 0, 0, undefined, 2)).value,
+            20
+        );
+        assert.equal(
+            (await host.readSlice(file, "geo", "horizontal", 0, undefined, 2))
+                .points[0]?.value,
+            20
+        );
+        await assert.rejects(host.selectBand(file, "geo", 3), /valid band/);
+        await assert.rejects(host.selectBand(file, "geo", NaN), /valid band/);
+    }));
+
 test("plugin output validation rejects escaped crops and mismatched scaling", () =>
     fixture(async (directory, host) => {
         await plugin(

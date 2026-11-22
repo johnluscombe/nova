@@ -164,6 +164,20 @@ type LoadedPlugin = {
     implementation: ImagePlugin;
 };
 
+/** Retain a per-request band without mutating shared plugin configuration. */
+function rasterParameters(
+    parameters: PluginParameters = {},
+    band?: number
+): PluginParameters {
+    if (band === undefined) {
+        return parameters;
+    }
+    if (!Number.isSafeInteger(band) || band < 1 || band > 4096) {
+        throw new Error("GeoTIFF band must be an integer from 1 to 4096.");
+    }
+    return { ...parameters, rasterBand: band };
+}
+
 /**
  * Discover decoders and validate their outputs at the renderer/plugin
  * boundary.
@@ -174,7 +188,8 @@ export class ImagePlugins {
         filePath: string,
         outputPath: string,
         scaling?: Scaling,
-        colorScale?: ColorScale
+        colorScale?: ColorScale,
+        band?: number
     ): Promise<void> {
         const preferred = [
             ".sicd",
@@ -209,7 +224,7 @@ export class ImagePlugins {
         await plugin.implementation.exportImage(
             filePath,
             outputPath,
-            plugin.manifest.parameters ?? {},
+            rasterParameters(plugin.manifest.parameters, band),
             scaling,
             colorScale ? validateColorScale(colorScale) : undefined
         );
@@ -233,6 +248,8 @@ export class ImagePlugins {
             supportsSourceRegions?: boolean;
 
             supportsSourceColorScale?: boolean;
+
+            rasterBandCount?: number;
         }
     >();
     private plugins: LoadedPlugin[] = [];
@@ -526,7 +543,8 @@ export class ImagePlugins {
         filePath: string,
         pluginId: string,
         polygon: PolygonPoint[],
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<RegionStatistics> {
         const image = this.openedImages.get(
             JSON.stringify([filePath, pluginId])
@@ -554,7 +572,7 @@ export class ImagePlugins {
         const result = await plugin.implementation.readRegion(
             filePath,
             points,
-            plugin.manifest.parameters ?? {},
+            rasterParameters(plugin.manifest.parameters, band),
             scaling,
             image.peakPower
         );
@@ -604,7 +622,8 @@ export class ImagePlugins {
         pluginId: string,
         row: number,
         column: number,
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<PixelData> {
         const image = this.openedImages.get(
             JSON.stringify([filePath, pluginId])
@@ -641,7 +660,7 @@ export class ImagePlugins {
             filePath,
             row,
             column,
-            plugin.manifest.parameters ?? {},
+            rasterParameters(plugin.manifest.parameters, band),
             scaling,
             image.peakPower
         );
@@ -672,7 +691,8 @@ export class ImagePlugins {
         pluginId: string,
         orientation: SliceOrientation,
         index: number,
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<SliceData> {
         const image = this.openedImages.get(
             JSON.stringify([filePath, pluginId])
@@ -710,7 +730,7 @@ export class ImagePlugins {
             filePath,
             orientation,
             index,
-            plugin.manifest.parameters ?? {},
+            rasterParameters(plugin.manifest.parameters, band),
             scaling
         );
         const length =
@@ -785,7 +805,8 @@ export class ImagePlugins {
         filePath: string,
         pluginId: string,
         directory: string,
-        selection: ImageCrop
+        selection: ImageCrop,
+        band?: number
     ): Promise<ImageInfo> {
         const image = this.openedImages.get(
             JSON.stringify([filePath, pluginId])
@@ -801,7 +822,7 @@ export class ImagePlugins {
             filePath,
             directory,
             crop,
-            plugin.manifest.parameters ?? {}
+            rasterParameters(plugin.manifest.parameters, band)
         );
 
         if (
@@ -812,7 +833,7 @@ export class ImagePlugins {
             throw new Error("Plugin returned an invalid cropped image path.");
         }
 
-        return this.open(output, pluginId);
+        return this.open(output, pluginId, undefined, undefined, band);
     }
 
     /**
@@ -848,12 +869,33 @@ export class ImagePlugins {
         return this.open(outputPath, pluginId);
     }
 
+    /** Reopen a band only for an already opened GeoTIFF and a valid one-based index. */
+    async selectBand(
+        filePath: string,
+        pluginId: string,
+        band: number
+    ): Promise<ImageInfo> {
+        const image = this.openedImages.get(
+            JSON.stringify([filePath, pluginId])
+        );
+        if (
+            !image?.rasterBandCount ||
+            !Number.isSafeInteger(band) ||
+            band < 1 ||
+            band > image.rasterBandCount
+        ) {
+            throw new Error("Select a valid band of an opened GeoTIFF image.");
+        }
+        return this.open(filePath, pluginId, undefined, undefined, band);
+    }
+
     /** Render source-value color limits only for an opened image advertising that capability. */
     async colorScale(
         filePath: string,
         pluginId: string,
         scale: ColorScale | undefined,
-        scaling?: Scaling
+        scaling?: Scaling,
+        band?: number
     ): Promise<ImageInfo> {
         const image = this.openedImages.get(
             JSON.stringify([filePath, pluginId])
@@ -869,7 +911,8 @@ export class ImagePlugins {
             filePath,
             pluginId,
             scaling,
-            scale ? validateColorScale(scale) : undefined
+            scale ? validateColorScale(scale) : undefined,
+            band
         );
     }
 
@@ -899,7 +942,8 @@ export class ImagePlugins {
         filePath: string,
         pluginId?: string,
         scaling?: Scaling,
-        colorScale?: ColorScale
+        colorScale?: ColorScale,
+        band?: number
     ): Promise<ImageInfo> {
         if (!this.plugins.length) {
             throw new Error("Install an image plugin before opening images.");
@@ -943,13 +987,30 @@ export class ImagePlugins {
 
                 const result = await implementation.open!(
                     filePath,
-                    manifest.parameters ?? Object.freeze({}),
+                    rasterParameters(manifest.parameters, band),
                     scaling,
                     colorScale ? validateColorScale(colorScale) : undefined
                 );
 
                 if (!result || typeof result !== "object") {
                     throw new Error("Invalid image result.");
+                }
+
+                if (
+                    band !== undefined ||
+                    result.rasterBand !== undefined ||
+                    result.rasterBandCount !== undefined
+                ) {
+                    if (
+                        !Number.isSafeInteger(result.rasterBand) ||
+                        !Number.isSafeInteger(result.rasterBandCount) ||
+                        result.rasterBand! < 1 ||
+                        result.rasterBandCount! > 4096 ||
+                        result.rasterBand! > result.rasterBandCount! ||
+                        (band !== undefined && result.rasterBand !== band)
+                    ) {
+                        throw new Error("Invalid GeoTIFF band information.");
+                    }
                 }
 
                 for (const field of ["metadata", "statistics"] as const) {
@@ -1073,6 +1134,12 @@ export class ImagePlugins {
                 }
 
                 const info: ImageInfo = {
+                    ...(result.rasterBand !== undefined
+                        ? {
+                              rasterBand: result.rasterBand,
+                              rasterBandCount: result.rasterBandCount!
+                          }
+                        : {}),
                     ...((result.supportsSourceColorScale ??
                     manifest.id === "nova.sicd")
                         ? { supportsSourceColorScale: true }
@@ -1123,6 +1190,9 @@ export class ImagePlugins {
                 };
 
                 this.openedImages.set(JSON.stringify([filePath, manifest.id]), {
+                    ...(info.rasterBandCount !== undefined
+                        ? { rasterBandCount: info.rasterBandCount }
+                        : {}),
                     ...(result.peakPower !== undefined
                         ? { peakPower: result.peakPower }
                         : {}),

@@ -37,6 +37,7 @@ def derived_values(samples, kind="SIDD"):
 
     raise ValueError("Unsupported derived image bands")
 
+
 def render_derived(reader, color_scale=None):
     """Build a bounded preview and sampled percentiles for the first SIDD image or TIFF page."""
 
@@ -100,17 +101,23 @@ def render_derived(reader, color_scale=None):
         pixels = colorize(values, color_scale)
         info["Preview"] = "Custom color scale, source intensity limits"
 
-    axes = sidd_axes(metadata)
+    axes = reader.axes() if hasattr(reader, "axes") else sidd_axes(metadata)
 
     return {
         "width": int(width),
         "height": int(height),
         "metadata": info,
         "statistics": image_statistics(values),
+        **(
+            {"rasterBand": reader.band, "rasterBandCount": reader.dataset.count}
+            if hasattr(reader, "band")
+            else {}
+        ),
         **({"axes": axes} if axes else {}),
         "previewDataUrl": "data:image/png;base64,"
         + base64.b64encode(png_preview(pixels)).decode("ascii"),
     }
+
 
 def derived_slice(reader, orientation, index, scaling):
     """Read detected source values along a row or column using bounded sample counts."""
@@ -148,6 +155,7 @@ def derived_slice(reader, orientation, index, scaling):
         "positionLabel": "Column (pixel)" if horizontal else "Row (pixel)",
         "valueLabel": label,
     }
+
 
 def derived_pixel(reader, row, column, scaling):
     """Read a detected source pixel, preserving its intensity or RGB luminance meaning."""

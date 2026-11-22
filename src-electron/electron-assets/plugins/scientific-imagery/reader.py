@@ -5,7 +5,12 @@ import json
 import sys
 from image_operations import render, slice_image, pixel_image
 from region_statistics import region_image
-from readers import open_image_reader, set_tiff_pixel_limit, tiff_decode_guard
+from readers import (
+    open_image_reader,
+    set_tiff_pixel_limit,
+    set_tiff_band,
+    tiff_decode_guard,
+)
 
 
 def main():
@@ -18,13 +23,14 @@ def main():
     try:
         argv = sys.argv
 
-        if len(argv) >= 3 and argv[-2] == "--max-tiff-pixels":
-            limit = int(argv[-1])
-
-            if limit < 0:
-                raise ValueError("maxTiffPixels must be a nonnegative integer")
-
-            set_tiff_pixel_limit(limit)
+        while len(argv) >= 3 and argv[-2] in ("--max-tiff-pixels", "--tiff-band"):
+            value = int(argv[-1])
+            if argv[-2] == "--tiff-band":
+                set_tiff_band(value)
+            else:
+                if value < 0:
+                    raise ValueError("maxTiffPixels must be a nonnegative integer")
+                set_tiff_pixel_limit(value)
             argv = argv[:-2]
 
         # Keep library logging away from the stdout JSON protocol.

@@ -57,6 +57,14 @@ Generated files under `src-electron/electron-assets/help/` are ignored by Git.
 
 ## Scenarios and images
 
+GeoTIFF and local Cloud Optimized GeoTIFF files open through Raster. Choose a
+band in **View → Metadata → GeoTIFF band**; source inspection, statistics, and
+visual exports follow that band. Supported grids provide projected or geographic
+axes, and NoData/masked samples are excluded from measurements. Band selections
+persist in scenarios; crops retain raw bands and affine georeferencing.
+Install the updated Raster Python requirements, including Rasterio. See
+[Raster and GeoTIFF support](docs/raster-plugin.md) for setup and limits.
+
 Create or open a `.scenario` SQLite file from the Scenario ribbon group. Image widgets
 autosave their file references, positions, sizes, and window states. Nova restores
 the last scenario on startup; explicitly closing it clears that preference.

@@ -44,7 +44,7 @@ export function slicePosition(
         return pixel;
     }
 
-    const value = Number(axisCoordinate(axis, index).toPrecision(7));
+    const value = Number(axisCoordinate(axis, index).toPrecision(10));
 
     return `${axis.label} ${value} ${axis.unit} (${pixel})`;
 }

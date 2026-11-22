@@ -101,6 +101,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     activeScenario.value = null;
     imagesMock = {
+        selectBand: vi.fn(),
         save: vi.fn(),
         colorScale: vi.fn(),
         crop: vi.fn(),

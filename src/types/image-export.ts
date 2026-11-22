@@ -3,6 +3,8 @@ import type { Scaling } from "./scaling";
 
 /** Source decoder and display representation used when converting an image file. */
 export interface ImageSaveOptions {
+    /** Selected one-based band for GeoTIFF visual exports. */
+    rasterBand?: number;
     /** Use original source quantities (including high-bit-depth TIFF), not decoded preview bytes. */
     sourceValues?: boolean;
 

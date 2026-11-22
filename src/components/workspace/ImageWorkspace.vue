@@ -127,7 +127,8 @@
                         v-if="widget.metadataOpen && !diagnosticProduct(widget)"
                         :widget="widget"
                         @close="widget.metadataOpen = false"
-                        @select-axes="selectMetadataAxes(widget, $event)" />
+                        @select-axes="selectMetadataAxes(widget, $event)"
+                        @select-band="selectRasterBand(widget, $event)" />
                 </ImageWidget>
             </div>
         </div>
@@ -282,6 +283,9 @@ async function saveImage() {
 
         await window.images.save(source.path, {
             pluginId: source.pluginId,
+            ...(source.rasterBand !== undefined
+                ? { rasterBand: source.rasterBand }
+                : {}),
             ...(source.supportsSourceColorScale ? { sourceValues: true } : {}),
             ...(widget.colorScale
                 ? { colorScale: validateColorScale(widget.colorScale) }
@@ -352,6 +356,44 @@ function selectMetadataAxes(widget: ImageWindow, source: string) {
     widget.metadataAxesSource = source;
     refreshMetadataAxes(widget);
     widget.axesEnabled = true;
+}
+
+/** Reopen one widget's GeoTIFF band and refresh its saved region without changing other windows. */
+async function selectRasterBand(widget: ImageWindow, band: number) {
+    if (widget.loading || band === widget.image.rasterBand) {
+        return;
+    }
+    widget.loading = true;
+    try {
+        const previous = widget.image;
+        const image = await window.images!.selectBand(
+            previous.path,
+            previous.pluginId,
+            band
+        );
+        if (!windows.value.includes(widget)) {
+            return;
+        }
+        if (previous.attachedMetadata) {
+            image.attachedMetadata = previous.attachedMetadata;
+        }
+        widget.image = image;
+        delete widget.colorScale;
+        delete widget.colorPreviewDataUrl;
+        refreshMetadataAxes(widget);
+        if (widget.region) {
+            void refreshRegion(widget);
+        }
+    } catch (cause) {
+        emit(
+            "metadataError",
+            cause instanceof Error
+                ? cause.message
+                : "Unable to select the GeoTIFF band."
+        );
+    } finally {
+        widget.loading = false;
+    }
 }
 
 let attachingMetadata = false;
@@ -638,6 +680,9 @@ function snapshot(): SavedImageWindow[] {
         .filter(widget => widget.image.pluginId && !widget.graph)
         .map(widget => ({
             id: widget.id,
+            ...(widget.image.rasterBand !== undefined
+                ? { rasterBand: widget.image.rasterBand }
+                : {}),
             ...(widget.formationProductId
                 ? { formationProductId: widget.formationProductId }
                 : {}),

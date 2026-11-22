@@ -8,6 +8,15 @@ from . import cphd, crsd, sicd, sidd
 
 TIFF_SIGNATURES = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
 _tiff_pixel_limit = None
+_tiff_band = 1
+
+
+def set_tiff_band(band):
+    """Select a one-based GeoTIFF band for this isolated worker request."""
+    global _tiff_band
+    if type(band) is not int or band < 1:
+        raise ValueError("GeoTIFF band must be a positive integer")
+    _tiff_band = band
 
 
 def set_tiff_pixel_limit(limit):
@@ -53,7 +62,12 @@ def open_image_reader(file_path):
     if signature == b"CPHD":
         return cphd.open_reader(file_path)
     if signature in TIFF_SIGNATURES:
-        return get_tiff_reader().TiffReader(file_path)
+        tiff = get_tiff_reader()
+        from raster.geotiff import open_geotiff
+
+        return open_geotiff(
+            file_path, tiff.MAX_TIFF_PIXELS, _tiff_band
+        ) or tiff.TiffReader(file_path)
 
     from sarpy.io.general.base import SarpyIOError
 

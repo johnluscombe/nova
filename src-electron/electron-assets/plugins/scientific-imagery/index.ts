@@ -66,6 +66,16 @@ async function executeReader(
     }
 
     const maxTiffPixels = parameters.maxTiffPixels;
+    const rasterBand = parameters.rasterBand;
+
+    if (
+        rasterBand !== undefined &&
+        (typeof rasterBand !== "number" ||
+            !Number.isSafeInteger(rasterBand) ||
+            rasterBand < 1)
+    ) {
+        throw new Error("GeoTIFF band must be a positive integer.");
+    }
 
     if (
         maxTiffPixels !== undefined &&
@@ -91,6 +101,9 @@ async function executeReader(
                 fileURLToPath(new URL("./reader.py", import.meta.url)),
                 filePath,
                 ...extraArgs,
+                ...(rasterBand !== undefined
+                    ? ["--tiff-band", String(rasterBand)]
+                    : []),
                 ...(maxTiffPixels !== undefined
                     ? ["--max-tiff-pixels", String(maxTiffPixels)]
                     : [])

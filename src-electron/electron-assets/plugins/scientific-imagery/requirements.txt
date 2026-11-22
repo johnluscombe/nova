@@ -2,3 +2,4 @@ sarpy>=2.1,<3
 Pillow>=10
 lxml>=5
 sarkit>=1.12,<2
+rasterio>=1.4,<2

@@ -245,3 +245,33 @@ test("invalid axis selections preserve metadata and invalid color limits surface
         wrapper.unmount();
     }
 });
+
+test("GeoTIFF band changes affect only their widget and failures retain the prior band", async () => {
+    const { api, wrapper } = setup();
+    const selectBand = vi
+        .fn()
+        .mockResolvedValue({ ...image, rasterBand: 2, rasterBandCount: 3 });
+    vi.stubGlobal("images", { selectBand } as unknown as ImageAPI);
+    try {
+        api.add({ ...image, rasterBand: 1, rasterBandCount: 3 });
+        api.add({ ...image, rasterBand: 1, rasterBandCount: 3 });
+        api.toggleMetadata();
+        await nextTick();
+        const panel = wrapper.getComponent({ name: "ImageMetadataPanel" });
+        panel.vm.$emit("selectBand", 2);
+        await flushPromises();
+        expect(api.snapshot().map(widget => widget.rasterBand)).toEqual([1, 2]);
+        panel.vm.$emit("selectBand", 2);
+        await flushPromises();
+        expect(selectBand).toHaveBeenCalledOnce();
+        selectBand.mockRejectedValueOnce(new Error("Band data unavailable"));
+        panel.vm.$emit("selectBand", 3);
+        await flushPromises();
+        expect(wrapper.emitted("metadataError")?.at(-1)).toEqual([
+            "Band data unavailable"
+        ]);
+        expect(api.snapshot().map(widget => widget.rasterBand)).toEqual([1, 2]);
+    } finally {
+        wrapper.unmount();
+    }
+});

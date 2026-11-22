@@ -1,15 +1,16 @@
 # Raster plugin
 
 The bundled `nova.raster` plugin owns JPG/JPEG, PNG, and TIFF (`.tif`/`.tiff`).
-Its TIFF implementation is `src-electron/electron-assets/plugins/raster/tiff.py`.
-The shared worker imports this module for TIFF operations.
+Its ordinary TIFF implementation is `src-electron/electron-assets/plugins/raster/tiff.py`;
+`geotiff.py` supplies windowed georeferenced raster reads through Rasterio/GDAL.
+The shared worker imports these modules for TIFF operations.
 These images use the **Image** ribbon tab. Controls follow image capabilities:
 TIFF provides original numerical samples, while PNG/JPEG use preview-based
 inspection, slicing, and statistics. PNG/JPEG decoding requires no Python.
 
 ## TIFF setup
 
-TIFF uses Pillow and NumPy through the shared numerical worker. Configure
+TIFF uses Pillow, NumPy, and Rasterio through the shared numerical worker. Configure
 `parameters.python` and `parameters.maxTiffPixels` in
 `src-electron/electron-assets/plugins/raster/plugin.json` during development.
 The existing interpreter and TIFF limit have been retained in that manifest.
@@ -40,9 +41,46 @@ luminance; fully transparent pixels have no value. Previews and slices use the
 same sample limits as the radar formats. Pillow may decode the full source image
 internally, so source decoding memory depends on the TIFF size and compression.
 
-Multi-page TIFF files open the first page, identified in Metadata. Axes use pixel
-coordinates; GeoTIFF georeferencing is not interpreted. Complex scaling remains
+Multi-page ordinary TIFF files open the first page, identified in Metadata. Axes use pixel
+coordinates unless a GeoTIFF supplies supported georeferencing. Complex scaling remains
 disabled. Files work with Add Image, drag and drop, and scenario restoration.
+
+## GeoTIFF and local COG files
+
+Open `.tif`/`.tiff` files with Add Image or drag and drop. Georeferenced TIFFs,
+including local Cloud Optimized GeoTIFFs and BigTIFFs, use Rasterio's windowed
+source reads. **View → Metadata → GeoTIFF band** selects a one-based band for
+that widget; the default is band 1. Band selection is saved with the scenario.
+Other widgets and existing slice graphs retain their own selected bands.
+Changing bands resets that image's custom color scale and recalculates its region.
+
+Metadata includes CRS/WKT, affine transform, bounding box, band description,
+NoData value, stored scale/offset, tiling, and overview information. CRS names,
+types, and units are shown in readable form; full WKT is expandable. Overview
+entries describe their reduction factors and pixel dimensions, or state that
+none are stored. Values are
+stored samples; scale and offset are reported rather than automatically applied.
+NoData values and masks are excluded from percentiles and regions and return
+unavailable pixels/gaps in slices. Invalid preview samples display black.
+
+Unrotated projected grids provide Easting/Northing axes in meters (converted
+from the CRS's linear units); geographic grids provide Longitude/Latitude in
+degrees. Axes identify pixel centers, including the half-pixel offset from the
+affine corner origin. Rotated/sheared grids and unsupported georeferencing use
+pixel axes, with a notice and the original transform in Metadata. This does not
+reproject imagery or provide a map view.
+
+The initial reader displays a single real-valued band, with up to 4096 bands
+available for selection. RGB composites, complex bands, 64-bit integer samples,
+remote URL streaming, and additional TIFF image directories are not supported by
+the GeoTIFF reader. The preview retains the existing 1600-pixel maximum edge.
+COG tiles are read locally; source measurements do not substitute overview values.
+
+GeoTIFF crops preserve all raw bands, CRS, shifted transform, NoData, masks, and
+band descriptions in a lossless TIFF. GCP/RPC-based crops are rejected rather
+than dropping their non-affine georeferencing. Visual exports use the selected band and
+display mapping; native TIFF saves preserve the original file's bytes and bands.
+Existing Python environments must install the updated Raster requirements.
 
 ```sh
 python tests/unit/python/tiff-reader.test.py

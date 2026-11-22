@@ -20,23 +20,27 @@ contextBridge.exposeInMainWorld("help", {
 } satisfies HelpAPI);
 
 contextBridge.exposeInMainWorld("images", {
-    colorScale: (filePath, pluginId, scale, scaling) =>
+    selectBand: (filePath, pluginId, band) =>
+        ipcRenderer.invoke("image:band", filePath, pluginId, band),
+    colorScale: (filePath, pluginId, scale, scaling, band) =>
         ipcRenderer.invoke(
             "image:color-scale",
             filePath,
             pluginId,
             scale,
-            scaling
+            scaling,
+            band
         ),
     save: (filePath, options) =>
         ipcRenderer.invoke("image:save", filePath, options),
-    region: (filePath, pluginId, polygon, scaling) =>
+    region: (filePath, pluginId, polygon, scaling, band) =>
         ipcRenderer.invoke(
             "image:region",
             filePath,
             pluginId,
             polygon,
-            scaling
+            scaling,
+            band
         ),
     attachMetadata: imagePath =>
         ipcRenderer.invoke("image:attach-metadata", imagePath),
@@ -91,18 +95,19 @@ contextBridge.exposeInMainWorld("images", {
             ipcRenderer.removeListener("image:import-update", listener);
         }
     },
-    pixel: (filePath, pluginId, row, column, scaling) =>
+    pixel: (filePath, pluginId, row, column, scaling, band) =>
         ipcRenderer.invoke(
             "image:pixel",
             filePath,
             pluginId,
             row,
             column,
-            scaling
+            scaling,
+            band
         ),
     pathForFile: (file: File) => webUtils.getPathForFile(file),
-    crop: (filePath, pluginId, selection) =>
-        ipcRenderer.invoke("image:crop", filePath, pluginId, selection),
+    crop: (filePath, pluginId, selection, band) =>
+        ipcRenderer.invoke("image:crop", filePath, pluginId, selection, band),
     createSidd: (filePath, pluginId, settings) =>
         ipcRenderer.invoke("image:create-sidd", filePath, pluginId, settings),
     formSicd: (filePath, pluginId, settings) =>
@@ -115,14 +120,15 @@ contextBridge.exposeInMainWorld("images", {
             scaling,
             colorScale
         ),
-    slice: (filePath, pluginId, orientation, index, scaling) =>
+    slice: (filePath, pluginId, orientation, index, scaling, band) =>
         ipcRenderer.invoke(
             "image:slice",
             filePath,
             pluginId,
             orientation,
             index,
-            scaling
+            scaling,
+            band
         ),
     open: async (onLoading?: (image: ImageInfo) => void, filePath?: string) => {
         /**

@@ -204,3 +204,33 @@ test("single-pixel image axes render centered labels without invalid coordinates
         wrapper.unmount();
     }
 });
+
+test("geographic axis ticks retain enough precision to distinguish nearby longitudes", () => {
+    const wrapper = mount(ImageAxes, {
+        props: {
+            width: 8,
+            height: 4,
+            rect,
+            axes: {
+                row: {
+                    label: "Latitude",
+                    unit: "degree",
+                    origin: 39.99,
+                    spacing: -0.02
+                },
+                column: {
+                    label: "Longitude",
+                    unit: "degree",
+                    origin: -119.995,
+                    spacing: 0.01
+                }
+            }
+        }
+    });
+    try {
+        expect(wrapper.get(".axis-x").text()).toContain("-119.995");
+        expect(wrapper.get(".axis-x").text()).toContain("-119.925");
+    } finally {
+        wrapper.unmount();
+    }
+});

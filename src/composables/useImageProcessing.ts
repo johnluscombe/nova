@@ -72,9 +72,16 @@ export function useImageProcessing(context: ProcessingContext) {
         try {
             complete(
                 id,
-                await window.images!.crop(source.path, source.pluginId, {
-                    ...selection
-                })
+                await window.images!.crop(
+                    source.path,
+                    source.pluginId,
+                    {
+                        ...selection
+                    },
+                    ...(source.rasterBand !== undefined
+                        ? [source.rasterBand]
+                        : [])
+                )
             );
         } catch (cause) {
             const message =
@@ -123,7 +130,10 @@ export function useImageProcessing(context: ProcessingContext) {
                       source.pluginId,
                       orientation,
                       index,
-                      source.scaling
+                      source.scaling,
+                      ...(source.rasterBand !== undefined
+                          ? [source.rasterBand]
+                          : [])
                   )
                 : await previewSlice(source, orientation, index);
             const widget = windows.value.find(widget => widget.id === id);

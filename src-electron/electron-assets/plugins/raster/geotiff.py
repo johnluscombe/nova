@@ -1,0 +1,241 @@
+"""Windowed GeoTIFF source reads with CRS, affine coordinates, and validity masks."""
+
+import math
+import re
+import numpy as np
+import rasterio
+from rasterio.windows import Window
+
+
+class GeoTiffReader:
+    """Adapt a selected one-based GeoTIFF band to Nova's source reader contract."""
+
+    reader_type = "TIFF"
+
+    def __init__(self, file_path, max_pixels, band=1):
+        """Open a local raster and validate dimensions, selected band, and sample type."""
+        self.dataset = rasterio.open(file_path)
+        try:
+            if max_pixels and self.dataset.width * self.dataset.height > max_pixels:
+                raise ValueError(
+                    "GeoTIFF exceeds maxTiffPixels; raise Raster's configured limit"
+                )
+            if type(band) is not int or not 1 <= band <= self.dataset.count:
+                raise ValueError("GeoTIFF band is outside the available band range")
+            if self.dataset.count > 4096:
+                raise ValueError(
+                    "GeoTIFF band count exceeds the supported limit of 4096"
+                )
+            dtype = self.dataset.dtypes[band - 1]
+            if dtype.startswith("complex"):
+                raise ValueError("Complex GeoTIFF bands are not yet supported")
+            if dtype in ("uint64", "int64"):
+                raise ValueError(
+                    "64-bit integer GeoTIFF bands cannot be represented exactly by Nova's numeric readouts"
+                )
+            self.band = band
+        except Exception:
+            self.dataset.close()
+            raise
+
+    def get_data_size_as_tuple(self):
+        """Return original source dimensions, independently of preview sampling."""
+        return ((self.dataset.height, self.dataset.width),)
+
+    def read(self, rows, columns, index=0, squeeze=False):
+        """Read bounded source windows; masked/NoData samples become NaN.
+
+        Strides retain exact source indices rather than resampling pixel centers.
+        Row callers and bounded region blocks control the amount of decoded data.
+        """
+        r0, r1, rs = rows.indices(self.dataset.height)
+        c0, c1, cs = columns.indices(self.dataset.width)
+        if rs < 1 or cs < 1:
+            raise ValueError("GeoTIFF source reads require positive strides")
+        output = np.empty(
+            (len(range(r0, r1, rs)), len(range(c0, c1, cs))), dtype=np.float64
+        )
+        for output_row, row in enumerate(range(r0, r1, rs)):
+            for left in range(c0, c1, 65536):
+                right = min(c1, left + 65536)
+                first = c0 + math.ceil((left - c0) / cs) * cs
+                if first >= right:
+                    continue
+                data = self.dataset.read(
+                    self.band, window=Window(left, row, right - left, 1), masked=True
+                )
+                values = data.astype(np.float64).filled(np.nan)[0, first - left :: cs]
+                start = (first - c0) // cs
+                output[output_row, start : start + len(values)] = values
+        return output
+
+    def axes(self):
+        """Return separable pixel-center axes only for unrotated, known-CRS grids."""
+        crs, transform = self.dataset.crs, self.dataset.transform
+        if (
+            not crs
+            or transform.b != 0
+            or transform.d != 0
+            or self.dataset.gcps[0]
+            or self.dataset.tags(ns="RPC")
+        ):
+            return None
+        if crs.is_geographic:
+            unit, factor, column, row = "degree", 1, "Longitude", "Latitude"
+        elif crs.is_projected:
+            unit, factor, column, row = (
+                "m",
+                crs.linear_units_factor[1],
+                "Easting",
+                "Northing",
+            )
+        else:
+            return None
+        if (
+            not all(math.isfinite(value) for value in transform)
+            or transform.a == 0
+            or transform.e == 0
+        ):
+            return None
+        x, y = transform.c + 0.5 * transform.a, transform.f + 0.5 * transform.e
+        return {
+            "column": {
+                "label": column,
+                "unit": unit,
+                "origin": x * factor,
+                "spacing": transform.a * factor,
+            },
+            "row": {
+                "label": row,
+                "unit": unit,
+                "origin": y * factor,
+                "spacing": transform.e * factor,
+            },
+        }
+
+    def metadata(self):
+        """Describe the selected band's CRS, transform, bounds, units, and missing values."""
+        data, band = self.dataset, self.band
+        wkt = data.crs.to_wkt() if data.crs else None
+        name = re.match(r'^\s*\w+\s*\[\s*"((?:[^"]|"")*)"', wkt) if wkt else None
+        overviews = data.overviews(band)
+        info = {
+            "Format": "GeoTIFF",
+            "Pixel type": data.dtypes[band - 1],
+            "Band": band,
+            "Band count": data.count,
+            "Band description": data.descriptions[band - 1] or f"Band {band}",
+            "CRS": data.crs.to_string() if data.crs else "Unavailable",
+            "CRS definition": name.group(1).replace('""', '"')
+            if name
+            else "Unavailable",
+            "Coordinate system": "Geographic"
+            if data.crs and data.crs.is_geographic
+            else "Projected"
+            if data.crs and data.crs.is_projected
+            else "Unavailable",
+            "Coordinate units": "Degrees"
+            if data.crs and data.crs.is_geographic
+            else data.crs.linear_units
+            if data.crs and data.crs.is_projected
+            else "Unavailable",
+            "GeoTransform": ", ".join(str(value) for value in data.transform.to_gdal()),
+            "Bounds": ", ".join(str(value) for value in data.bounds),
+            "NoData": str(data.nodatavals[band - 1]),
+            "Band unit": data.units[band - 1] or "Unspecified",
+            "Band scale": data.scales[band - 1],
+            "Band offset": data.offsets[band - 1],
+            "Values": "Stored source samples (scale/offset not applied)",
+            "Tiled": data.profile.get("tiled", False),
+            "Storage layout": data.tags(ns="IMAGE_STRUCTURE").get("LAYOUT", "GeoTIFF"),
+            "Overviews": "\n".join(
+                f"{factor}× downsampled — {math.ceil(data.width / factor)} × {math.ceil(data.height / factor)} pixels"
+                for factor in overviews
+            )
+            if overviews
+            else "None stored (full-resolution data only)",
+        }
+        if wkt:
+            info["CRS WKT"] = wkt
+        if not self.axes():
+            info["Coordinate notice"] = (
+                "Pixel axes: rotated/sheared or unsupported CRS. The affine transform is retained in Metadata."
+            )
+        return info
+
+    def crop(self, output, left, top, width, height):
+        """Preserve all raw bands, CRS, masks, and the shifted transform in a GeoTIFF chip."""
+        data = self.dataset
+        if data.gcps[0] or data.tags(ns="RPC"):
+            raise ValueError(
+                "GeoTIFF cropping requires affine georeferencing, not GCP/RPC coordinates"
+            )
+        window = Window(left, top, width, height)
+        profile = data.profile.copy()
+        profile.update(
+            width=width, height=height, transform=data.window_transform(window)
+        )
+        # Source tile dimensions can exceed a tiny crop; use bounded strips instead.
+        profile.update(compress="deflate", BIGTIFF="IF_SAFER")
+        for key in ("blockxsize", "blockysize", "tiled"):
+            profile.pop(key, None)
+        with (
+            rasterio.Env(GDAL_TIFF_INTERNAL_MASK=True),
+            rasterio.open(output, "w", **profile) as target,
+        ):
+            target.update_tags(**data.tags())
+            target.scales, target.offsets, target.units = (
+                data.scales,
+                data.offsets,
+                data.units,
+            )
+            for band in data.indexes:
+                if data.descriptions[band - 1]:
+                    target.set_band_description(band, data.descriptions[band - 1])
+                target.update_tags(band, **data.tags(band))
+                if data.colorinterp[band - 1] == rasterio.enums.ColorInterp.palette:
+                    target.write_colormap(band, data.colormap(band))
+            target.colorinterp = data.colorinterp
+            shared_mask = all(
+                rasterio.enums.MaskFlags.per_dataset in flags
+                for flags in data.mask_flag_enums
+            )
+            block_rows = max(
+                1,
+                (8 * 1024 * 1024)
+                // (width * data.count * np.dtype(data.dtypes[0]).itemsize),
+            )
+            for row in range(0, height, block_rows):
+                size = min(block_rows, height - row)
+                source = Window(left, top + row, width, size)
+                destination = Window(0, row, width, size)
+                target.write(data.read(window=source), window=destination)
+                if shared_mask:
+                    target.write_mask(
+                        data.dataset_mask(window=source), window=destination
+                    )
+
+    def close(self):
+        """Release the GDAL dataset and its file handles."""
+        self.dataset.close()
+
+
+def open_geotiff(file_path, max_pixels, band=1):
+    """Recognize georeferenced TIFFs without changing ordinary TIFF display behavior."""
+    from rasterio.errors import RasterioIOError
+    import warnings
+    from rasterio.errors import NotGeoreferencedWarning
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", NotGeoreferencedWarning)
+        try:
+            with rasterio.open(file_path) as data:
+                geographic = (
+                    data.crs is not None
+                    or data.transform != rasterio.Affine.identity()
+                    or bool(data.gcps[0])
+                    or bool(data.tags(ns="RPC"))
+                )
+        except RasterioIOError:
+            return None
+    return GeoTiffReader(file_path, max_pixels, band) if geographic else None

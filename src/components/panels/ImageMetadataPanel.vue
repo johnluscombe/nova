@@ -11,17 +11,37 @@
                 @click="$emit('close')" />
         </div>
         <p v-if="widget.loading" role="status">Loading metadata…</p>
+        <q-select
+            v-if="widget.image.rasterBandCount"
+            :model-value="widget.image.rasterBand"
+            :options="
+                Array.from(
+                    { length: widget.image.rasterBandCount },
+                    (_, i) => i + 1
+                )
+            "
+            label="GeoTIFF band"
+            :disable="widget.loading"
+            dense
+            outlined
+            @update:model-value="$emit('selectBand', $event)" />
         <dl>
             <template
                 v-for="([label, value], index) in metadataEntries(widget)"
                 :key="index">
                 <dt>{{ label }}</dt>
                 <dd>
-                    {{
-                        typeof value === "number"
-                            ? Number(value.toPrecision(7))
-                            : (value ?? "Not available")
-                    }}
+                    <details v-if="label === 'CRS WKT'">
+                        <summary>View full WKT definition</summary>
+                        <pre>{{ value }}</pre>
+                    </details>
+                    <template v-else>
+                        {{
+                            typeof value === "number"
+                                ? Number(value.toPrecision(7))
+                                : (value ?? "Not available")
+                        }}
+                    </template>
                 </dd>
             </template>
         </dl>
@@ -43,6 +63,7 @@ import { metadataAxesCandidates } from "@/utils/metadata-axes";
 
 defineProps<{ widget: ImageWindow }>();
 defineEmits<{
+    selectBand: [band: number];
     close: [];
 
     selectAxes: [source: string];
@@ -84,5 +105,16 @@ function metadataEntries(widget: ImageWindow) {
     margin: 3px 0 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+}
+
+.metadata-panel summary {
+    cursor: pointer;
+    color: var(--nova-accent-text);
+}
+
+.metadata-panel pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 11px;
 }
 </style>

@@ -168,6 +168,10 @@ def crop_sidd(reader, output, left, top, width, height):
 def crop_tiff(reader, output, left, top, width, height, guard):
     """Crop first-page TIFF pixels and shift supported GeoTIFF raster-to-model references."""
 
+    if hasattr(reader, "crop"):
+        reader.crop(output, left, top, width, height)
+        return
+
     from PIL.TiffImagePlugin import ImageFileDirectory_v2
 
     tags = ImageFileDirectory_v2()

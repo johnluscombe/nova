@@ -107,7 +107,10 @@ export function useImageStatistics(windows: Ref<ImageWindow[]>) {
                           row: point.row,
                           column: point.column
                       })),
-                      widget.image.scaling
+                      widget.image.scaling,
+                      ...(widget.image.rasterBand !== undefined
+                          ? [widget.image.rasterBand]
+                          : [])
                   )
                 : await previewRegionStatistics(widget.image, widget.region);
 

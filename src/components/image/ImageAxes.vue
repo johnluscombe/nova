@@ -97,7 +97,8 @@ const columnTicks = computed(() =>
  * Format an axis tick to a compact, readable numerical label.
  */
 function format(value: number) {
-    return Number(value.toPrecision(5)).toString();
+    // Absolute map coordinates need more precision than scene-relative offsets.
+    return Number(value.toPrecision(10)).toString();
 }
 </script>
 

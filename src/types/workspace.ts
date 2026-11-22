@@ -8,6 +8,8 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
+    /** Selected one-based GeoTIFF band, restored with the source image. */
+    rasterBand?: number;
     /** Per-image scalar clipping and display palette, preserved with the scenario. */
     colorScale?: ColorScale;
 
@@ -78,6 +80,10 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
     for (const item of value) {
         if (
             !item ||
+            (item.rasterBand !== undefined &&
+                (!Number.isSafeInteger(item.rasterBand) ||
+                    item.rasterBand < 1 ||
+                    item.rasterBand > 4096)) ||
             (item.formationProductId !== undefined &&
                 (typeof item.formationProductId !== "string" ||
                     !/^[a-z][a-z0-9-]{0,40}$/.test(item.formationProductId))) ||

@@ -452,7 +452,8 @@ async function readPixel() {
                   image.pluginId,
                   position.row,
                   position.column,
-                  image.scaling
+                  image.scaling,
+                  ...(image.rasterBand !== undefined ? [image.rasterBand] : [])
               )
             : await previewPixel(image, position.row, position.column);
 
@@ -478,10 +479,10 @@ async function readPixel() {
 watch(() => [props.inspect, props.image], leavePixel);
 
 /**
- * Format an inspection coordinate to seven significant digits.
+ * Preserve geographic/map coordinates to ten significant digits.
  */
 function coordinate(value: number) {
-    return Number(value.toPrecision(7)).toString();
+    return Number(value.toPrecision(10)).toString();
 }
 
 /**

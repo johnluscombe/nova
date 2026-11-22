@@ -109,6 +109,11 @@ tests and worker command contracts by unit tests.
 
 ## GitHub Actions
 
+Set `NOVA_TEST_PYTHON` to an installed interpreter to run the radar/GeoTIFF
+Electron tests with a specific Python environment. It must have the scientific
+and Raster requirements installed, including Rasterio. The default remains the
+configured scientific interpreter or the platform Python command.
+
 `.github/workflows/ci.yml` runs on pushes and pull requests to `main`, and supports
 manual dispatch. The macOS job installs both npm lockfiles, checks types and lint,
 runs Python/SarPy tests, and runs the combined Vitest/Playwright coverage command.

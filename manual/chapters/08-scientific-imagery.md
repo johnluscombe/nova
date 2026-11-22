@@ -11,7 +11,7 @@ Create a persistent Python virtual environment and install the packages from the
 | Reader             | Supported inputs                                                                |
 | ------------------ | ------------------------------------------------------------------------------- |
 | Scientific Imagery | SICD and SIDD NITF (.sicd, .sidd, .nitf, .ntf), CPHD (.cphd), and CRSD (.crsd). |
-| Raster             | PNG and JPEG; TIFF source values through the shared Python worker.              |
+| Raster             | PNG and JPEG; TIFF and GeoTIFF source values through the shared Python worker.  |
 | Vector             | SVG previews.                                                                   |
 
 ```

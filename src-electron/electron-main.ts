@@ -290,7 +290,8 @@ async function createWindow() {
                         saved.path,
                         saved.pluginId,
                         saved.scaling,
-                        saved.colorScale
+                        saved.colorScale,
+                        saved.rasterBand
                     );
 
                     if (saved.metadataFiles?.length) {
@@ -423,13 +424,26 @@ async function createWindow() {
             })
     );
     mainWindow.webContents.ipc.handle(
+        "image:band",
+        (_event, filePath: string, pluginId: string, band: number) =>
+            documentAction(() => {
+                if (!scenario.current || pluginId !== "nova.raster") {
+                    throw new Error(
+                        "Open a GeoTIFF image before selecting a band."
+                    );
+                }
+                return imagePlugins.selectBand(filePath, pluginId, band);
+            })
+    );
+    mainWindow.webContents.ipc.handle(
         "image:region",
         (
             _event,
             filePath: string,
             pluginId: string,
             polygon: PolygonPoint[],
-            scaling?: Scaling
+            scaling?: Scaling,
+            band?: number
         ) =>
             documentAction(() => {
                 if (!scenario.current) {
@@ -442,7 +456,8 @@ async function createWindow() {
                     filePath,
                     pluginId,
                     polygon,
-                    scaling
+                    scaling,
+                    band
                 );
             })
     );
@@ -454,7 +469,8 @@ async function createWindow() {
             pluginId: string,
             row: number,
             column: number,
-            scaling?: Scaling
+            scaling?: Scaling,
+            band?: number
         ) =>
             documentAction(() => {
                 if (!scenario.current) {
@@ -468,7 +484,8 @@ async function createWindow() {
                     pluginId,
                     row,
                     column,
-                    scaling
+                    scaling,
+                    band
                 );
             })
     );
@@ -647,7 +664,8 @@ async function createWindow() {
                                 source,
                                 output,
                                 options.scaling,
-                                options.colorScale
+                                options.colorScale,
+                                options.rasterBand
                             );
                         }
                     },
@@ -657,7 +675,13 @@ async function createWindow() {
     );
     mainWindow.webContents.ipc.handle(
         "image:crop",
-        (_event, filePath: string, pluginId: string, selection: ImageCrop) =>
+        (
+            _event,
+            filePath: string,
+            pluginId: string,
+            selection: ImageCrop,
+            band?: number
+        ) =>
             documentAction(async () => {
                 if (!scenario.current) {
                     throw new Error("Open a scenario before cropping images.");
@@ -675,7 +699,8 @@ async function createWindow() {
                     filePath,
                     pluginId,
                     directory,
-                    selection
+                    selection,
+                    band
                 );
             })
     );
@@ -715,7 +740,8 @@ async function createWindow() {
             filePath: string,
             pluginId: string,
             scale: ColorScale | undefined,
-            scaling?: Scaling
+            scaling?: Scaling,
+            band?: number
         ) =>
             documentAction(() => {
                 if (!scenario.current) {
@@ -728,7 +754,8 @@ async function createWindow() {
                     filePath,
                     pluginId,
                     scale,
-                    scaling
+                    scaling,
+                    band
                 );
             })
     );
@@ -762,7 +789,8 @@ async function createWindow() {
             pluginId: string,
             orientation: SliceOrientation,
             index: number,
-            scaling?: Scaling
+            scaling?: Scaling,
+            band?: number
         ) =>
             documentAction(() => {
                 if (!scenario.current) {
@@ -774,7 +802,8 @@ async function createWindow() {
                     pluginId,
                     orientation,
                     index,
-                    scaling
+                    scaling,
+                    band
                 );
             })
     );

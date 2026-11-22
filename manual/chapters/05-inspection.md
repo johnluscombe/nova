@@ -10,6 +10,28 @@ Ordinary images use pixel coordinates. Supported scientific images can provide p
 
 Changing axes changes coordinate labels, not image samples or polygon geometry. SICD distances are offsets in the image plane, not a map projection or absolute ground ranges.
 
+## GeoTIFF coordinates and bands
+
+GeoTIFF images open through Raster. In **View → Metadata**, use **GeoTIFF band**
+to choose a band. Each image window keeps its own selection, which is saved in
+the scenario. Band changes reset the image's color scale and recalculate any
+selected polygon. Existing slice graphs keep the band they were created from.
+
+Metadata shows the CRS, affine transform, bounds, NoData value, and selected band.
+View → Axes shows Easting/Northing in meters for supported unrotated projected
+grids, or Longitude/Latitude in degrees for geographic grids. Coordinates are at
+pixel centers. Rotated grids use pixel axes; their transform remains in Metadata.
+Nova does not reproject the image or display a geographic map.
+
+NoData and masked samples are excluded from statistics and appear as unavailable
+values or gaps in source readouts. Band scale and offset are reported in Metadata;
+measurements use stored source samples. Local Cloud Optimized GeoTIFFs are
+supported. The initial GeoTIFF display uses one real-valued band at a time, rather
+than an RGB composite; complex and 64-bit integer bands are not supported.
+
+GeoTIFF needs the updated Raster Python requirements, including Rasterio. Crops
+retain all bands and georeferencing; visual exports render the selected band.
+
 ## Pixel Values
 
 Choose View → Pixel Values, then hover over the image. The readout shows zero-based row and column and the value under the pointer. Source-capable readers return original source quantities; preview-only readers report preview luminance.

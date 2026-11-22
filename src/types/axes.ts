@@ -6,8 +6,8 @@ export interface ImageAxis {
     /** Display name, such as Down range, Cross range, or Row. */
     label: string;
 
-    /** Meters for physical coordinates, or pixels for an index axis. */
-    unit: "m" | "pixel";
+    /** Meters for projected coordinates, degrees for geographic axes, or pixels. */
+    unit: "m" | "pixel" | "degree";
 
     /** Coordinate at the center of source pixel zero. */
     origin: number;
@@ -48,7 +48,7 @@ export function validateImageAxes(value: unknown): ImageAxes {
                 typeof axis.label === "string" &&
                 axis.label.trim().length > 0 &&
                 axis.label.length <= 100 &&
-                ["m", "pixel"].includes(axis.unit) &&
+                ["m", "pixel", "degree"].includes(axis.unit) &&
                 Number.isFinite(axis.origin) &&
                 Number.isFinite(axis.spacing) &&
                 axis.spacing !== 0

@@ -130,7 +130,10 @@ export function useColorScale(
                     widget.image.path,
                     widget.image.pluginId,
                     scale,
-                    widget.image.scaling
+                    widget.image.scaling,
+                    ...(widget.image.rasterBand !== undefined
+                        ? [widget.image.rasterBand]
+                        : [])
                 );
 
                 if (!windows.value.includes(widget)) {

@@ -80,6 +80,7 @@ def validate_polygon(polygon, width, height):
     if abs(area) < 1e-8:
         raise ValueError("Polygon must enclose an area")
 
+
 def polygon_row_mask(row, columns, polygon):
     """Select source pixel centers inside or on the boundary of a polygon scanline."""
 
@@ -106,6 +107,7 @@ def polygon_row_mask(row, columns, polygon):
             inside ^= x < (bx - ax) * (y - ay) / (by - ay) + ax
 
     return inside | boundary
+
 
 def region_image(file_path, polygon, scaling="amplitude", peak_power=0):
     """Compute source-polygon percentiles with bounded sampling and contiguous reader blocks.
@@ -154,7 +156,7 @@ def region_image(file_path, polygon, scaling="amplitude", peak_power=0):
 
         if derived:
             mode = (
-                reader.image.mode
+                getattr(getattr(reader, "image", None), "mode", "F")
                 if reader.reader_type == "TIFF"
                 else reader.get_sidds_as_tuple()[0].Display.PixelType
             )
