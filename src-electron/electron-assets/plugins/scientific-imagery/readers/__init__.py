@@ -55,6 +55,15 @@ def tiff_decode_guard():
 def open_image_reader(file_path):
     """Detect the source container, probing SIDD before SICD when NITF embeds both."""
 
+    if Path(file_path).name.lower() == "manifest.safe":
+        from . import sentinel1
+
+        return sentinel1.open_reader(
+            file_path,
+            _tiff_band,
+            _tiff_pixel_limit if _tiff_pixel_limit is not None else 1_000_000_000,
+        )
+
     with open(file_path, "rb") as source:
         signature = source.read(4)
     if signature == b"CRSD":
@@ -82,6 +91,10 @@ def open_image_reader(file_path):
 def complex_metadata(reader):
     """Return SICD metadata or a CPHD/CRSD matrix adapter without inventing calibration."""
 
+    if reader.reader_type == "SENTINEL1":
+        from . import sentinel1
+
+        return sentinel1.complex_metadata(reader)
     if reader.reader_type == "CRSD":
         return crsd.complex_metadata(reader)
     if reader.reader_type == "CPHD":
@@ -92,6 +105,8 @@ def complex_metadata(reader):
 def image_metadata(metadata):
     """Describe formed SICD imagery, CPHD phase history, or CRSD receive signals."""
 
+    if hasattr(metadata, "sentinel1"):
+        return metadata.sentinel1.metadata()
     if hasattr(metadata, "received_signal"):
         return crsd.image_metadata(metadata.received_signal)
     if hasattr(metadata, "phase_history"):
@@ -102,6 +117,8 @@ def image_metadata(metadata):
 def image_axes(metadata):
     """Preserve SICD spatial axes and CPHD/CRSD vector/sample index axes."""
 
+    if hasattr(metadata, "sentinel1"):
+        return None
     if hasattr(metadata, "received_signal"):
         return crsd.image_axes()
     if hasattr(metadata, "phase_history"):

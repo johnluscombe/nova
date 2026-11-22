@@ -15,12 +15,24 @@
             v-if="widget.image.rasterBandCount"
             :model-value="widget.image.rasterBand"
             :options="
+                widget.image.rasterBandNames?.map((label, i) => ({
+                    label,
+                    value: i + 1
+                })) ??
                 Array.from(
                     { length: widget.image.rasterBandCount },
                     (_, i) => i + 1
                 )
             "
-            label="GeoTIFF band"
+            :label="
+                widget.image.metadata?.Format?.toString().startsWith(
+                    'Sentinel-1'
+                )
+                    ? 'Sentinel-1 measurement'
+                    : 'GeoTIFF band'
+            "
+            emit-value
+            map-options
             :disable="widget.loading"
             dense
             outlined

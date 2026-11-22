@@ -82,6 +82,168 @@ test.use({
     }
 });
 
+for (const kind of ["GRD", "SLC"]) {
+    test(`Sentinel-1 ${kind} SAFE products retain measurements, source values and saved selection`, async ({
+        application,
+        profile
+    }) => {
+        const product = path.join(profile, `demo-${kind}.SAFE`);
+        try {
+            await execute(python, ["-c", "import rasterio, numpy, lxml"]);
+        } catch {
+            test.skip(
+                true,
+                "Sentinel-1 integration requires the scientific Python dependencies."
+            );
+        }
+        await execute(python, [
+            "-c",
+            "import runpy, sys; runpy.run_path(sys.argv[1])['write_safe'](sys.argv[2],sys.argv[3],8,4)",
+            path.resolve("examples/data/generate-sentinel1.py"),
+            product,
+            kind
+        ]);
+        const page = await application.firstWindow();
+        const scenario = await createScenario(application, page, profile);
+        await chooseFile(application, product);
+        await clickRibbon(page, "Add Image");
+        const image = page.getByRole("article", {
+            name: `demo-${kind}.SAFE`,
+            exact: true
+        });
+        await expect(image.getByRole("img")).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText(`Sentinel-1 ${kind}`);
+        await expect(image).toContainText("Uncalibrated source samples");
+        const measurement = image.getByRole("combobox", {
+            name: "Sentinel-1 measurement",
+            exact: true
+        });
+        await measurement.click();
+        await page
+            .getByRole("option", {
+                name: kind === "SLC" ? "IW2 / VV (2)" : "IW / VV (2)",
+                exact: true
+            })
+            .click();
+        await expect(image).toContainText("2 of 2");
+        await expect(
+            page.getByRole("button", { name: "Crop", exact: true })
+        ).toBeDisabled();
+        const file = path.join(product, "manifest.safe");
+        const value = await page.evaluate(
+            ({ file, kind }) =>
+                window.images!.pixel(
+                    file,
+                    "nova.sicd",
+                    1,
+                    3,
+                    kind === "SLC" ? "real" : undefined,
+                    2
+                ),
+            { file, kind }
+        );
+        expect(value.value).toBe(24);
+        if (kind === "SLC") {
+            await clickRibbon(page, "Scaling");
+            await page
+                .getByRole("menuitemradio", {
+                    name: "Phase (degrees)",
+                    exact: true
+                })
+                .click();
+            await expect(image).toContainText("Phase (degrees)");
+            const first = await page.evaluate(
+                file =>
+                    window.images!.pixel(
+                        file,
+                        "nova.sicd",
+                        1,
+                        3,
+                        "relative-power",
+                        1
+                    ),
+                file
+            );
+            expect(first.value).toBeCloseTo(
+                10 * Math.log10((12 * 12) / (31 * 31)),
+                5
+            );
+        }
+        await clickRibbon(page, "Close");
+        await chooseFile(application, scenario);
+        await clickRibbon(page, "Open");
+        await expect(image.getByRole("img")).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText("2 of 2");
+        if (kind === "SLC") {
+            await expect(image).toContainText("Phase (degrees)");
+        }
+        const output = path.join(profile, `${kind}-export.png`);
+        await application.evaluate(({ dialog }, filePath) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+        }, output);
+        await clickRibbon(page, "Save");
+        await expect.poll(() => existsSync(output)).toBe(true);
+    });
+}
+
+test("Sentinel-1 ZIP imports remain one annotated product and restore without the original archive", async ({
+    application,
+    profile
+}) => {
+    try {
+        await execute(python, ["-c", "import rasterio, numpy, lxml"]);
+    } catch {
+        test.skip(
+            true,
+            "Sentinel-1 integration requires the scientific Python dependencies."
+        );
+    }
+    const archive = path.join(profile, "sentinel.zip");
+    await execute(python, [
+        "-c",
+        `import runpy, pathlib, sys, zipfile, shutil
+root=pathlib.Path(sys.argv[2])/'archive-demo.SAFE'
+runpy.run_path(sys.argv[1])['write_safe'](root,'GRD',8,4)
+with zipfile.ZipFile(sys.argv[3],'w') as archive:
+ for file in root.rglob('*'):
+  if file.is_file(): archive.write(file,file.relative_to(root.parent))
+shutil.rmtree(root)`,
+        path.resolve("examples/data/generate-sentinel1.py"),
+        profile,
+        archive
+    ]);
+    const page = await application.firstWindow();
+    const scenario = await createScenario(application, page, profile);
+    await chooseFile(application, archive);
+    await clickRibbon(page, "Add Image");
+    const image = page.getByRole("article", {
+        name: "archive-demo.SAFE",
+        exact: true
+    });
+    await expect(image.getByRole("img")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await clickRibbon(page, "Metadata");
+    await expect(image).toContainText("Sentinel-1 GRD");
+    await execute(python, [
+        "-c",
+        "import os,sys; os.unlink(sys.argv[1])",
+        archive
+    ]);
+    await clickRibbon(page, "Close");
+    await chooseFile(application, scenario);
+    await clickRibbon(page, "Open");
+    await expect(image.getByRole("img")).toBeVisible();
+    await clickRibbon(page, "Metadata");
+    await expect(
+        image.getByRole("combobox", {
+            name: "Sentinel-1 measurement",
+            exact: true
+        })
+    ).toBeVisible();
+});
+
 test("GeoTIFF band selection preserves source values, NoData, coordinates and scenario restoration", async ({
     application,
     profile

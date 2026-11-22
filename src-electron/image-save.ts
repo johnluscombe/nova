@@ -63,6 +63,14 @@ export class ImageSaver {
         const target = path.resolve(destination);
         const extension = path.extname(sourcePath).toLowerCase();
         const targetExtension = path.extname(target).toLowerCase();
+        if (
+            extension === ".safe" &&
+            !rasterExportExtensions.includes(targetExtension.slice(1))
+        ) {
+            throw new Error(
+                "SAFE is a multi-file product. Choose a raster format to export the selected measurement."
+            );
+        }
         const sameEncoding = [
             [".jpg", ".jpeg"],
             [".tif", ".tiff"]

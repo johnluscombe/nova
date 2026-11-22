@@ -12,7 +12,7 @@ class GeoTiffReader:
 
     reader_type = "TIFF"
 
-    def __init__(self, file_path, max_pixels, band=1):
+    def __init__(self, file_path, max_pixels, band=1, allow_complex=False):
         """Open a local raster and validate dimensions, selected band, and sample type."""
         self.dataset = rasterio.open(file_path)
         try:
@@ -27,13 +27,16 @@ class GeoTiffReader:
                     "GeoTIFF band count exceeds the supported limit of 4096"
                 )
             dtype = self.dataset.dtypes[band - 1]
-            if dtype.startswith("complex"):
+            if dtype.startswith("complex") and not allow_complex:
                 raise ValueError("Complex GeoTIFF bands are not yet supported")
             if dtype in ("uint64", "int64"):
                 raise ValueError(
                     "64-bit integer GeoTIFF bands cannot be represented exactly by Nova's numeric readouts"
                 )
             self.band = band
+            self.sample_dtype = (
+                np.complex128 if dtype.startswith("complex") else np.float64
+            )
         except Exception:
             self.dataset.close()
             raise
@@ -53,7 +56,7 @@ class GeoTiffReader:
         if rs < 1 or cs < 1:
             raise ValueError("GeoTIFF source reads require positive strides")
         output = np.empty(
-            (len(range(r0, r1, rs)), len(range(c0, c1, cs))), dtype=np.float64
+            (len(range(r0, r1, rs)), len(range(c0, c1, cs))), dtype=self.sample_dtype
         )
         for output_row, row in enumerate(range(r0, r1, rs)):
             for left in range(c0, c1, 65536):
@@ -64,7 +67,9 @@ class GeoTiffReader:
                 data = self.dataset.read(
                     self.band, window=Window(left, row, right - left, 1), masked=True
                 )
-                values = data.astype(np.float64).filled(np.nan)[0, first - left :: cs]
+                values = data.astype(self.sample_dtype).filled(np.nan)[
+                    0, first - left :: cs
+                ]
                 start = (first - c0) // cs
                 output[output_row, start : start + len(values)] = values
         return output

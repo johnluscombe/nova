@@ -691,6 +691,13 @@ test("dropping native files opens a scenario and images without an open dialog",
     const scenarioPath = await createScenario(application, page, profile);
 
     await clickRibbon(page, "Close");
+    // A synthetic drop has no actionability wait; finish the asynchronous close first.
+    await expect(
+        page.getByRole("button", { name: "New", exact: true })
+    ).toBeEnabled();
+    await expect(
+        page.getByRole("button", { name: "Close", exact: true })
+    ).toBeDisabled();
 
     const imagePath = path.join(profile, "dropped.test");
 

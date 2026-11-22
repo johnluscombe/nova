@@ -1,5 +1,21 @@
 # Example imagery
 
+## Synthetic Sentinel-1 SAFE layouts
+
+`S1A_DEMO_GRD.SAFE/manifest.safe` and `S1A_DEMO_SLC.SAFE/manifest.safe` are small
+demonstration products with two measurements each. Open a manifest or drop its
+folder into Nova, then choose **View → Metadata → Sentinel-1 measurement**.
+The SLC example also supports complex scaling and has annotated burst-padding
+regions. Source values, acquisition details, and geolocation-grid values are
+synthetic. These minimal fixtures are not ESA-certified products or real radar
+acquisitions.
+
+Regenerate both using the Scientific Imagery Python environment:
+
+```sh
+python examples/data/generate-sentinel1.py
+```
+
 ## Synthetic GeoTIFF
 
 `synthetic-geotiff.tif` is a 256 × 192, two-band floating-point GeoTIFF:

@@ -2,7 +2,9 @@
 
 The bundled **Scientific Imagery** plugin opens SICD and SIDD NITF files with
 `.sicd`, `.sidd`, `.nitf`, or `.ntf` extensions, CPHD phase-history files with
-`.cphd`, and CRSD receive signals with `.crsd`.
+`.cphd`, CRSD receive signals with `.crsd`, and Sentinel-1 GRD/SLC products through
+`manifest.safe`. See [Sentinel-1 SAFE support](sentinel1-plugin.md) for importing
+products, selecting measurements, and current processing limits.
 TIFF files belong to the [Raster plugin](raster-plugin.md). The shared worker
 identifies scientific products from their metadata, rather than their filename
 extensions, using SarPy and SARkit in a separate Python process. All

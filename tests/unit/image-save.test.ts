@@ -4,6 +4,21 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { ImageSaver } from "../../src-electron/image-save";
 
+test("SAFE exports cannot copy only the manifest and claim to save a product", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "nova-safe-save-"));
+    try {
+        const file = path.join(directory, "manifest.safe");
+        await writeFile(file, "<manifest />");
+        await expect(
+            new ImageSaver().save(file, async () =>
+                path.join(directory, "copy.safe")
+            )
+        ).rejects.toThrow("multi-file product");
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
 test("saves native bytes and prompts for every destination, including after cancellation", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "nova-save-"));
 
@@ -13,6 +28,7 @@ test("saves native bytes and prompts for every destination, including after canc
         const second = path.join(directory, "second.sicd");
         const bytes = Buffer.from([0, 255, 128, 1, 0]);
         const saver = new ImageSaver();
+
         let prompts = 0;
         const choose = async () => {
             prompts++;

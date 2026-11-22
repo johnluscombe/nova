@@ -112,13 +112,14 @@ contextBridge.exposeInMainWorld("images", {
         ipcRenderer.invoke("image:create-sidd", filePath, pluginId, settings),
     formSicd: (filePath, pluginId, settings) =>
         ipcRenderer.invoke("image:form-sicd", filePath, pluginId, settings),
-    rescale: (filePath, pluginId, scaling, colorScale) =>
+    rescale: (filePath, pluginId, scaling, colorScale, band) =>
         ipcRenderer.invoke(
             "image:scaling",
             filePath,
             pluginId,
             scaling,
-            colorScale
+            colorScale,
+            band
         ),
     slice: (filePath, pluginId, orientation, index, scaling, band) =>
         ipcRenderer.invoke(

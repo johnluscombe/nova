@@ -173,6 +173,7 @@ def region_image(file_path, polygon, scaling="amplitude", peak_power=0):
         else:
             label = SCALING_LABELS[scaling]
 
+        label = getattr(reader, "value_label", label) if derived else label
         block_rows = 64 if step == 1 else 1
 
         for row in range(top, bottom, step * block_rows):
@@ -214,7 +215,7 @@ def region_image(file_path, polygon, scaling="amplitude", peak_power=0):
 
         return {
             "statistics": image_statistics(values),
-            "valueLabel": label,
+            "valueLabel": getattr(reader, "value_label", label) if derived else label,
             "sampleCount": int(values.size),
             "sampled": step > 1,
         }

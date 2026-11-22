@@ -197,7 +197,8 @@ export class ImagePlugins {
             ".nitf",
             ".ntf",
             ".cphd",
-            ".crsd"
+            ".crsd",
+            ".safe"
         ].includes(path.extname(filePath).toLowerCase())
             ? "nova.sicd"
             : "nova.raster";
@@ -250,6 +251,8 @@ export class ImagePlugins {
             supportsSourceColorScale?: boolean;
 
             rasterBandCount?: number;
+
+            supportsCrop?: boolean;
         }
     >();
     private plugins: LoadedPlugin[] = [];
@@ -547,7 +550,11 @@ export class ImagePlugins {
         band?: number
     ): Promise<RegionStatistics> {
         const image = this.openedImages.get(
-            JSON.stringify([filePath, pluginId])
+            JSON.stringify(
+                band === undefined
+                    ? [filePath, pluginId]
+                    : [filePath, pluginId, band]
+            )
         );
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
@@ -626,7 +633,11 @@ export class ImagePlugins {
         band?: number
     ): Promise<PixelData> {
         const image = this.openedImages.get(
-            JSON.stringify([filePath, pluginId])
+            JSON.stringify(
+                band === undefined
+                    ? [filePath, pluginId]
+                    : [filePath, pluginId, band]
+            )
         );
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
@@ -695,7 +706,11 @@ export class ImagePlugins {
         band?: number
     ): Promise<SliceData> {
         const image = this.openedImages.get(
-            JSON.stringify([filePath, pluginId])
+            JSON.stringify(
+                band === undefined
+                    ? [filePath, pluginId]
+                    : [filePath, pluginId, band]
+            )
         );
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
@@ -813,7 +828,7 @@ export class ImagePlugins {
         );
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
-        if (!image || !plugin?.implementation.crop) {
+        if (!image?.supportsCrop || !plugin?.implementation.crop) {
             throw new Error("Open an image with crop support first.");
         }
 
@@ -898,7 +913,11 @@ export class ImagePlugins {
         band?: number
     ): Promise<ImageInfo> {
         const image = this.openedImages.get(
-            JSON.stringify([filePath, pluginId])
+            JSON.stringify(
+                band === undefined
+                    ? [filePath, pluginId]
+                    : [filePath, pluginId, band]
+            )
         );
 
         if (!image?.supportsSourceColorScale) {
@@ -921,17 +940,22 @@ export class ImagePlugins {
         filePath: string,
         pluginId: string,
         scaling: Scaling,
-        colorScale?: ColorScale
+        colorScale?: ColorScale,
+        band?: number
     ): Promise<ImageInfo> {
         const image = this.openedImages.get(
-            JSON.stringify([filePath, pluginId])
+            JSON.stringify(
+                band === undefined
+                    ? [filePath, pluginId]
+                    : [filePath, pluginId, band]
+            )
         );
 
         if (!isScaling(scaling) || !image?.scalingOptions?.includes(scaling)) {
             throw new Error("Scaling is unavailable for this image.");
         }
 
-        return this.open(filePath, pluginId, scaling, colorScale);
+        return this.open(filePath, pluginId, scaling, colorScale, band);
     }
 
     /**
@@ -1011,6 +1035,20 @@ export class ImagePlugins {
                     ) {
                         throw new Error("Invalid GeoTIFF band information.");
                     }
+                }
+                if (
+                    result.rasterBandNames !== undefined &&
+                    (!Array.isArray(result.rasterBandNames) ||
+                        result.rasterBandNames.length !==
+                            result.rasterBandCount ||
+                        !result.rasterBandNames.every(
+                            label =>
+                                typeof label === "string" &&
+                                label.trim().length > 0 &&
+                                label.length <= 100
+                        ))
+                ) {
+                    throw new Error("Invalid source measurement names.");
                 }
 
                 for (const field of ["metadata", "statistics"] as const) {
@@ -1134,6 +1172,9 @@ export class ImagePlugins {
                 }
 
                 const info: ImageInfo = {
+                    ...(result.rasterBandNames
+                        ? { rasterBandNames: result.rasterBandNames }
+                        : {}),
                     ...(result.rasterBand !== undefined
                         ? {
                               rasterBand: result.rasterBand,
@@ -1145,6 +1186,7 @@ export class ImagePlugins {
                         ? { supportsSourceColorScale: true }
                         : {}),
                     ...(implementation.crop &&
+                    result.supportsCrop !== false &&
                     !["CPHD", "CRSD"].includes(String(result.metadata?.Format))
                         ? { supportsCrop: true }
                         : {}),
@@ -1174,7 +1216,13 @@ export class ImagePlugins {
                     ...(result.metadata !== undefined
                         ? { metadata: result.metadata }
                         : {}),
-                    name: path.basename(filePath),
+                    name:
+                        path.basename(filePath).toLowerCase() ===
+                            "manifest.safe" &&
+                        path.extname(path.dirname(filePath)).toLowerCase() ===
+                            ".safe"
+                            ? path.basename(path.dirname(filePath))
+                            : path.basename(filePath),
                     path: filePath,
                     pluginId: manifest.id,
                     pluginName: manifest.name,
@@ -1189,7 +1237,7 @@ export class ImagePlugins {
                         : {})
                 };
 
-                this.openedImages.set(JSON.stringify([filePath, manifest.id]), {
+                const sourceState = {
                     ...(info.rasterBandCount !== undefined
                         ? { rasterBandCount: info.rasterBandCount }
                         : {}),
@@ -1197,6 +1245,7 @@ export class ImagePlugins {
                         ? { peakPower: result.peakPower }
                         : {}),
                     supportsSourcePixels: !!info.supportsSourcePixels,
+                    supportsCrop: !!info.supportsCrop,
                     supportsSourceSlices: !!info.supportsSourceSlices,
                     supportsSourceRegions: !!info.supportsSourceRegions,
                     supportsSourceColorScale: !!info.supportsSourceColorScale,
@@ -1205,7 +1254,21 @@ export class ImagePlugins {
                     ...(info.scalingOptions
                         ? { scalingOptions: info.scalingOptions }
                         : {})
-                });
+                };
+                this.openedImages.set(
+                    JSON.stringify([filePath, manifest.id]),
+                    sourceState
+                );
+                if (info.rasterBand !== undefined) {
+                    this.openedImages.set(
+                        JSON.stringify([
+                            filePath,
+                            manifest.id,
+                            info.rasterBand
+                        ]),
+                        sourceState
+                    );
+                }
 
                 return info;
             } catch (cause) {

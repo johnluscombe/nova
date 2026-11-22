@@ -50,10 +50,17 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
-    /** One-based selected GeoTIFF band and number of available source bands. */
+    /** One-based source selection: a GeoTIFF band or Sentinel-1 measurement. */
     rasterBand?: number;
 
     rasterBandCount?: number;
+
+    /** Optional names for source measurements (for example Sentinel-1 swath/polarization). */
+    rasterBandNames?: string[];
+
+    /** Decoder opt-out for source products whose native geometry cannot be cropped safely. */
+    supportsCrop?: boolean;
+
     /** Whether clipping/color mapping can operate on actual source quantities rather than preview luminance. */
     supportsSourceColorScale?: boolean;
 
@@ -167,7 +174,7 @@ export interface ImagePluginStatus {
  * Source reads and file writes run through the main process.
  */
 export interface ImageAPI {
-    /** Open a one-based GeoTIFF band without modifying its source file. */
+    /** Open a one-based source band/measurement without modifying its source file. */
     selectBand(
         filePath: string,
         pluginId: string,
@@ -294,7 +301,8 @@ export interface ImageAPI {
         filePath: string,
         pluginId: string,
         scaling: Scaling,
-        colorScale?: ColorScale
+        colorScale?: ColorScale,
+        band?: number
     ): Promise<ImageInfo>;
 
     /**

@@ -358,7 +358,7 @@ function selectMetadataAxes(widget: ImageWindow, source: string) {
     widget.axesEnabled = true;
 }
 
-/** Reopen one widget's GeoTIFF band and refresh its saved region without changing other windows. */
+/** Reopen one widget's source selection and refresh or clear its region without changing other windows. */
 async function selectRasterBand(widget: ImageWindow, band: number) {
     if (widget.loading || band === widget.image.rasterBand) {
         return;
@@ -378,6 +378,16 @@ async function selectRasterBand(widget: ImageWindow, band: number) {
             image.attachedMetadata = previous.attachedMetadata;
         }
         widget.image = image;
+        if (
+            previous.width !== image.width ||
+            previous.height !== image.height
+        ) {
+            delete widget.region;
+            delete widget.regionResult;
+            widget.regionVersion = (widget.regionVersion ?? 0) + 1;
+            widget.regionBusy = false;
+            delete widget.regionError;
+        }
         delete widget.colorScale;
         delete widget.colorPreviewDataUrl;
         refreshMetadataAxes(widget);
@@ -389,7 +399,7 @@ async function selectRasterBand(widget: ImageWindow, band: number) {
             "metadataError",
             cause instanceof Error
                 ? cause.message
-                : "Unable to select the GeoTIFF band."
+                : "Unable to select the source band or measurement."
         );
     } finally {
         widget.loading = false;

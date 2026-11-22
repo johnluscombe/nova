@@ -57,6 +57,12 @@ Generated files under `src-electron/electron-assets/help/` are ignored by Git.
 
 ## Scenarios and images
 
+Sentinel-1 Level-1 GRD/SLC products open through **manifest.safe**, dropped
+`.SAFE` folders, or ZIP imports. Select a swath/polarization in **View → Metadata**;
+SLC supports complex scaling. See [Sentinel-1 SAFE support](docs/sentinel1-plugin.md)
+for setup and the distinction between uncalibrated source values and processed
+radar products.
+
 GeoTIFF and local Cloud Optimized GeoTIFF files open through Raster. Choose a
 band in **View → Metadata → GeoTIFF band**; source inspection, statistics, and
 visual exports follow that band. Supported grids provide projected or geographic

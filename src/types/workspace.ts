@@ -8,7 +8,7 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
-    /** Selected one-based GeoTIFF band, restored with the source image. */
+    /** Selected one-based source band/measurement, restored with the image. */
     rasterBand?: number;
     /** Per-image scalar clipping and display palette, preserved with the scenario. */
     colorScale?: ColorScale;

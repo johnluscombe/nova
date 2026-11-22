@@ -1,5 +1,12 @@
 import { test, expect } from "vitest";
-import { mkdtemp, writeFile, readFile, readdir, rm } from "node:fs/promises";
+import {
+    mkdtemp,
+    mkdir,
+    writeFile,
+    readFile,
+    readdir,
+    rm
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { zipSync, strToU8 } from "fflate";
@@ -196,4 +203,68 @@ test("ZIP member-count limits stop resource exhaustion and clean partial extract
             extractImages(archive, imports, new Set(["tif"]))
         ).rejects.toThrow(/10,000 entries/);
         expect(await readdir(imports)).toEqual([]);
+    }));
+
+test("SAFE ZIP imports retain annotations and open one manifest instead of detached TIFFs", () =>
+    fixture(async directory => {
+        const archive = path.join(directory, "sentinel.zip");
+        await writeFile(
+            archive,
+            zipSync({
+                "scene.SAFE/manifest.safe": strToU8("<manifest />"),
+                "scene.SAFE/annotation/source.xml": strToU8("<product />"),
+                "scene.SAFE/annotation/calibration/calibration-source.xml":
+                    strToU8("<calibration />"),
+                "scene.SAFE/measurement/source.tiff": strToU8("measurement"),
+                "ordinary.tif": strToU8("standalone")
+            })
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["safe", "tif", "tiff"])
+        );
+        expect(result.errors).toEqual([]);
+        expect(
+            result.entries.map(entry => path.basename(entry.filePath)).sort()
+        ).toEqual(["manifest.safe", "ordinary.tif"]);
+        const manifest = result.entries.find(entry =>
+            entry.filePath.endsWith("manifest.safe")
+        )!;
+        expect(
+            await readFile(
+                path.join(
+                    path.dirname(manifest.filePath),
+                    "annotation",
+                    "source.xml"
+                ),
+                "utf8"
+            )
+        ).toBe("<product />");
+        expect(
+            await readFile(
+                path.join(
+                    path.dirname(manifest.filePath),
+                    "annotation",
+                    "calibration",
+                    "calibration-source.xml"
+                ),
+                "utf8"
+            )
+        ).toBe("<calibration />");
+    }));
+
+test("dropped SAFE directories resolve to a stable manifest file", () =>
+    fixture(async directory => {
+        const product = path.join(directory, "scene.SAFE");
+        await mkdir(product);
+        await writeFile(path.join(product, "manifest.safe"), "<manifest />");
+        const result = await prepareImport(
+            [product, path.join(product, "manifest.safe")],
+            path.join(directory, "imports"),
+            new Set(["safe"])
+        );
+        expect(result.entries.map(entry => entry.filePath)).toEqual([
+            path.join(product, "manifest.safe")
+        ]);
     }));

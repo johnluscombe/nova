@@ -427,9 +427,9 @@ async function createWindow() {
         "image:band",
         (_event, filePath: string, pluginId: string, band: number) =>
             documentAction(() => {
-                if (!scenario.current || pluginId !== "nova.raster") {
+                if (!scenario.current) {
                     throw new Error(
-                        "Open a GeoTIFF image before selecting a band."
+                        "Open a source image before selecting a band or measurement."
                     );
                 }
                 return imagePlugins.selectBand(filePath, pluginId, band);
@@ -543,10 +543,18 @@ async function createWindow() {
                             "ntf"
                         ].includes(extension)
                             ? [...new Set([extension, "nitf", "ntf"])]
-                            : [extension];
+                            : extension === "safe"
+                              ? []
+                              : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
                             title: "Save Image",
-                            defaultPath: suggestedPath,
+                            defaultPath:
+                                extension === "safe"
+                                    ? path.join(
+                                          path.dirname(path.dirname(filePath)),
+                                          `${path.basename(path.dirname(filePath), path.extname(path.dirname(filePath)))}.png`
+                                      )
+                                    : suggestedPath,
                             filters: [
                                 {
                                     name: "Supported image formats",
@@ -766,7 +774,8 @@ async function createWindow() {
             filePath: string,
             pluginId: string,
             scaling: Scaling,
-            colorScale?: ColorScale
+            colorScale?: ColorScale,
+            band?: number
         ) =>
             documentAction(() => {
                 if (!scenario.current) {
@@ -777,7 +786,8 @@ async function createWindow() {
                     filePath,
                     pluginId,
                     scaling,
-                    colorScale
+                    colorScale,
+                    band
                 );
             })
     );

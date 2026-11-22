@@ -2,6 +2,7 @@
 
 import base64
 import math
+from pathlib import Path
 from imaging import png_preview
 from image_statistics import image_statistics
 from readers import open_image_reader, complex_metadata, image_metadata, image_axes
@@ -22,10 +23,15 @@ def render(file_path, scaling="amplitude", color_scale=None):
     with open(file_path, "rb") as source:
         header = source.read(9)
 
-        if header != b"NITF02.10" and header[:4] not in (
-            *TIFF_SIGNATURES,
-            b"CPHD",
-            b"CRSD",
+        if (
+            Path(file_path).name.lower() != "manifest.safe"
+            and header != b"NITF02.10"
+            and header[:4]
+            not in (
+                *TIFF_SIGNATURES,
+                b"CPHD",
+                b"CRSD",
+            )
         ):
             raise ValueError("Expected a SICD/SIDD NITF 2.1, CPHD, CRSD, or TIFF file")
 
@@ -103,6 +109,7 @@ def render(file_path, scaling="amplitude", color_scale=None):
         axes = image_axes(metadata)
 
         return {
+            **(reader.output_info() if hasattr(reader, "output_info") else {}),
             **({"axes": axes} if axes else {}),
             "peakPower": float(finite_power.max()) if finite_power.size else 0,
             "scalingOptions": scaling_options(metadata),

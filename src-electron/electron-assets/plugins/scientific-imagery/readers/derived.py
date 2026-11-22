@@ -66,6 +66,7 @@ def render_derived(reader, color_scale=None):
         preview[out_row] = samples[0]
 
     values, value_label = derived_values(preview, reader.reader_type)
+    value_label = getattr(reader, "value_label", value_label)
     info = sidd_metadata(metadata) if metadata is not None else reader.metadata()
     info["Statistics quantity"] = value_label
 
@@ -116,6 +117,7 @@ def render_derived(reader, color_scale=None):
         **({"axes": axes} if axes else {}),
         "previewDataUrl": "data:image/png;base64,"
         + base64.b64encode(png_preview(pixels)).decode("ascii"),
+        **(reader.output_info() if hasattr(reader, "output_info") else {}),
     }
 
 
@@ -153,7 +155,7 @@ def derived_slice(reader, orientation, index, scaling):
             for position, value in zip(range(0, length, step), values.reshape(-1))
         ],
         "positionLabel": "Column (pixel)" if horizontal else "Row (pixel)",
-        "valueLabel": label,
+        "valueLabel": getattr(reader, "value_label", label),
     }
 
 
@@ -178,4 +180,7 @@ def derived_pixel(reader, row, column, scaling):
     )
     value = float(values[0, 0])
 
-    return {"value": value if np.isfinite(value) else None, "valueLabel": label}
+    return {
+        "value": value if np.isfinite(value) else None,
+        "valueLabel": getattr(reader, "value_label", label),
+    }

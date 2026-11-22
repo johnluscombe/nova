@@ -1,6 +1,37 @@
 # Scientific imagery
 
-Set up Python and work with SICD, SIDD, CPHD, CRSD, and TIFF.
+Set up Python and work with SICD, SIDD, CPHD, CRSD, TIFF, and Sentinel-1 SAFE.
+
+## Sentinel-1 SAFE products
+
+Open **manifest.safe** with Add Image, drop a complete **.SAFE** folder onto Nova,
+or add a ZIP containing the product. Nova opens one annotated product window.
+ZIP imports keep an extracted copy so the scenario can reopen the product even
+after the original archive is removed.
+
+In **Scientific Imagery → View → Metadata**, use **Sentinel-1 measurement** to
+choose a swath and polarization. The choice is saved with the scenario. GRD
+shows raw detected amplitude/DN; SLC supports amplitude, real, imaginary, phase,
+and power scaling. Pixel Values, slices, and polygon statistics use original
+source samples. Annotated SLC burst-padding samples are excluded.
+
+Switching measurements resets scaling and custom colors. Polygons recalculate
+when the new grid has the same dimensions; a differently sized grid clears the
+old selection. Existing slice graphs keep their original measurement.
+
+Measurements are **uncalibrated**: radiometric calibration and thermal-noise
+corrections are not applied. Metadata includes acquisition details and
+geolocation-grid information, while axes remain source pixels. Nova does not
+perform geocoding, terrain correction, debursting, or swath mosaicking.
+
+Save exports a display raster of the selected measurement. Native SAFE copying
+and cropping are unavailable because a SAFE product consists of multiple linked
+files. Keep the complete original folder in place for scenarios that reference
+it. Open the manifest rather than an individual TIFF to retain its annotations.
+
+Level-1 GRD and SLC are supported; Level-0 RAW, Level-2 OCN, ETAD, and other
+missions' SAFE products are not. The updated Scientific Imagery Python
+requirements include the Rasterio and lxml dependencies needed by this reader.
 
 ## Formats and runtime setup
 

@@ -272,7 +272,10 @@ export function useImageProcessing(context: ProcessingContext) {
                     source.pluginId,
                     selection.orientation,
                     selection.index,
-                    scaling
+                    scaling,
+                    ...(source.rasterBand !== undefined
+                        ? [source.rasterBand]
+                        : [])
                 );
 
                 widget.graph.rawData = data;
@@ -287,8 +290,16 @@ export function useImageProcessing(context: ProcessingContext) {
                     widget.image.path,
                     widget.image.pluginId,
                     scaling,
-                    ...(widget.colorScale
-                        ? [validateColorScale(widget.colorScale)]
+                    ...(widget.colorScale ||
+                    widget.image.rasterBand !== undefined
+                        ? [
+                              widget.colorScale
+                                  ? validateColorScale(widget.colorScale)
+                                  : undefined
+                          ]
+                        : []),
+                    ...(widget.image.rasterBand !== undefined
+                        ? [widget.image.rasterBand]
                         : [])
                 );
 

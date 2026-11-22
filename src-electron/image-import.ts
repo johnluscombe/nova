@@ -171,7 +171,11 @@ export async function extractImages(
 
             const extension = path.extname(name).slice(1).toLowerCase();
 
-            if (extension !== "json" && !extensions.has(extension)) {
+            if (
+                extension !== "json" &&
+                !extensions.has(extension) &&
+                !(extensions.has("safe") && extension === "xml")
+            ) {
                 return;
             }
 
@@ -296,7 +300,13 @@ export async function prepareImport(
                     ...(await extractImages(file, importsDirectory, extensions))
                 );
             } else {
-                files.push(file);
+                files.push(
+                    extensions.has("safe") &&
+                        path.extname(file).toLowerCase() === ".safe" &&
+                        (await stat(file)).isDirectory()
+                        ? path.join(file, "manifest.safe")
+                        : file
+                );
             }
         } catch (cause) {
             errors.push(
@@ -319,9 +329,29 @@ export async function prepareImport(
             .filter(file => path.extname(file).toLowerCase() === ".json")
             .map(readMetadata)
     );
-    const images = unique.filter(file =>
-        extensions.has(path.extname(file).slice(1).toLowerCase())
-    );
+    const safeRoots = extensions.has("safe")
+        ? unique
+              .filter(
+                  file => path.basename(file).toLowerCase() === "manifest.safe"
+              )
+              .map(file => path.dirname(file))
+        : [];
+    const images = unique.filter(file => {
+        if (!extensions.has(path.extname(file).slice(1).toLowerCase())) {
+            return false;
+        }
+        return (
+            path.basename(file).toLowerCase() === "manifest.safe" ||
+            !safeRoots.some(root => {
+                const relative = path.relative(root, file);
+                return (
+                    relative !== ".." &&
+                    !relative.startsWith(`..${path.sep}`) &&
+                    !path.isAbsolute(relative)
+                );
+            })
+        );
+    });
     const matched = new Set<string>();
     const entries = images.map(filePath => {
         const metadata = matchMetadata(filePath, attachments);
