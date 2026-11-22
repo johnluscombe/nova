@@ -22,6 +22,7 @@
             @save-image="workspace?.saveImage()"
             @settings="settingsOpen = true"
             @about="aboutOpen = true"
+            @help="openHelp"
             @plugin-action="runPluginAction"
             @metadata="workspace?.toggleMetadata()"
             @axes="workspace?.toggleAxes()"
@@ -142,6 +143,7 @@ import type { ScenarioInfo } from "../types/scenario";
 import { activeScenario as scenario } from "@/composables/useScenario";
 import type { RegionState } from "@/types/region";
 import type { ScalingState } from "@/types/scaling";
+import type {} from "@/types/help";
 
 const scalingState = ref<ScalingState>({
     options: [],
@@ -153,6 +155,22 @@ const settingsOpen = ref(false);
 const aboutOpen = ref(false);
 const busy = ref(false);
 const error = ref("");
+
+/** Open the bundled manual and report failures in the workspace. */
+async function openHelp() {
+    try {
+        if (!window.help) {
+            throw new Error("Open Help in the Nova desktop app.");
+        }
+
+        await window.help.open();
+    } catch (cause) {
+        error.value =
+            cause instanceof Error
+                ? cause.message
+                : "Unable to open the user manual.";
+    }
+}
 
 const workspace = ref<ImageWorkspaceAPI>();
 

@@ -115,6 +115,54 @@ async function createWindow() {
     });
     mainWindow.webContents.ipc.handle("window:close", () => mainWindow.close());
 
+    let helpWindow: BrowserWindow | undefined;
+
+    mainWindow.webContents.ipc.handle("help:open", async () => {
+        if (helpWindow && !helpWindow.isDestroyed()) {
+            if (helpWindow.isMinimized()) {
+                helpWindow.restore();
+            }
+
+            helpWindow.focus();
+            return;
+        }
+
+        const manual = new BrowserWindow({
+            title: "Nova User Manual",
+            parent: mainWindow,
+            icon: resolveElectronAssetsPath("icons/nova.png"),
+            width: 1080,
+            height: 780,
+            minWidth: 640,
+            minHeight: 420,
+            show: false,
+            autoHideMenuBar: true,
+            webPreferences: {
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true
+            }
+        });
+        helpWindow = manual;
+        manual.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+        manual.webContents.on("will-navigate", event => event.preventDefault());
+        manual.on("closed", () => {
+            helpWindow = undefined;
+        });
+
+        try {
+            await manual.loadFile(resolveElectronAssetsPath("help/index.html"));
+            if (!manual.isDestroyed()) {
+                manual.show();
+            }
+        } catch (cause) {
+            if (!manual.isDestroyed()) {
+                manual.destroy();
+            }
+            throw cause;
+        }
+    });
+
     const scenario = new ScenarioDatabase();
     const imagePlugins = new ImagePlugins(
         path.join(app.getPath("userData"), "plugins"),
@@ -153,7 +201,10 @@ async function createWindow() {
             });
         }
     });
-    mainWindow.on("closed", () => scenario.close());
+    mainWindow.on("closed", () => {
+        helpWindow?.destroy();
+        scenario.close();
+    });
     mainWindow.webContents.ipc.handle("scenario:confirm-close", () => {
         closeConfirmed = true;
 

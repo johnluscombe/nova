@@ -1,4 +1,5 @@
 import type { ImageImportUpdate } from "../src/types/image-import";
+import type { HelpAPI } from "../src/types/help";
 import type { RestoredImageUpdate } from "../src/types/scenario";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { quasarRuntime } from "#q-app/electron/preload";
@@ -13,6 +14,10 @@ import type {
  * Can be used in the renderer process through `window.quasarRuntime`
  */
 contextBridge.exposeInMainWorld("quasarRuntime", quasarRuntime);
+
+contextBridge.exposeInMainWorld("help", {
+    open: () => ipcRenderer.invoke("help:open")
+} satisfies HelpAPI);
 
 contextBridge.exposeInMainWorld("images", {
     colorScale: (filePath, pluginId, scale, scaling) =>

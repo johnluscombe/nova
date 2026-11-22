@@ -137,6 +137,7 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             ["Add Image", "openImage"],
             ["Save", "saveImage"],
             ["Settings", "settings"],
+            ["Help", "help"],
             ["About", "about"]
         ]) {
             await click(label!);

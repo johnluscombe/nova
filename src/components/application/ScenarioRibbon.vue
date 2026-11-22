@@ -345,8 +345,15 @@
             <div
                 class="ribbon-group"
                 role="group"
-                aria-labelledby="about-group-label">
+                aria-labelledby="help-group-label">
                 <div class="ribbon-actions">
+                    <q-btn
+                        flat
+                        stack
+                        no-caps
+                        icon="help_outline"
+                        label="Help"
+                        @click="$emit('help')" />
                     <q-btn
                         flat
                         stack
@@ -355,9 +362,7 @@
                         label="About"
                         @click="$emit('about')" />
                 </div>
-                <div id="about-group-label" class="ribbon-group-label">
-                    About
-                </div>
+                <div id="help-group-label" class="ribbon-group-label">Help</div>
             </div>
             <div
                 v-for="group in extraGroups"
@@ -452,6 +457,8 @@ defineEmits<{
     settings: [];
 
     about: [];
+
+    help: [];
 
     pluginAction: [pluginId: string, actionId: string];
 

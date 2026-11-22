@@ -1,10 +1,18 @@
 import { defineConfig } from "#q-app";
 import { coverageInstrumentation } from "./tests/coverage/instrumentation";
+import { build as buildVite } from "vite";
+
+/** Build the offline manual before Quasar copies Electron's bundled assets. */
+async function buildManual() {
+    await buildVite({ configFile: "manual/vite.config.ts" });
+}
 
 export default defineConfig(() => ({
     css: ["app.scss"],
     extras: ["roboto-font", "material-icons"],
     build: {
+        beforeDev: buildManual,
+        beforeBuild: buildManual,
         typescript: { strict: true, vueShim: true },
         vueRouterMode: "hash",
         extendViteConf(config) {

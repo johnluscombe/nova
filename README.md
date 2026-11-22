@@ -35,6 +35,26 @@ See [testing and coverage](docs/testing.md) for setup and reporting details, and
 [code documentation and readability](docs/code-style.md) for method documentation
 and formatting conventions.
 
+## User manual
+
+Choose **Help → Help** in the ribbon to open the bundled, offline user manual in
+its own window. The guide includes searchable chapters for scenarios, image
+inspection and analysis, scientific processing, settings, and troubleshooting.
+
+The manual is a separate Vue/Vite app in `manual/`. Nova builds it automatically
+before development startup and Electron builds, then packages it with the app.
+Use `npm run manual:dev` for live editing in a browser, or `npm run manual:build`
+to generate the offline files. Edit the Markdown files in `manual/chapters/`;
+the filename's numeric prefix controls chapter order, its remaining name supplies
+the stable chapter link, the first `#` heading is the title, and the first
+paragraph is the summary. New chapter files are discovered automatically.
+Markdown supports headings, lists, tables, code blocks, blockquotes, and relative
+local images. A link such as `[Scientific imagery](08-scientific-imagery.md)`
+opens that chapter. Markdown is compiled during the Vite build, so the packaged
+manual needs neither a Markdown parser nor a web server at runtime.
+
+Generated files under `src-electron/electron-assets/help/` are ignored by Git.
+
 ## Scenarios and images
 
 Create or open a `.scenario` SQLite file from the Scenario ribbon group. Image widgets

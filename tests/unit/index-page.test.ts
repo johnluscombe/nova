@@ -170,6 +170,7 @@ afterEach(() => {
     wrapper = undefined;
     activeScenario.value = null;
     delete window.images;
+    delete window.help;
     Reflect.deleteProperty(window, "scenario");
 });
 
@@ -589,4 +590,21 @@ test("failed startup restoration and invalid native file paths stay recoverable"
     await flushPromises();
     expect(wrapper!.text()).toContain("Unable to read dropped file paths.");
     expect(scenarioMock.open).not.toHaveBeenCalled();
+});
+
+test("Help opens the desktop manual and surfaces opening failures", async () => {
+    await page();
+    const open = vi.fn(async () => {});
+    window.help = { open };
+    await click("Help");
+    expect(open).toHaveBeenCalledOnce();
+    open.mockRejectedValueOnce(new Error("Manual files are missing"));
+    await click("Help");
+    expect(wrapper!.text()).toContain("Manual files are missing");
+    open.mockRejectedValueOnce("failed");
+    await click("Help");
+    expect(wrapper!.text()).toContain("Unable to open the user manual.");
+    delete window.help;
+    await click("Help");
+    expect(wrapper!.text()).toContain("Open Help in the Nova desktop app.");
 });
