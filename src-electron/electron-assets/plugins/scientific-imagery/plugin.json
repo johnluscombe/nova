@@ -3,9 +3,8 @@
     "id": "nova.sicd",
     "name": "Scientific Imagery",
     "main": "index.ts",
-    "extensions": ["cphd", "sicd", "sidd", "nitf", "ntf", "tif", "tiff"],
+    "extensions": ["cphd", "sicd", "sidd", "nitf", "ntf"],
     "parameters": {
-        "python": "~/.nova/bin/python3",
-        "maxTiffPixels": 0
+        "python": "~/.nova/bin/python3"
     }
 }

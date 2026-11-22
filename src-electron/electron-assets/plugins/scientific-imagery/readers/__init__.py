@@ -1,0 +1,87 @@
+"""Format detection and shared metadata adapters for scientific source readers."""
+
+import contextlib
+import importlib
+from pathlib import Path
+import sys
+from . import cphd, sicd, sidd
+
+TIFF_SIGNATURES = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
+_tiff_pixel_limit = None
+
+
+def set_tiff_pixel_limit(limit):
+    """Retain the worker's TIFF setting without loading a TIFF decoder for radar inputs."""
+
+    global _tiff_pixel_limit
+    _tiff_pixel_limit = limit
+
+
+def get_tiff_reader():
+    """Load Raster's TIFF module only when TIFF data or TIFF limits are requested.
+
+    Lazy loading keeps standalone Scientific Imagery overrides usable without a
+    sibling Raster copy when they only process SICD, SIDD, or CPHD sources.
+    """
+
+    plugins = str(Path(__file__).resolve().parents[2])
+    if plugins not in sys.path:
+        sys.path.insert(0, plugins)
+
+    module = importlib.import_module("raster.tiff")
+    if _tiff_pixel_limit is not None:
+        module.MAX_TIFF_PIXELS = _tiff_pixel_limit
+
+    return module
+
+
+@contextlib.contextmanager
+def tiff_decode_guard():
+    """Enter Raster's Pillow decode guard only for TIFF operations."""
+
+    with get_tiff_reader().tiff_decode_guard():
+        yield
+
+
+def open_image_reader(file_path):
+    """Detect the source container, probing SIDD before SICD when NITF embeds both."""
+
+    with open(file_path, "rb") as source:
+        signature = source.read(4)
+    if signature == b"CPHD":
+        return cphd.open_reader(file_path)
+    if signature in TIFF_SIGNATURES:
+        return get_tiff_reader().TiffReader(file_path)
+
+    from sarpy.io.general.base import SarpyIOError
+
+    try:
+        details = sidd.read_details(file_path)
+    except (SarpyIOError, ValueError):
+        return sicd.open_reader(file_path)
+
+    return sidd.open_reader(details)
+
+
+def complex_metadata(reader):
+    """Return SICD metadata or a CPHD matrix adapter without inventing calibration."""
+
+    if reader.reader_type == "CPHD":
+        return cphd.complex_metadata(reader)
+    return reader.get_sicds_as_tuple()[0]
+
+
+def image_metadata(metadata):
+    """Describe either formed SICD imagery or unformed CPHD phase history."""
+
+    if hasattr(metadata, "phase_history"):
+        return cphd.cphd_metadata(metadata.phase_history)
+    return sicd.image_metadata(metadata)
+
+
+def image_axes(metadata):
+    """Preserve SICD spatial axes and CPHD vector/sample index axes."""
+
+    if hasattr(metadata, "phase_history"):
+        return cphd.image_axes()
+    return sicd.image_axes(metadata)

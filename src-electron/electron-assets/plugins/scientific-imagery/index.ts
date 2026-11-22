@@ -222,7 +222,7 @@ export async function openScientificImage(
         }
     }
 
-    return result;
+    return { ...result, supportsSourceColorScale: true };
 }
 
 /**

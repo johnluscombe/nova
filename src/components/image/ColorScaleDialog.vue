@@ -8,12 +8,12 @@
                 <q-card-section class="color-scale-fields">
                     <p>
                         {{
-                            scientific
-                                ? "Limits use the selected scientific scaling quantity."
+                            sourceValues
+                                ? "Limits use source data values."
                                 : "Limits use image luminance (0–255)."
                         }}
                         {{
-                            scientific
+                            sourceValues
                                 ? "Blank limits use the 1st–99th percentiles; amplitude retains logarithmic display."
                                 : "Blank limits use 0–255."
                         }}
@@ -111,7 +111,7 @@ const props = defineProps<{
 
     scale: ColorScale | undefined;
 
-    scientific: boolean;
+    sourceValues: boolean;
 }>();
 const emit = defineEmits<{
     apply: [scale: ColorScale | undefined];

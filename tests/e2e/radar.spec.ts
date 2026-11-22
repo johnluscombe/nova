@@ -1,7 +1,8 @@
+import { DatabaseSync } from "node:sqlite";
 import { clickRibbon, selectRibbonFor } from "./helpers";
 import { test, expect } from "./fixtures";
 import { createScenario, chooseFile } from "./helpers";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -26,6 +27,33 @@ const execute = promisify(execFile);
 
 test.use({
     pluginFiles: {
+        "raster/plugin.json": JSON.stringify({
+            ...JSON.parse(
+                readFileSync(
+                    path.resolve(
+                        "src-electron/electron-assets/plugins/raster/plugin.json"
+                    ),
+                    "utf8"
+                )
+            ),
+            parameters: { ...manifest.parameters, python }
+        }),
+        "raster/__init__.py": readFileSync(
+            path.resolve(
+                "src-electron/electron-assets/plugins/raster/__init__.py"
+            ),
+            "utf8"
+        ),
+        "raster/tiff.py": readFileSync(
+            path.resolve("src-electron/electron-assets/plugins/raster/tiff.py"),
+            "utf8"
+        ),
+        "raster/index.ts": readFileSync(
+            path.resolve(
+                "src-electron/electron-assets/plugins/raster/index.ts"
+            ),
+            "utf8"
+        ),
         "scientific-imagery/plugin.json": JSON.stringify({
             ...manifest,
             parameters: { ...manifest.parameters, python }
@@ -34,29 +62,14 @@ test.use({
             path.join(folder, "index.ts"),
             "utf8"
         ),
-        "scientific-imagery/crop.py": readFileSync(
-            path.join(folder, "crop.py"),
-            "utf8"
-        ),
-        "scientific-imagery/sidd_creation.py": readFileSync(
-            path.join(folder, "sidd_creation.py"),
-            "utf8"
-        ),
-        "scientific-imagery/formation.py": readFileSync(
-            path.join(folder, "formation.py"),
-            "utf8"
-        ),
-        "scientific-imagery/color_scale.py": readFileSync(
-            path.join(folder, "color_scale.py"),
-            "utf8"
-        ),
-        "scientific-imagery/export_image.py": readFileSync(
-            path.join(folder, "export_image.py"),
-            "utf8"
-        ),
-        "scientific-imagery/reader.py": readFileSync(
-            path.join(folder, "reader.py"),
-            "utf8"
+        // Mirror every Python worker module, including format-reader subpackages.
+        ...Object.fromEntries(
+            readdirSync(folder, { recursive: true, encoding: "utf8" })
+                .filter(file => file.endsWith(".py"))
+                .map(file => [
+                    `scientific-imagery/${file.split(path.sep).join("/")}`,
+                    readFileSync(path.join(folder, file), "utf8")
+                ])
         )
     }
 });
@@ -200,7 +213,7 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
     await expect(page.getByRole("article")).toHaveCount(1);
 });
 
-test("TIFF images open with 16-bit source values and color previews", async ({
+test("Raster TIFF preserves source values, colors, and legacy scenario compatibility", async ({
     application,
     profile
 }) => {
@@ -240,6 +253,13 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
     await expect(
         source.getByRole("img", { name: "intensity.tif", exact: true })
     ).toBeVisible();
+    await expect(
+        page.getByRole("tab", { name: "Image", exact: true })
+    ).toBeVisible();
+    await expect(
+        page.getByRole("tab", { name: "Scientific Imagery", exact: true })
+    ).toHaveCount(0);
+    await expect(source).toContainText("Raster images");
     await clickRibbon(page, "Metadata");
     await expect(
         source.getByRole("complementary", { name: "Image metadata" })
@@ -256,6 +276,40 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
     await expect(source.getByRole("status")).toContainText(
         "Source intensity: 19000"
     );
+    await clickRibbon(page, "Color Scale");
+    const colorDialog = page.getByRole("dialog");
+
+    await expect(colorDialog).toContainText("Limits use source data values");
+    await colorDialog.getByLabel("Minimum", { exact: true }).fill("0");
+    await colorDialog.getByLabel("Maximum", { exact: true }).fill("31000");
+    await colorDialog
+        .getByLabel("Choose minimum color", { exact: true })
+        .fill("#0000ff");
+    await colorDialog
+        .getByLabel("Choose maximum color", { exact: true })
+        .fill("#ff0000");
+    await colorDialog
+        .getByRole("button", { name: "Apply", exact: true })
+        .click();
+    await expect(source.getByRole("img")).toBeVisible();
+    const exported = path.join(profile, "tiff-export.png");
+
+    await application.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+    }, exported);
+    await clickRibbon(page, "Save");
+    await expect.poll(() => existsSync(exported)).toBe(true);
+    expect(
+        await application.evaluate(
+            ({ nativeImage }, filePath) => [
+                ...nativeImage
+                    .createFromPath(filePath)
+                    .toBitmap()
+                    .subarray(0, 4)
+            ],
+            exported
+        )
+    ).toEqual([255, 0, 0, 255]);
     await chooseFile(application, color);
     await clickRibbon(page, "Add Image");
 
@@ -282,12 +336,44 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
         })
     ).toEqual([255, 0, 0, 255]);
     await clickRibbon(page, "Close");
+    await expect(
+        page.getByRole("button", { name: "Add Image", exact: true })
+    ).toBeDisabled();
+    // Rewrite the saved decoder ID to simulate a scenario created before TIFF moved.
+    const database = new DatabaseSync(scenario);
+
+    try {
+        const row = database
+            .prepare(
+                "SELECT windows FROM nova_workspace WHERE id = 'workspace'"
+            )
+            .get()!;
+        const saved = JSON.parse(String(row.windows)) as { pluginId: string }[];
+
+        expect(saved.every(widget => widget.pluginId === "nova.raster")).toBe(
+            true
+        );
+        for (const widget of saved) {
+            widget.pluginId = "nova.sicd";
+        }
+        database
+            .prepare(
+                "UPDATE nova_workspace SET windows = ? WHERE id = 'workspace'"
+            )
+            .run(JSON.stringify(saved));
+    } finally {
+        database.close();
+    }
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
     await expect(colorImage).toBeVisible();
     await expect(
         source.getByRole("img", { name: "intensity.tif", exact: true })
     ).toBeVisible();
+    await expect(source).toContainText("Raster images");
+    await expect(
+        page.getByRole("tab", { name: "Scientific Imagery", exact: true })
+    ).toHaveCount(0);
 });
 
 test("scientific polygon statistics use source values, follow scaling and restore", async ({

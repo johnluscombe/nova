@@ -50,6 +50,18 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
+    /** Whether clipping/color mapping can operate on actual source quantities rather than preview luminance. */
+    supportsSourceColorScale?: boolean;
+
+    /** Set false to opt a particular image out of optional decoder source-read methods. */
+    supportsSourcePixels?: boolean;
+
+    /** Set false when this image cannot provide source row/column samples. */
+    supportsSourceSlices?: boolean;
+
+    /** Set false when this image requires preview-based polygon statistics. */
+    supportsSourceRegions?: boolean;
+
     formationProducts?: FormationProduct[];
 
     /** Physical or pixel coordinate mappings for the source grid. */

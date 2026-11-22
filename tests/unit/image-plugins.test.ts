@@ -972,3 +972,102 @@ test("crop requests validate the selected source bounds and generated output loc
         assert.equal(result.path, path.join(directory, "crop.test"));
         assert.equal(result.supportsCrop, true);
     }));
+
+test("legacy TIFF scenario references resolve to Raster even when Scientific Imagery still advertises TIFF", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "nova.sicd",
+            `export default { open() { throw Error('Legacy decoder must not own TIFF'); } };`,
+            { extensions: ["tif", "tiff"] }
+        );
+        await plugin(
+            directory,
+            "nova.raster",
+            `export default {
+            open() { return { width: 8, height: 4, metadata: { Format: 'TIFF' }, supportsSourceColorScale: true }; },
+            readPixel() { return { value: 65535, valueLabel: 'Source intensity' }; }
+        };`,
+            { extensions: ["tif", "tiff"] }
+        );
+        await host.reload();
+        for (const requested of [undefined, "nova.sicd", "nova.raster"]) {
+            const image = await host.open("legacy.TIFF", requested);
+
+            assert.equal(image.pluginId, "nova.raster");
+            assert.equal(image.supportsSourcePixels, true);
+            assert.equal(image.supportsSourceColorScale, true);
+            assert.equal(
+                (await host.readPixel(image.path, image.pluginId, 1, 2)).value,
+                65535
+            );
+            assert.equal(
+                (
+                    await host.colorScale(image.path, image.pluginId, {
+                        minimum: 0,
+                        maximum: 65535,
+                        colors: ["#000000", "#ffffff"]
+                    })
+                ).pluginId,
+                "nova.raster"
+            );
+        }
+    }));
+
+test("source reads can be disabled per image even when its plugin implements those methods", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "mixed",
+            `export default {
+            open() { return { width: 8, height: 4, supportsSourcePixels: false, supportsSourceSlices: false, supportsSourceRegions: false }; },
+            readPixel() { throw Error('Should use preview inspection'); },
+            readSlice() { throw Error('Should use preview slicing'); },
+            readRegion() { throw Error('Should use preview statistics'); }
+        };`
+        );
+        await host.reload();
+        const image = await host.open("ordinary.test");
+
+        assert.equal(image.supportsSourcePixels, undefined);
+        assert.equal(image.supportsSourceSlices, undefined);
+        assert.equal(image.supportsSourceRegions, undefined);
+        await assert.rejects(
+            host.readPixel(image.path, image.pluginId, 0, 0),
+            /source pixel support/
+        );
+        await assert.rejects(
+            host.readSlice(image.path, image.pluginId, "horizontal", 0),
+            /source slice support/
+        );
+        await assert.rejects(
+            host.readRegion(image.path, image.pluginId, []),
+            /source region support/
+        );
+        await assert.rejects(
+            host.colorScale(image.path, image.pluginId, undefined),
+            /source color scale support/
+        );
+    }));
+
+test("legacy Scientific Imagery overrides retain source-unit color controls when the new capability is omitted", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "nova.sicd",
+            `export default {
+            open(file, parameters, scaling, colorScale) { return { width: 2, height: 2, metadata: { Color: colorScale?.colors[0] ?? 'original' } }; }
+        };`
+        );
+        await host.reload();
+        const image = await host.open("radar.test");
+
+        assert.equal(image.supportsSourceColorScale, true);
+        const colored = await host.colorScale(image.path, image.pluginId, {
+            minimum: 0,
+            maximum: 100,
+            colors: ["#0000ff", "#ff0000"]
+        });
+
+        assert.equal(colored.metadata?.Color, "#0000ff");
+    }));

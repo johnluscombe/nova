@@ -176,13 +176,24 @@ export class ImagePlugins {
         scaling?: Scaling,
         colorScale?: ColorScale
     ): Promise<void> {
-        const plugin = this.plugins.find(
-            item => item.manifest.id === "nova.sicd"
-        );
+        const preferred = [".sicd", ".sidd", ".nitf", ".ntf", ".cphd"].includes(
+            path.extname(filePath).toLowerCase()
+        )
+            ? "nova.sicd"
+            : "nova.raster";
+        const plugin =
+            this.plugins.find(
+                item =>
+                    item.manifest.id === preferred &&
+                    typeof item.implementation.exportImage === "function"
+            ) ??
+            this.plugins.find(
+                item => typeof item.implementation.exportImage === "function"
+            );
 
         if (!plugin?.implementation.exportImage) {
             throw new Error(
-                "This export format requires the Scientific Imagery plugin and its configured Python environment."
+                "This export format requires a raster export plugin and its configured Python environment."
             );
         }
 
@@ -209,6 +220,14 @@ export class ImagePlugins {
             scalingOptions?: Scaling[];
 
             peakPower?: number;
+
+            supportsSourcePixels?: boolean;
+
+            supportsSourceSlices?: boolean;
+
+            supportsSourceRegions?: boolean;
+
+            supportsSourceColorScale?: boolean;
         }
     >();
     private plugins: LoadedPlugin[] = [];
@@ -512,7 +531,8 @@ export class ImagePlugins {
         if (
             !image?.width ||
             !image.height ||
-            !plugin?.implementation.readRegion
+            !plugin?.implementation.readRegion ||
+            !image.supportsSourceRegions
         ) {
             throw new Error("Open an image with source region support first.");
         }
@@ -586,7 +606,11 @@ export class ImagePlugins {
         );
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
-        if (!image || !plugin?.implementation.readPixel) {
+        if (
+            !image ||
+            !plugin?.implementation.readPixel ||
+            !image.supportsSourcePixels
+        ) {
             throw new Error("Open an image with source pixel support first.");
         }
 
@@ -650,7 +674,11 @@ export class ImagePlugins {
         );
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
-        if (!image || !plugin?.implementation.readSlice) {
+        if (
+            !image ||
+            !plugin?.implementation.readSlice ||
+            !image.supportsSourceSlices
+        ) {
             throw new Error("Open an image with source slice support first.");
         }
 
@@ -815,10 +843,32 @@ export class ImagePlugins {
         return this.open(outputPath, pluginId);
     }
 
-    /**
-     * Require a supported scaling mode before reopening the image through
-     * its original decoder.
-     */
+    /** Render source-value color limits only for an opened image advertising that capability. */
+    async colorScale(
+        filePath: string,
+        pluginId: string,
+        scale: ColorScale | undefined,
+        scaling?: Scaling
+    ): Promise<ImageInfo> {
+        const image = this.openedImages.get(
+            JSON.stringify([filePath, pluginId])
+        );
+
+        if (!image?.supportsSourceColorScale) {
+            throw new Error(
+                "Open an image with source color scale support first."
+            );
+        }
+
+        return this.open(
+            filePath,
+            pluginId,
+            scaling,
+            scale ? validateColorScale(scale) : undefined
+        );
+    }
+
+    /** Require a supported scaling mode before reopening through the original decoder. */
     async rescale(
         filePath: string,
         pluginId: string,
@@ -851,11 +901,27 @@ export class ImagePlugins {
         }
 
         const extension = path.extname(filePath).slice(1).toLowerCase();
+        const tiff = ["tif", "tiff"].includes(extension);
+        const raster = this.plugins.find(
+            plugin =>
+                plugin.manifest.id === "nova.raster" &&
+                plugin.manifest.extensions.includes(extension)
+        );
+        const requestedPlugin =
+            tiff && pluginId === "nova.sicd" && raster
+                ? "nova.raster"
+                : pluginId;
         const candidates = this.plugins.filter(
             plugin =>
                 plugin.manifest.extensions.includes(extension) &&
-                (!pluginId || plugin.manifest.id === pluginId)
+                (!requestedPlugin || plugin.manifest.id === requestedPlugin)
         );
+
+        if (tiff && !requestedPlugin && raster) {
+            candidates.sort(
+                (a, b) => Number(b === raster) - Number(a === raster)
+            );
+        }
         const failures: string[] = [];
 
         for (const { manifest, implementation } of candidates) {
@@ -900,6 +966,22 @@ export class ImagePlugins {
                             ))
                     ) {
                         throw new Error(`Invalid image ${field}.`);
+                    }
+                }
+
+                for (const capability of [
+                    "supportsSourcePixels",
+                    "supportsSourceSlices",
+                    "supportsSourceRegions",
+                    "supportsSourceColorScale"
+                ] as const) {
+                    if (
+                        result[capability] !== undefined &&
+                        typeof result[capability] !== "boolean"
+                    ) {
+                        throw new Error(
+                            `Invalid image capability: ${capability}.`
+                        );
                     }
                 }
 
@@ -986,16 +1068,22 @@ export class ImagePlugins {
                 }
 
                 const info: ImageInfo = {
+                    ...((result.supportsSourceColorScale ??
+                    manifest.id === "nova.sicd")
+                        ? { supportsSourceColorScale: true }
+                        : {}),
                     ...(implementation.crop &&
                     result.metadata?.Format !== "CPHD"
                         ? { supportsCrop: true }
                         : {}),
                     ...(formationProducts ? { formationProducts } : {}),
-                    ...(implementation.readRegion
+                    ...(implementation.readRegion &&
+                    result.supportsSourceRegions !== false
                         ? { supportsSourceRegions: true }
                         : {}),
                     ...(result.axes ? { axes: result.axes } : {}),
-                    ...(implementation.readPixel
+                    ...(implementation.readPixel &&
+                    result.supportsSourcePixels !== false
                         ? { supportsSourcePixels: true }
                         : {}),
                     ...(result.scalingOptions
@@ -1004,7 +1092,8 @@ export class ImagePlugins {
                               scaling: result.scaling
                           }
                         : {}),
-                    ...(implementation.readSlice
+                    ...(implementation.readSlice &&
+                    result.supportsSourceSlices !== false
                         ? { supportsSourceSlices: true }
                         : {}),
                     ...(result.statistics !== undefined
@@ -1032,6 +1121,10 @@ export class ImagePlugins {
                     ...(result.peakPower !== undefined
                         ? { peakPower: result.peakPower }
                         : {}),
+                    supportsSourcePixels: !!info.supportsSourcePixels,
+                    supportsSourceSlices: !!info.supportsSourceSlices,
+                    supportsSourceRegions: !!info.supportsSourceRegions,
+                    supportsSourceColorScale: !!info.supportsSourceColorScale,
                     width: info.width,
                     height: info.height,
                     ...(info.scalingOptions

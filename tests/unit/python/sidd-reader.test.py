@@ -17,6 +17,14 @@ from types import SimpleNamespace
 import numpy as np
 from sarpy.io.product.sidd import SIDDWriter
 
+sys.path.insert(
+    0,
+    str(
+        pathlib.Path(__file__).resolve().parents[3]
+        / "src-electron/electron-assets/plugins/scientific-imagery"
+    ),
+)
+
 spec = importlib.util.spec_from_file_location(
     "radar_reader",
     pathlib.Path(__file__).resolve().parents[3]
@@ -24,6 +32,7 @@ spec = importlib.util.spec_from_file_location(
 )
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
+from readers import sidd
 
 
 class SiddReaderTests(unittest.TestCase):
@@ -189,13 +198,13 @@ class SiddReaderTests(unittest.TestCase):
                 )
             )
         )
-        axes = reader.sidd_axes(metadata)
+        axes = sidd.sidd_axes(metadata)
         self.assertEqual(
             axes["row"],
             {"label": "Row distance", "unit": "m", "origin": -20, "spacing": 2},
         )
         self.assertEqual(axes["column"]["origin"], -10)
-        self.assertIsNone(reader.sidd_axes(SimpleNamespace()))
+        self.assertIsNone(sidd.sidd_axes(SimpleNamespace()))
 
 
 if __name__ == "__main__":

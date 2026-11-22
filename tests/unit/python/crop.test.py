@@ -18,6 +18,7 @@ plugin = (
     pathlib.Path(__file__).resolve().parents[3]
     / "src-electron/electron-assets/plugins/scientific-imagery"
 )
+sys.path.insert(0, str(plugin))
 modules = []
 
 for name in ("reader", "crop"):

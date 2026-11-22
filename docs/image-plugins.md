@@ -1,6 +1,6 @@
 # Image plugins
 
-Nova ships with raster (JPG/PNG), vector (SVG), and Scientific Imagery plugins, enabled by default.
+Nova ships with raster (JPG/PNG/TIFF), vector (SVG), and Scientific Imagery plugins, enabled by default.
 Add Image is disabled if no valid plugins load. The main process also rejects image opening without plugins.
 No built-in fallback reads or decodes image files.
 
@@ -83,12 +83,13 @@ The production plugins live in `src-electron/electron-assets/plugins/` and are
 copied into the Electron application by Quasar. They load directly from the app
 assets in development and packaged builds; no first-run copy is needed.
 
-- `nova.raster`: JPG, JPEG, PNG. Owns file reads and uses Electron's native decoder
-  to produce a reduced PNG preview.
+- `nova.raster`: JPG, JPEG, PNG, and TIFF. PNG/JPEG use Electron's native decoder;
+  TIFF uses the shared Python worker for source data, statistics, and previews.
+  See [Raster setup](raster-plugin.md).
 - `nova.vector`: SVG. Reads the file and returns a vector data URL (up to 16 MB),
   preserving sharpness when the image window is resized.
 
-- `nova.sicd`: Scientific Imagery (SICD, SIDD, and TIFF). Uses a separate
+- `nova.sicd`: Scientific Imagery (SICD, SIDD, and CPHD). Uses a separate
   Python environment with SarPy and Pillow for previews and source inspection. See [Scientific Imagery setup](scientific-imagery-plugin.md).
 
 `examples/plugins/raster/` remains a reference for user plugins.
@@ -337,10 +338,10 @@ source intensity/luminance slices, source pixel inspection, metadata, statistics
 and plane-grid meter axes when available. Complex scaling is reserved for SICD.
 See [SIDD support](scientific-imagery-plugin.md#sidd-derived-imagery).
 
-TIFF (`.tif` / `.tiff`) is decoded by the Scientific Imagery plugin using Pillow, sharing
-the interpreter configured for SICD/SIDD. It supports higher-depth source values,
+TIFF (`.tif` / `.tiff`) belongs to the Raster plugin and uses Pillow with Raster's
+configured Python interpreter. It supports higher-depth source values,
 RGB/RGBA previews, source inspection/slicing, and first-page selection. See
-[TIFF support](scientific-imagery-plugin.md#tiff-images).
+[TIFF support](raster-plugin.md#tiff-source-data).
 
 ## Attached metadata and coordinate sources
 
@@ -417,3 +418,9 @@ The configured Python environment and `export_image.py` worker module are needed
 Standard PNG/JPEG conversion uses Electron directly; other standard raster
 conversions also use the Python exporter. SVGs are rasterized in the renderer
 at their intrinsic size before encoding.
+
+Decoder results can set `supportsSourcePixels`, `supportsSourceSlices`, or
+`supportsSourceRegions` to `false` to opt individual images out of implemented
+source-read methods. Omitted flags retain the method-based default.
+`supportsSourceColorScale: true` declares that the optional color-scale argument
+to `open` is applied using original quantities instead of preview luminance.

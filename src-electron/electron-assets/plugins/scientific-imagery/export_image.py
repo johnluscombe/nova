@@ -6,6 +6,10 @@ import tempfile
 
 import numpy as np
 from PIL import Image
+from readers import open_image_reader, complex_metadata
+from readers import TIFF_SIGNATURES
+from readers.derived import derived_values
+from scaling import scale_samples
 
 FORMATS = {
     ".png": "PNG",
@@ -38,7 +42,7 @@ def write_raster(image, output):
     image.save(output, format=kind, **options)
 
 
-def export_image(source, output, scaling, worker, color_scale=None):
+def export_image(source, output, scaling, color_scale=None):
     """Export the first image/channel at source resolution using preview display mapping.
 
     Scientific values are mapped to 8-bit display pixels; this is a visual export,
@@ -51,7 +55,7 @@ def export_image(source, output, scaling, worker, color_scale=None):
     scientific = (
         header == b"NITF02.10"
         or header[:4] == b"CPHD"
-        or header[:4] in worker.TIFF_SIGNATURES
+        or header[:4] in TIFF_SIGNATURES
     )
     if not scientific:
         with Image.open(source) as image:
@@ -77,11 +81,11 @@ def export_image(source, output, scaling, worker, color_scale=None):
             write_raster(image, output)
         return {}
 
-    reader = worker.open_image_reader(str(source))
+    reader = open_image_reader(str(source))
     try:
         height, width = reader.get_data_size_as_tuple()[0][:2]
         derived = reader.reader_type in ("SIDD", "TIFF")
-        metadata = None if derived else worker.complex_metadata(reader)
+        metadata = None if derived else complex_metadata(reader)
         step = max(1, math.ceil(max(height, width) / 1600))
         sampled = []
         for row in range(0, height, step):
@@ -100,7 +104,7 @@ def export_image(source, output, scaling, worker, color_scale=None):
         def values(samples, rows, columns):
             """Map a source block into the selected display quantity using a fixed peak."""
             if derived:
-                return worker.derived_values(samples, reader.reader_type)[0]
+                return derived_values(samples, reader.reader_type)[0]
             if scaling == "relative-power":
                 power = np.abs(samples.astype(np.complex128)) ** 2
                 with np.errstate(divide="ignore", invalid="ignore"):
@@ -113,7 +117,7 @@ def export_image(source, output, scaling, worker, color_scale=None):
                         if peak
                         else np.full(power.shape, np.nan)
                     )
-            result = worker.scale_samples(samples, metadata, rows, columns, scaling)
+            result = scale_samples(samples, metadata, rows, columns, scaling)
             return (
                 np.log1p(result)
                 if scaling == "amplitude" and color_scale is None

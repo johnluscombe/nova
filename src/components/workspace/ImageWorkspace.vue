@@ -147,7 +147,7 @@
     <ColorScaleDialog
         :open="!!colorScaleTarget"
         :scale="colorScaleTarget?.colorScale"
-        :scientific="colorScaleTarget?.image.pluginId === 'nova.sicd'"
+        :source-values="!!colorScaleTarget?.image.supportsSourceColorScale"
         @apply="applyColorScale"
         @cancel="cancelColorScale" />
 </template>
@@ -281,6 +281,7 @@ async function saveImage() {
 
         await window.images.save(source.path, {
             pluginId: source.pluginId,
+            ...(source.supportsSourceColorScale ? { sourceValues: true } : {}),
             ...(widget.colorScale
                 ? { colorScale: validateColorScale(widget.colorScale) }
                 : {}),
@@ -791,7 +792,9 @@ watch(
                 !!widget.image.path &&
                 !savingImage.value,
             available: !!widget,
-            scientific: source?.pluginId === "nova.sicd",
+            scientific:
+                source?.pluginId === "nova.sicd" &&
+                source.metadata?.Format !== "TIFF",
             canCreateSidd:
                 !!widget &&
                 !widget.graph &&

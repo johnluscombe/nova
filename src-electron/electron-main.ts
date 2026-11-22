@@ -1,5 +1,5 @@
 import { colorizePixels } from "../src/utils/color-scale";
-import { validateColorScale, type ColorScale } from "../src/types/color-scale";
+import type { ColorScale } from "../src/types/color-scale";
 import type { ImageSaveOptions } from "../src/types/image-export";
 import { ImageSaver, rasterExportExtensions } from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
@@ -483,7 +483,9 @@ async function createWindow() {
                     async (source, output) => {
                         const extension = path.extname(output).toLowerCase();
                         const vector = options.pluginId === "nova.vector";
-                        const standard = options.pluginId !== "nova.sicd";
+                        const standard =
+                            !options.sourceValues &&
+                            options.pluginId !== "nova.sicd";
                         let raster =
                             vector && options.svgRaster
                                 ? nativeImage.createFromDataURL(
@@ -634,17 +636,17 @@ async function createWindow() {
             scaling?: Scaling
         ) =>
             documentAction(() => {
-                if (!scenario.current || pluginId !== "nova.sicd") {
+                if (!scenario.current) {
                     throw new Error(
-                        "Open a scientific image before changing its color scale."
+                        "Open an image before changing its color scale."
                     );
                 }
 
-                return imagePlugins.open(
+                return imagePlugins.colorScale(
                     filePath,
                     pluginId,
-                    scaling,
-                    scale ? validateColorScale(scale) : undefined
+                    scale,
+                    scaling
                 );
             })
     );

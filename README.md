@@ -48,8 +48,9 @@ The destination extension selects the output encoding: PNG, JPEG, TIFF, BMP,
 or WebP. Scientific images export the first image/channel at source resolution
 as an 8-bit display raster using the selected scaling and preview contrast
 mapping. SVGs rasterize at their intrinsic dimensions. Scientific raster export,
-and BMP/TIFF/WebP conversions, require the Scientific Imagery plugin's configured
-Python environment. Exported rasters do not retain complex/calibrated sample
+and BMP/TIFF/WebP conversions, require a configured Python environment. TIFF and
+ordinary raster conversions use Raster's settings; radar sources use Scientific
+Imagery's settings. Exported rasters do not retain complex/calibrated sample
 values or scientific metadata; keep the native source for further analysis.
 
 Saving in the original format preserves the file's data and embedded metadata.
@@ -64,7 +65,8 @@ to create image widgets. Multiple images can be dropped together. When dropping
 a scenario and images together, Nova opens the scenario first.
 
 Bundled plugins support JPG/PNG, SVG, TIFF (`.tif`/`.tiff`), and SICD/SIDD-in-NITF radar imagery.
-See [image plugins](docs/image-plugins.md) and [Scientific Imagery setup](docs/scientific-imagery-plugin.md).
+See [image plugins](docs/image-plugins.md), [Raster/TIFF setup](docs/raster-plugin.md),
+and [Scientific Imagery setup](docs/scientific-imagery-plugin.md).
 The Settings dialog configures the percentiles displayed in Statistics.
 
 Use the image tab's **Edit → Color Scale** to set clipping limits and colors for
@@ -105,8 +107,8 @@ associated during import or added later using the image tab’s **Data → Attac
 Recognized JSON axes can supply physical coordinates or explicitly override
 embedded axes. See [metadata and axis sources](docs/metadata.md).
 
-The contextual tab is named **Scientific Imagery** for SICD, SIDD, CPHD, and TIFF,
-or **Image** for ordinary images. It contains **View** (Metadata, Axes, Pixel Values,
+The contextual tab is named **Scientific Imagery** for SICD, SIDD, and CPHD,
+or **Image** for raster images (including TIFF) and SVG. It contains **View** (Metadata, Axes, Pixel Values,
 Statistics), **Edit** (Scaling, Crop), **Data** (Attach Metadata, with scientific
 product creation where supported), and **Analysis** (Polygon, Clear Region, Slice).
 Image tools remain available for slice graphs where applicable, and the ribbon

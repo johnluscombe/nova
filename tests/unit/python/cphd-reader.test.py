@@ -1,12 +1,23 @@
 """Integration tests using real CPHD signal and per-vector data blocks."""
 
 import importlib.util
+import sys
+
+sys.dont_write_bytecode = True
 import pathlib
 import tempfile
 import unittest
 import numpy as np
 from sarpy.io.phase_history.cphd import CPHDWriter1
 from sarpy.io.phase_history.cphd1_elements.CPHD import CPHDType
+
+sys.path.insert(
+    0,
+    str(
+        pathlib.Path(__file__).resolve().parents[3]
+        / "src-electron/electron-assets/plugins/scientific-imagery"
+    ),
+)
 
 spec = importlib.util.spec_from_file_location(
     "reader",

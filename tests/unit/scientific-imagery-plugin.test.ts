@@ -26,7 +26,7 @@ test("Scientific Imagery uses an argument array and returns the worker preview",
         }
     );
 
-    assert.deepEqual(actual, result);
+    assert.deepEqual(actual, { ...result, supportsSourceColorScale: true });
 });
 test("Scientific Imagery reports setup, timeout, decoding, and protocol failures", async () => {
     await assert.rejects(

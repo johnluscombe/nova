@@ -59,7 +59,7 @@ class ColorScaleTests(unittest.TestCase):
             original = worker.render(str(source))
             colored = worker.render(str(source), "amplitude", scale)
             self.assertEqual(original["statistics"], colored["statistics"])
-            export_image.export_image(str(source), output, "amplitude", worker, scale)
+            export_image.export_image(str(source), output, "amplitude", scale)
             with Image.open(output) as result:
                 self.assertEqual(result.size, (3, 2))
                 self.assertEqual(result.getpixel((0, 0)), (0, 0, 255))
@@ -74,7 +74,7 @@ class ColorScaleTests(unittest.TestCase):
             output = Path(directory) / "colored.webp"
             Image.new("RGBA", (2, 2), (128, 128, 128, 128)).save(source)
             scale = dict(minimum=64, maximum=192, colors=["#0000ff", "#ff0000"])
-            export_image.export_image(source, output, "amplitude", worker, scale)
+            export_image.export_image(source, output, "amplitude", scale)
             with Image.open(output) as result:
                 self.assertEqual(result.getpixel((0, 0)), (128, 0, 128, 128))
 

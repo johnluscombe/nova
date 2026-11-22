@@ -52,7 +52,7 @@ export function useColorScale(
                 if (
                     !widget.colorScale ||
                     !widget.image.previewDataUrl ||
-                    widget.image.pluginId === "nova.sicd"
+                    widget.image.supportsSourceColorScale
                 ) {
                     continue;
                 }
@@ -117,7 +117,7 @@ export function useColorScale(
         try {
             if (
                 scale &&
-                widget.image.pluginId !== "nova.sicd" &&
+                !widget.image.supportsSourceColorScale &&
                 (scale.minimum ?? 0) >= (scale.maximum ?? 255)
             ) {
                 throw new Error(
@@ -125,7 +125,7 @@ export function useColorScale(
                 );
             }
 
-            if (widget.image.pluginId === "nova.sicd") {
+            if (widget.image.supportsSourceColorScale) {
                 const image = await window.images!.colorScale(
                     widget.image.path,
                     widget.image.pluginId,

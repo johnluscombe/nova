@@ -15,7 +15,8 @@ both the selection and any draft and restores whole-image statistics.
 
 ## Values and sampling
 
-SICD, SIDD, and TIFF images use source samples through Scientific Imagery. SICD
+SICD and SIDD use source samples through Scientific Imagery; TIFF uses source
+samples through Raster. SICD
 uses the selected scaling mode, including radiometric calibration where available.
 Relative power uses the image preview's sampled peak reference, as pixel
 inspection does. SIDD and TIFF use source intensity or RGB luminance.

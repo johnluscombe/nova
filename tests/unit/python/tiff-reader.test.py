@@ -16,6 +16,14 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 
+sys.path.insert(
+    0,
+    str(
+        pathlib.Path(__file__).resolve().parents[3]
+        / "src-electron/electron-assets/plugins/scientific-imagery"
+    ),
+)
+
 spec = importlib.util.spec_from_file_location(
     "image_reader",
     pathlib.Path(__file__).resolve().parents[3]
@@ -23,6 +31,9 @@ spec = importlib.util.spec_from_file_location(
 )
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
+from readers import get_tiff_reader
+
+tiff = get_tiff_reader()
 
 
 class TiffReaderTests(unittest.TestCase):
@@ -123,12 +134,12 @@ class TiffReaderTests(unittest.TestCase):
                 with self.assertRaisesRegex(
                     ValueError, "TIFF has 32 pixels; maxTiffPixels is 31"
                 ):
-                    reader.TiffReader(str(file), max_pixels=31)
+                    tiff.TiffReader(str(file), max_pixels=31)
 
                 self.assertEqual(Image.MAX_IMAGE_PIXELS, 1)
 
                 for limit in (32, 1000, 0):
-                    image = reader.TiffReader(str(file), max_pixels=limit)
+                    image = tiff.TiffReader(str(file), max_pixels=limit)
 
                     try:
                         self.assertEqual(
@@ -139,14 +150,14 @@ class TiffReaderTests(unittest.TestCase):
 
                     self.assertEqual(Image.MAX_IMAGE_PIXELS, 1)
 
-                with patch.object(reader, "MAX_TIFF_PIXELS", 32):
+                with patch.object(tiff, "MAX_TIFF_PIXELS", 32):
                     self.assertEqual(reader.render(str(file))["width"], 8)
 
                 self.assertEqual(Image.MAX_IMAGE_PIXELS, 1)
                 file.write_bytes(b"bad image")
 
                 with self.assertRaises(Exception):
-                    reader.TiffReader(str(file), max_pixels=0)
+                    tiff.TiffReader(str(file), max_pixels=0)
 
                 self.assertEqual(Image.MAX_IMAGE_PIXELS, 1)
 

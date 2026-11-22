@@ -8,6 +8,9 @@ import sys
 
 sys.dont_write_bytecode = True
 import tempfile
+import shutil
+import subprocess
+import json
 import unittest
 import warnings
 import zlib
@@ -20,6 +23,14 @@ from sarpy.io.complex.sicd import SICDWriter, SICDWritingDetails
 from sarpy.io.complex.sicd_elements.SICD import SICDType
 from sarpy.io.complex.sicd_elements.ImageData import ImageDataType
 
+sys.path.insert(
+    0,
+    str(
+        pathlib.Path(__file__).resolve().parents[3]
+        / "src-electron/electron-assets/plugins/scientific-imagery"
+    ),
+)
+
 spec = importlib.util.spec_from_file_location(
     "sicd_reader",
     pathlib.Path(__file__).resolve().parents[3]
@@ -27,6 +38,10 @@ spec = importlib.util.spec_from_file_location(
 )
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
+import image_statistics
+import region_statistics
+import scaling as sample_scaling
+from readers import sicd
 
 
 class SicdPreviewTests(unittest.TestCase):
@@ -104,7 +119,9 @@ class SicdPreviewTests(unittest.TestCase):
             self.assertEqual(struct.unpack(">II", png[16:24]), (1067, 2))
 
     def test_statistics(self):
-        result = reader.image_statistics(np.array([0, 2, 4, np.nan, np.inf, -np.inf]))
+        result = image_statistics.image_statistics(
+            np.array([0, 2, 4, np.nan, np.inf, -np.inf])
+        )
         expected = {
             "1st percentile": 0.04,
             "5th percentile": 0.2,
@@ -122,11 +139,13 @@ class SicdPreviewTests(unittest.TestCase):
             self.assertAlmostEqual(result[label], value)
 
         for values in [np.array([np.nan, np.inf]), np.array([])]:
-            self.assertEqual(reader.image_statistics(values), dict.fromkeys(result))
+            self.assertEqual(
+                image_statistics.image_statistics(values), dict.fromkeys(result)
+            )
 
         for value in [0, 7]:
             self.assertEqual(
-                reader.image_statistics(np.full((2, 3), value)),
+                image_statistics.image_statistics(np.full((2, 3), value)),
                 dict.fromkeys(result, value),
             )
 
@@ -170,7 +189,7 @@ class SicdPreviewTests(unittest.TestCase):
         samples = np.array([[3 + 4j, -3 - 4j, 0j]])
 
         def scale(mode):
-            return reader.scale_samples(samples, metadata, [0], [0, 1, 2], mode)
+            return sample_scaling.scale_samples(samples, metadata, [0], [0, 1, 2], mode)
 
         np.testing.assert_allclose(scale("amplitude"), [[5, 5, 0]])
         np.testing.assert_allclose(scale("real"), [[3, -3, 0]])
@@ -187,7 +206,7 @@ class SicdPreviewTests(unittest.TestCase):
 
         self.assertTrue(
             np.isnan(
-                reader.scale_samples(
+                sample_scaling.scale_samples(
                     np.zeros((1, 1)), metadata, [0], [0], "relative-power"
                 )
             ).all()
@@ -209,22 +228,27 @@ class SicdPreviewTests(unittest.TestCase):
                 Row=SimpleNamespace(SS=2), Col=SimpleNamespace(SS=0.5)
             ),
             Radiometric=SimpleNamespace(
-                **{field: polynomial for field in reader.CALIBRATION_FIELDS.values()}
+                **{
+                    field: polynomial
+                    for field in sample_scaling.CALIBRATION_FIELDS.values()
+                }
             ),
         )
         samples = np.full((2, 3), 3 + 4j)
         expected = 25 * (
             1 + 2 * np.array([2, 6])[:, None] + 3 * np.array([1, 2.5, 4])[None, :]
         )
-        self.assertEqual(len(reader.scaling_options(metadata)), 15)
+        self.assertEqual(len(sample_scaling.scaling_options(metadata)), 15)
 
-        for mode in reader.CALIBRATION_FIELDS:
+        for mode in sample_scaling.CALIBRATION_FIELDS:
             np.testing.assert_allclose(
-                reader.scale_samples(samples, metadata, [0, 2], [0, 3, 6], mode),
+                sample_scaling.scale_samples(
+                    samples, metadata, [0, 2], [0, 3, 6], mode
+                ),
                 expected,
             )
             np.testing.assert_allclose(
-                reader.scale_samples(
+                sample_scaling.scale_samples(
                     samples, metadata, [0, 2], [0, 3, 6], mode + "-db"
                 ),
                 10 * np.log10(expected),
@@ -233,11 +257,13 @@ class SicdPreviewTests(unittest.TestCase):
         metadata.Radiometric.RCSSFPoly = Poly2DType(Coefs=[[-1]])
         self.assertTrue(
             np.isnan(
-                reader.scale_samples(samples, metadata, [0, 2], [0, 3, 6], "rcs")
+                sample_scaling.scale_samples(
+                    samples, metadata, [0, 2], [0, 3, 6], "rcs"
+                )
             ).all()
         )
         metadata.Grid.Row.SS = float("nan")
-        self.assertNotIn("rcs", reader.scaling_options(metadata))
+        self.assertNotIn("rcs", sample_scaling.scaling_options(metadata))
 
     def test_scaled_preview_statistics_and_slices(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -245,12 +271,13 @@ class SicdPreviewTests(unittest.TestCase):
             data = np.array([[3 + 4j, -3 - 4j, 0j], [1j, -1j, 2j]])
             self.fixture(file, data)
 
-            for scaling in list(reader.SCALING_LABELS)[:7]:
+            for scaling in list(sample_scaling.SCALING_LABELS)[:7]:
                 result = reader.render(str(file), scaling)
                 self.assertEqual(result["scaling"], scaling)
                 self.assertEqual(len(result["scalingOptions"]), 7)
                 self.assertEqual(
-                    result["metadata"]["Scaling"], reader.SCALING_LABELS[scaling]
+                    result["metadata"]["Scaling"],
+                    sample_scaling.SCALING_LABELS[scaling],
                 )
                 self.assertTrue(
                     result["previewDataUrl"].startswith("data:image/png;base64,")
@@ -284,7 +311,9 @@ class SicdPreviewTests(unittest.TestCase):
             for mode, value in expected.items():
                 result = reader.pixel_image(str(file), 0, 2, mode)
                 self.assertAlmostEqual(result["value"], value)
-                self.assertEqual(result["valueLabel"], reader.SCALING_LABELS[mode])
+                self.assertEqual(
+                    result["valueLabel"], sample_scaling.SCALING_LABELS[mode]
+                )
 
             peak = reader.render(str(file))["peakPower"]
             self.assertEqual(peak, 100)
@@ -314,7 +343,7 @@ class SicdPreviewTests(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            reader.image_axes(metadata),
+            sicd.image_axes(metadata),
             {
                 "row": {"label": "Down-range", "unit": "m", "origin": 2, "spacing": 2},
                 "column": {
@@ -333,17 +362,17 @@ class SicdPreviewTests(unittest.TestCase):
             ("PLANE", ("Row distance", "Column distance")),
         ]:
             metadata.Grid.Type = kind
-            axes = reader.image_axes(metadata)
+            axes = sicd.image_axes(metadata)
             self.assertEqual((axes["row"]["label"], axes["column"]["label"]), labels)
 
         metadata.ImageData.FirstRow = 0
-        self.assertEqual(reader.image_axes(metadata)["row"]["origin"], -18)
+        self.assertEqual(sicd.image_axes(metadata)["row"]["origin"], -18)
 
         for spacing in [None, 0, -1, float("nan"), float("inf")]:
             metadata.Grid.Row.SS = spacing
-            self.assertIsNone(reader.image_axes(metadata))
+            self.assertIsNone(sicd.image_axes(metadata))
 
-        self.assertIsNone(reader.image_axes(SimpleNamespace()))
+        self.assertIsNone(sicd.image_axes(SimpleNamespace()))
 
     def test_render_exposes_physical_axes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -430,7 +459,7 @@ class SicdPreviewTests(unittest.TestCase):
                     file = pathlib.Path(directory) / f"sampled-{row_limit}.nitf"
                     self.fixture(file, data, row_limit=row_limit)
 
-                    with patch.object(reader, "MAX_REGION_SAMPLES", 9):
+                    with patch.object(region_statistics, "MAX_REGION_SAMPLES", 9):
                         result = reader.region_image(str(file), polygon)
 
                     expected = np.abs(data[5:30:9, 7:32:9]).astype(np.float64)
@@ -454,6 +483,36 @@ class SicdPreviewTests(unittest.TestCase):
 
             with self.assertRaises(Exception):
                 reader.render(str(file))
+
+    def test_standalone_worker_does_not_require_raster_for_sicd(self):
+        """A Scientific Imagery-only override can still render SICD with legacy TIFF settings."""
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            worker = root / "scientific-imagery"
+            plugin = (
+                pathlib.Path(__file__).resolve().parents[3]
+                / "src-electron/electron-assets/plugins/scientific-imagery"
+            )
+            shutil.copytree(
+                plugin, worker, ignore=shutil.ignore_patterns("__pycache__")
+            )
+            source = root / "source.sicd"
+            self.fixture(source, np.ones((2, 2), dtype=np.complex64))
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    str(worker / "reader.py"),
+                    str(source),
+                    "--max-tiff-pixels",
+                    "0",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(json.loads(result.stdout)["width"], 2)
 
 
 if __name__ == "__main__":

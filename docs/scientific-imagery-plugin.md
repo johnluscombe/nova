@@ -1,14 +1,39 @@
 # Scientific Imagery plugin
 
 The bundled **Scientific Imagery** plugin opens SICD and SIDD NITF files with `.sicd`,
-`.sidd`, `.nitf`, or `.ntf` extensions. It also opens TIFF images with `.tif` or
-`.tiff` extensions using Pillow. It identifies the product from its metadata,
+`.sidd`, `.nitf`, or `.ntf` extensions, and CPHD phase-history files with `.cphd`.
+TIFF files belong to the [Raster plugin](raster-plugin.md). The shared worker
+identifies scientific products from their metadata,
 not its extension, using NGA's SarPy readers in a separate Python process. All
 formats use the same `parameters.python` interpreter setting. Ordinary NITF files
 without SICD or SIDD metadata are not supported.
 
 The plugin retains its internal ID `nova.sicd` so existing scenarios and installed
 plugin overrides continue to work. Its bundled folder is `scientific-imagery`.
+
+## Worker organization
+
+The formats remain in one plugin with shared configuration and processing tools.
+Python responsibilities are split into small modules:
+
+| Module                                        | Responsibility                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------- |
+| `reader.py`                                   | JSON command dispatch and worker error reporting                    |
+| `readers/__init__.py`                         | Container detection and common metadata adapters                    |
+| `readers/sicd.py`                             | SICD access, collection metadata, and spatial axes                  |
+| `readers/sidd.py`                             | SIDD detection, product metadata, and projection axes               |
+| `../raster/tiff.py`                           | TIFF source reader owned by Raster, loaded only for TIFF operations |
+| `readers/cphd.py`                             | CPHD access, phase-history metadata, and vector/sample axes         |
+| `readers/derived.py`                          | Shared detected-image previews, slices, and pixels                  |
+| `image_operations.py`                         | Common preview, slice, and pixel workflows                          |
+| `image_statistics.py`, `region_statistics.py` | Percentiles and bounded polygon analysis                            |
+| `scaling.py`, `imaging.py`                    | Numerical scaling/calibration and PNG encoding                      |
+
+The existing `color_scale.py`, `export_image.py`, `formation.py`,
+`sidd_creation.py`, and `crop.py` modules own their respective workflows.
+`image_statistics.py` is named explicitly to avoid shadowing Python's standard
+`statistics` module. Copy the entire plugin directory, including `readers/`, when
+installing a user override; `reader.py` is no longer a self-contained script.
 
 ## Runtime setup
 
@@ -21,7 +46,7 @@ python3 -m venv "$HOME/.nova-scientific-imagery"
 
 On Windows use `python -m venv` and the environment's `Scripts/python.exe`.
 The Python runtime and SarPy dependencies are not included in the Electron app.
-The small plugin and reader script are bundled and enabled by default.
+The plugin and worker modules are bundled and enabled by default.
 
 Set the interpreter in the Scientific Imagery plugin's `plugin.json`:
 
@@ -153,48 +178,11 @@ python tests/unit/python/sidd-reader.test.py
 
 ## TIFF images
 
-The same plugin opens `.tif` and `.tiff` files using Pillow in the configured
-Python environment. Install or update its `requirements.txt` to include Pillow.
-Supported image modes include 8/16-bit grayscale, signed and floating-point
-intensity, RGB/RGBA, palette, and monochrome images. Standard uncompressed, LZW,
-PackBits, and Deflate TIFF files are covered by tests.
-
-8-bit and color previews preserve display values and transparency. Higher-depth
-intensity previews use a percentile contrast stretch, while statistics, slices,
-and pixel inspection retain original source values. Color inspection uses RGB
-luminance; fully transparent pixels have no value. Previews and slices use the
-same sample limits as the radar formats. Pillow may decode the full source image
-internally, so source decoding memory depends on the TIFF size and compression.
-
-Multi-page TIFF files open the first page, identified in Metadata. Axes use pixel
-coordinates; GeoTIFF georeferencing is not interpreted. Complex scaling remains
-disabled. Files work with Add Image, drag and drop, and scenario restoration.
-
-```sh
-python tests/unit/python/tiff-reader.test.py
-```
-
-### Large TIFF pixel limit
-
-Scientific Imagery allows up to **1,000,000,000 pixels** per TIFF page by default,
-replacing Pillow's smaller decompression-bomb threshold. To change it, set the
-plugin parameter and restart Nova:
-
-```json
-{
-    "parameters": {
-        "python": "/path/to/your/python3",
-        "maxTiffPixels": 2000000000
-    }
-}
-```
-
-`maxTiffPixels` is a nonnegative integer measuring width × height, not file size.
-Set it to `0` to remove the limit for TIFF files you trust. The limit is checked
-before pixel decoding and applies to previews, source slices, pixel inspection,
-and scenario restoration. This does not change the 1600-pixel preview limit.
-Pillow can still decode the full TIFF internally, so larger files require more
-memory even when their preview is small.
+TIFF ownership has moved to the [Raster plugin](raster-plugin.md). Existing
+scenario references to `nova.sicd` for `.tif` and `.tiff` files resolve through
+`nova.raster` and are saved with the new decoder ID on subsequent workspace saves.
+The TIFF reader lives in `../raster/tiff.py`; the shared worker loads it only
+when a TIFF operation is requested.
 
 ## CPHD phase history
 

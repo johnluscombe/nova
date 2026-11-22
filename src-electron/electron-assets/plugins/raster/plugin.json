@@ -1,7 +1,11 @@
 {
     "apiVersion": 1,
     "id": "nova.raster",
-    "name": "JPG / PNG images",
+    "name": "Raster images",
     "main": "index.ts",
-    "extensions": ["jpg", "jpeg", "png"]
+    "extensions": ["jpg", "jpeg", "png", "tif", "tiff"],
+    "parameters": {
+        "python": "~/.nova/bin/python3",
+        "maxTiffPixels": 0
+    }
 }

@@ -1,0 +1,3 @@
+# Needed only for TIFF source operations and Python-backed raster exports.
+Pillow>=10
+numpy>=1.26
