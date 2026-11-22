@@ -14,6 +14,44 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+test("widget size preferences validate, persist, and recover from corrupt storage", async () => {
+    const settings = await import("../../src/composables/useSettings");
+
+    try {
+        for (const invalid of [
+            null,
+            { width: 259, height: 360 },
+            { width: 520, height: 179 },
+            { width: 8193, height: 360 },
+            { width: 520.5, height: 360 }
+        ]) {
+            expect(() => settings.validateWidgetWindowSize(invalid)).toThrow(
+                /Widget width/
+            );
+        }
+        settings.saveWidgetWindowSize({ width: 640, height: 480 });
+        expect(settings.widgetWindowSize.value).toEqual({
+            width: 640,
+            height: 480
+        });
+        vi.resetModules();
+        expect(
+            (await import("../../src/composables/useSettings")).widgetWindowSize
+                .value
+        ).toEqual({ width: 640, height: 480 });
+        localStorage.setItem("nova.settings.widgetWindowSize", "bad json");
+        vi.resetModules();
+        expect(
+            (await import("../../src/composables/useSettings")).widgetWindowSize
+                .value
+        ).toEqual(settings.defaultWidgetWindowSize);
+    } finally {
+        settings.widgetWindowSize.value = {
+            ...settings.defaultWidgetWindowSize
+        };
+    }
+});
+
 test("validates percentile ranges and sorts unique selections", () => {
     expect(validatePercentiles([100, 0, 50, 50])).toEqual([0, 50, 100]);
 

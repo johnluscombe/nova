@@ -154,6 +154,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from "vue";
+import { widgetWindowSize } from "@/composables/useSettings";
 import type {
     ImageContext,
     ImageWorkspaceAPI,
@@ -557,7 +558,7 @@ function add(image: ImageInfo, loading = false) {
         image: resolveMetadataAxes(image),
         loading,
         rect: fitWindow(
-            { x: position, y: position, width: 520, height: 360 },
+            { x: position, y: position, ...widgetWindowSize.value },
             bounds
         ),
         minimized: false,

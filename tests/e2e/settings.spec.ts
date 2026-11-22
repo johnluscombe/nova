@@ -1,13 +1,50 @@
 import { test, expect } from "./fixtures";
 import { clickRibbon } from "./helpers";
 
+test("widget default dimensions save, cancel, and reset in General settings", async ({
+    application
+}) => {
+    const page = await application.firstWindow();
+    const settings = page.getByRole("dialog", {
+        name: "Settings",
+        exact: true
+    });
+    const width = settings.getByRole("spinbutton", {
+        name: "Default width (px)",
+        exact: true
+    });
+    const height = settings.getByRole("spinbutton", {
+        name: "Default height (px)",
+        exact: true
+    });
+
+    await clickRibbon(page, "Settings");
+    await width.fill("640");
+    await height.fill("480");
+    await settings.getByRole("button", { name: "Save", exact: true }).click();
+    await page.reload();
+    await clickRibbon(page, "Settings");
+    await expect(width).toHaveValue("640");
+    await expect(height).toHaveValue("480");
+    await width.fill("800");
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
+    await clickRibbon(page, "Settings");
+    await expect(width).toHaveValue("640");
+    await settings
+        .getByRole("button", { name: "Restore defaults", exact: true })
+        .click();
+    await expect(width).toHaveValue("520");
+    await expect(height).toHaveValue("360");
+    await settings.getByRole("button", { name: "Save", exact: true }).click();
+});
+
 test("scientific plugin settings have their own tab and save independently of appearance", async ({
     application
 }) => {
     const page = await application.firstWindow();
     // Give General enough room to fit, while the longer plugin page still scrolls.
     await application.evaluate(({ BrowserWindow }) =>
-        BrowserWindow.getAllWindows()[0]!.setContentSize(1000, 800)
+        BrowserWindow.getAllWindows()[0]!.setContentSize(1000, 1000)
     );
     const settings = page.getByRole("dialog", {
         name: "Settings",

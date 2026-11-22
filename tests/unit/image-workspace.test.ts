@@ -6,6 +6,10 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import ImageWorkspace from "../../src/components/workspace/ImageWorkspace.vue";
 import { activeScenario } from "../../src/composables/useScenario.ts";
+import {
+    widgetWindowSize,
+    defaultWidgetWindowSize
+} from "../../src/composables/useSettings";
 
 let wrapper: VueWrapper<InstanceType<typeof ImageWorkspace>>;
 let resize: (
@@ -92,6 +96,40 @@ const image = {
     metadata: { Collector: "Radar" },
     previewDataUrl: "data:image/png;base64,eA=="
 };
+
+test("new widgets use preferred sizes without resizing existing or restored windows", () => {
+    const api = workspace();
+
+    try {
+        widgetWindowSize.value = { width: 320, height: 220 };
+        api.add(image);
+        const saved = api.snapshot();
+        expect(saved[0]!.rect).toMatchObject({ width: 320, height: 220 });
+        widgetWindowSize.value = { width: 640, height: 480 };
+        api.add(image);
+        expect(api.snapshot()[0]!.rect).toMatchObject({
+            width: 320,
+            height: 220
+        });
+        expect(api.snapshot()[1]!.rect).toMatchObject({
+            width: 640,
+            height: 480
+        });
+        api.hydrate(saved.map(item => ({ ...item, image })));
+        expect(api.snapshot()[0]!.rect).toMatchObject({
+            width: 320,
+            height: 220
+        });
+        widgetWindowSize.value = { width: 8192, height: 8192 };
+        api.add(image);
+        expect(api.snapshot()[1]!.rect).toMatchObject({
+            width: 1000,
+            height: 700
+        });
+    } finally {
+        widgetWindowSize.value = { ...defaultWidgetWindowSize };
+    }
+});
 
 test("panels follow image readiness and closing a widget ignores late completion", async () => {
     const api = workspace();

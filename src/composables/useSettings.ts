@@ -147,3 +147,58 @@ export function saveSiddSettings(value: SiddSettings): void {
     localStorage.setItem(siddStorageKey, JSON.stringify(settings));
     siddSettings.value = settings;
 }
+
+export interface WidgetWindowSize {
+    width: number;
+    height: number;
+}
+
+export const defaultWidgetWindowSize: WidgetWindowSize = {
+    width: 520,
+    height: 360
+};
+const widgetSizeStorageKey = "nova.settings.widgetWindowSize";
+
+/** Validate whole-pixel widget dimensions against the workspace's minimum size. */
+export function validateWidgetWindowSize(value: unknown): WidgetWindowSize {
+    const size = value as WidgetWindowSize | null;
+
+    if (
+        !size ||
+        !Number.isInteger(size.width) ||
+        !Number.isInteger(size.height) ||
+        size.width < 260 ||
+        size.width > 8192 ||
+        size.height < 180 ||
+        size.height > 8192
+    ) {
+        throw new Error(
+            "Widget width must be 260–8192 px and height 180–8192 px, in whole pixels."
+        );
+    }
+
+    return { width: size.width, height: size.height };
+}
+
+/** Restore validated defaults without letting corrupt preferences prevent startup. */
+function loadWidgetWindowSize(): WidgetWindowSize {
+    try {
+        const saved = localStorage.getItem(widgetSizeStorageKey);
+
+        return saved
+            ? validateWidgetWindowSize(JSON.parse(saved))
+            : { ...defaultWidgetWindowSize };
+    } catch {
+        return { ...defaultWidgetWindowSize };
+    }
+}
+
+export const widgetWindowSize = ref(loadWidgetWindowSize());
+
+/** Persist widget defaults before publishing them to newly created widgets. */
+export function saveWidgetWindowSize(value: WidgetWindowSize): void {
+    const size = validateWidgetWindowSize(value);
+
+    localStorage.setItem(widgetSizeStorageKey, JSON.stringify(size));
+    widgetWindowSize.value = size;
+}

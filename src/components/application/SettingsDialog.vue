@@ -80,6 +80,35 @@
                     </q-card-section>
                     <q-separator inset />
                     <q-card-section>
+                        <div class="text-subtitle1 q-mb-sm">Widget windows</div>
+                        <div class="row q-col-gutter-md">
+                            <q-input
+                                v-model.number="widgetSize.width"
+                                class="col-6"
+                                outlined
+                                type="number"
+                                min="260"
+                                max="8192"
+                                step="1"
+                                label="Default width (px)" />
+                            <q-input
+                                v-model.number="widgetSize.height"
+                                class="col-6"
+                                outlined
+                                type="number"
+                                min="180"
+                                max="8192"
+                                step="1"
+                                label="Default height (px)" />
+                        </div>
+                        <p class="text-caption q-mt-md q-mb-none">
+                            Applies to newly opened widgets. Windows are fitted
+                            to the available workspace; existing and restored
+                            windows keep their saved sizes.
+                        </p>
+                    </q-card-section>
+                    <q-separator inset />
+                    <q-card-section>
                         <div class="text-subtitle1 q-mb-sm">
                             Image statistics
                         </div>
@@ -125,6 +154,7 @@
                     label="Restore defaults"
                     @click="
                         percentiles = [...defaultPercentiles];
+                        widgetSize = { ...defaultWidgetWindowSize };
                         scientificSettings?.reset();
                         theme = defaultTheme;
                         appColor = defaultAppColor;
@@ -173,7 +203,11 @@ import {
     validatePercentiles,
     defaultPercentiles,
     selectedPercentiles,
-    savePercentiles
+    savePercentiles,
+    defaultWidgetWindowSize,
+    widgetWindowSize,
+    validateWidgetWindowSize,
+    saveWidgetWindowSize
 } from "@/composables/useSettings";
 
 const props = defineProps<{ pluginStatus?: ImagePluginStatus | null }>();
@@ -199,6 +233,7 @@ watch(hasScientificImagery, available => {
 const error = ref("");
 const open = defineModel<boolean>({ default: false });
 const percentiles = ref<number[]>([]);
+const widgetSize = ref({ ...widgetWindowSize.value });
 const theme = ref(selectedTheme.value);
 const appColor = ref(selectedAppColor.value);
 const themeOptions = [
@@ -230,6 +265,7 @@ watch(
     value => {
         if (value) {
             percentiles.value = [...selectedPercentiles.value];
+            widgetSize.value = { ...widgetWindowSize.value };
             activeTab.value = "general";
             theme.value = selectedTheme.value;
             appColor.value = selectedAppColor.value;
@@ -260,6 +296,7 @@ onBeforeUnmount(() => {
 function save() {
     try {
         validatePercentiles(percentiles.value);
+        validateWidgetWindowSize(widgetSize.value);
         try {
             scientificSettings.value?.validate();
         } catch (cause) {
@@ -270,6 +307,7 @@ function save() {
         validateAppColor(appColor.value);
         scientificSettings.value?.save();
         savePercentiles(percentiles.value);
+        saveWidgetWindowSize(widgetSize.value);
         saveTheme(theme.value);
         saveAppColor(appColor.value);
         open.value = false;
