@@ -161,12 +161,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .nova-titlebar {
-    background: #234c78;
+    background: var(--nova-titlebar);
 }
 
 .nova-toolbar {
-    height: 36px;
-    min-height: 36px;
+    height: var(--nova-titlebar-height);
+    min-height: var(--nova-titlebar-height);
     padding-right: 0;
     -webkit-app-region: drag;
     app-region: drag;
@@ -211,7 +211,7 @@ onBeforeUnmount(() => {
 }
 
 .nova-toolbar-windows .window-controls :deep(.q-btn) {
-    min-height: 36px;
+    min-height: var(--nova-titlebar-height);
     padding: 0;
 }
 

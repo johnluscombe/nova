@@ -69,9 +69,9 @@ function metadataEntries(widget: ImageWindow) {
     max-width: 50%;
     overflow: auto;
     padding: 12px;
-    background: #f6f8fa;
-    color: #243447;
-    border-left: 1px solid #ccd4de;
+    background: var(--nova-panel);
+    color: var(--nova-text);
+    border-left: 1px solid var(--nova-border);
     font-size: 12px;
 }
 

@@ -95,7 +95,7 @@ function candidate(path: string) {
 <style scoped>
 .attached-metadata {
     margin-top: 16px;
-    border-top: 1px solid #ccd4de;
+    border-top: 1px solid var(--nova-border);
     padding-top: 12px;
 }
 

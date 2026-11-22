@@ -501,6 +501,9 @@ fixture['FormationTests'].fixture(pathlib.Path(sys.argv[2]))`,
         name: "Settings",
         exact: true
     });
+    await settings
+        .getByRole("tab", { name: "Scientific Imagery", exact: true })
+        .click();
 
     await settings
         .getByRole("combobox", {
@@ -661,6 +664,9 @@ fixture['FormationTests'].fixture(pathlib.Path(sys.argv[2]))`,
             })
     ).toBeVisible();
     await clickRibbon(page, "Settings");
+    await settings
+        .getByRole("tab", { name: "Scientific Imagery", exact: true })
+        .click();
     await expect(
         settings.getByRole("spinbutton", {
             name: "Pixel spacing (m)",
@@ -704,6 +710,9 @@ fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
         name: "Settings",
         exact: true
     });
+    await settings
+        .getByRole("tab", { name: "Scientific Imagery", exact: true })
+        .click();
 
     await settings
         .getByRole("combobox", { name: "SIDD bit depth", exact: true })

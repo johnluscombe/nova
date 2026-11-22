@@ -1,1 +1,80 @@
-// app global css
+:root {
+    color-scheme: light;
+    --nova-titlebar-height: 36px;
+    --nova-surface: #fff;
+    --nova-panel: #f6f8fa;
+    --nova-workspace: #f5f7fa;
+    --nova-text: #243447;
+    --nova-muted: #66758a;
+    --nova-border: #ccd4de;
+    --nova-toolbar: #e2e9f1;
+    --nova-hover: #e9eef4;
+    --nova-selected: var(--nova-color-tint, #eaf3fc);
+    --nova-accent-text: var(--nova-color-title, #234c78);
+    --nova-titlebar: var(--nova-color-title, #234c78);
+    --nova-tray: #dce4ee;
+}
+
+/* Quasar teleports dialogs to body; reserve the draggable titlebar there too. */
+.q-dialog,
+.q-dialog__backdrop,
+.q-dialog__inner {
+    top: var(--nova-titlebar-height);
+}
+
+.q-dialog .q-dialog__inner--minimized > div {
+    max-height: calc(100dvh - var(--nova-titlebar-height) - 48px);
+}
+
+.q-dialog .q-dialog__inner--maximized > div {
+    max-height: calc(100dvh - var(--nova-titlebar-height));
+}
+
+body {
+    --nova-selected: var(--nova-color-tint, #eaf3fc);
+    --nova-accent-text: var(--nova-color-title, #234c78);
+    --nova-titlebar: var(--nova-color-title, #234c78);
+}
+
+body.body--dark {
+    color-scheme: dark;
+    --nova-surface: #202630;
+    --nova-panel: #252d38;
+    --nova-workspace: #171c24;
+    --nova-text: #e2e8f0;
+    --nova-muted: #a7b6c9;
+    --nova-border: #414e60;
+    --nova-toolbar: #303d4f;
+    --nova-hover: #354357;
+    --nova-selected: var(--nova-color-dark-tint, #293f58);
+    --nova-accent-text: var(--nova-color-dark-text, #a8d3ff);
+    --nova-titlebar: var(--nova-color-dark-title, #172b42);
+    --nova-tray: #252f3d;
+    background: var(--nova-workspace);
+    color: var(--nova-text);
+
+    .q-card,
+    .q-menu {
+        background: var(--nova-surface);
+    }
+
+    .text-grey-7 {
+        color: var(--nova-muted) !important;
+    }
+
+    .text-primary {
+        color: var(--nova-accent-text) !important;
+    }
+
+    .bg-red-1 {
+        background: #42262d !important;
+    }
+
+    .text-negative {
+        color: #ff9aa8 !important;
+    }
+
+    .bg-blue-1 {
+        background: #243b53 !important;
+    }
+}

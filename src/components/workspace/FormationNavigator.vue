@@ -96,9 +96,9 @@ async function navigate(event: KeyboardEvent, index: number) {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #f6f8fa;
-    border-right: 1px solid #ccd4de;
-    color: #243447;
+    background: var(--nova-panel);
+    border-right: 1px solid var(--nova-border);
+    color: var(--nova-text);
 }
 
 header {
@@ -133,7 +133,7 @@ header span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #64748b;
+    color: var(--nova-muted);
 }
 
 ol {
@@ -156,7 +156,7 @@ button {
     padding: 6px;
     border: 2px solid transparent;
     border-radius: 4px;
-    background: white;
+    background: var(--nova-surface);
     color: inherit;
     text-align: left;
     cursor: pointer;
@@ -164,16 +164,16 @@ button {
 }
 
 button:hover {
-    background: #e9eef4;
+    background: var(--nova-hover);
 }
 
 button[aria-current="step"] {
-    border-color: #1976d2;
-    background: #eaf3fc;
+    border-color: var(--q-primary);
+    background: var(--nova-selected);
 }
 
 button:focus-visible {
-    outline: 2px solid #1976d2;
+    outline: 2px solid var(--q-primary);
     outline-offset: 1px;
 }
 
@@ -186,7 +186,7 @@ img {
 
 .slide-number {
     font-size: 10px;
-    color: #64748b;
+    color: var(--nova-muted);
 }
 
 .slide-title {

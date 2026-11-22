@@ -544,15 +544,15 @@ function homeButtons(groupId: string) {
 <style scoped>
 .ribbon {
     flex-shrink: 0;
-    background: white;
-    border-bottom: 1px solid #d8dfe8;
+    background: var(--nova-surface);
+    border-bottom: 1px solid var(--nova-border);
     position: relative;
     z-index: 5;
 }
 
 .ribbon-tabs {
     min-height: 30px;
-    color: #234c78;
+    color: var(--nova-accent-text);
 }
 
 .ribbon-tabs :deep(.q-tab) {
@@ -567,7 +567,7 @@ function homeButtons(groupId: string) {
 .ribbon-content {
     display: flex;
     gap: 8px;
-    border-top: 1px solid #e7ecf2;
+    border-top: 1px solid var(--nova-border);
     padding: 4px 12px 3px;
     overflow-x: auto;
 }
@@ -576,7 +576,7 @@ function homeButtons(groupId: string) {
     flex-shrink: 0;
     display: inline-flex;
     flex-direction: column;
-    border-right: 1px solid #d8dfe8;
+    border-right: 1px solid var(--nova-border);
     padding-right: 8px;
 }
 
@@ -590,7 +590,7 @@ function homeButtons(groupId: string) {
     padding: 4px 8px;
     font-size: 11px;
     line-height: 1.3;
-    color: #234c78;
+    color: var(--nova-accent-text);
 }
 
 .ribbon-actions :deep(.q-btn .q-icon) {
@@ -600,7 +600,7 @@ function homeButtons(groupId: string) {
 .ribbon-group-label {
     text-align: center;
     font-size: 10px;
-    color: #66758a;
+    color: var(--nova-muted);
     padding-top: 2px;
 }
 

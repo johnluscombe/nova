@@ -947,17 +947,17 @@ function close(widget: ImageWindow) {
     gap: 8px;
     padding: 8px 4px;
     writing-mode: vertical-rl;
-    background: #f6f8fa;
-    color: #243447;
+    background: var(--nova-panel);
+    color: var(--nova-text);
     border: 0;
-    border-right: 1px solid #ccd4de;
+    border-right: 1px solid var(--nova-border);
     cursor: pointer;
     font: inherit;
     font-size: 12px;
 }
 
 .show-formation-sidebar:hover {
-    background: #eaf3fc;
+    background: var(--nova-selected);
 }
 
 .show-formation-sidebar:focus-visible {
@@ -996,7 +996,7 @@ function close(widget: ImageWindow) {
     min-height: 0;
     overflow: hidden;
     isolation: isolate;
-    background: #e9eef4;
+    background: var(--nova-hover);
 }
 
 .canvas-empty {
@@ -1006,7 +1006,7 @@ function close(widget: ImageWindow) {
     align-items: center;
     justify-content: center;
     flex-direction: column;
-    color: #748398;
+    color: var(--nova-muted);
     pointer-events: none;
 }
 
@@ -1048,7 +1048,7 @@ function close(widget: ImageWindow) {
     height: 36px;
     flex-shrink: 0;
     overflow-x: auto;
-    background: #dce4ee;
+    background: var(--nova-tray);
     padding: 0 8px;
 }
 

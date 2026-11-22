@@ -12,7 +12,8 @@ import type { ImageImportUpdate } from "../src/types/image-import";
 import type { ImageInfo } from "../src/types/image";
 import type { Scaling } from "../src/types/scaling";
 import type { SliceOrientation } from "../src/types/slice";
-import { BrowserWindow, app, dialog, nativeImage } from "electron";
+import { BrowserWindow, app, dialog, nativeImage, screen } from "electron";
+import { loadWindowState, saveWindowState } from "./window-state";
 import { ImagePlugins } from "./image-plugins";
 import { ScenarioDatabase } from "./scenario-database";
 import path from "node:path";
@@ -37,13 +38,28 @@ app.on("before-quit", () => {
  * renderer IPC handlers.
  */
 async function createWindow() {
+    const windowStatePath = path.join(
+        app.getPath("userData"),
+        "window-state.json"
+    );
+    const savedWindowState = await loadWindowState(windowStatePath, [
+        screen.getPrimaryDisplay().workArea,
+        ...screen
+            .getAllDisplays()
+            .filter(display => display.id !== screen.getPrimaryDisplay().id)
+            .map(display => display.workArea)
+    ]);
     /**
      * Initial window options
      */
     const mainWindow = new BrowserWindow({
         icon: resolveElectronAssetsPath("icons/nova.png"), // Windows and Linux
-        width: 1000,
-        height: 600,
+        width: savedWindowState?.width ?? 1000,
+        height: savedWindowState?.height ?? 600,
+        ...(savedWindowState
+            ? { x: savedWindowState.x, y: savedWindowState.y }
+            : {}),
+        show: false,
         frame: platform === "darwin",
         ...(platform === "darwin"
             ? {
@@ -53,12 +69,20 @@ async function createWindow() {
             : {}),
         minWidth: 640,
         minHeight: 420,
-        useContentSize: true,
+        useContentSize: false,
         webPreferences: {
             contextIsolation: true,
             // https://v2.quasar.dev/quasar-cli-vite/developing-electron-apps/electron-preload-script
             preload: path.join(import.meta.dirname, "electron-preload.cjs")
         }
+    });
+
+    mainWindow.once("ready-to-show", () => {
+        if (savedWindowState?.maximized) {
+            mainWindow.maximize();
+        }
+
+        mainWindow.show();
     });
 
     /**
@@ -120,6 +144,13 @@ async function createWindow() {
         if (documentActions) {
             event.preventDefault();
             void pending.then(() => mainWindow.close());
+        }
+
+        if (!event.defaultPrevented) {
+            saveWindowState(windowStatePath, {
+                ...mainWindow.getNormalBounds(),
+                maximized: mainWindow.isMaximized()
+            });
         }
     });
     mainWindow.on("closed", () => scenario.close());

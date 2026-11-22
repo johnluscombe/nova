@@ -35,7 +35,7 @@
             @form-sicd="formSicd"
             @create-sidd="createSidd"
             @scaling="workspace?.setScaling($event)" />
-        <SettingsDialog v-model="settingsOpen" />
+        <SettingsDialog v-model="settingsOpen" :plugin-status="pluginStatus" />
         <AboutDialog v-model="aboutOpen" />
         <q-dialog
             :model-value="!!actionMessage"
@@ -591,7 +591,7 @@ async function closeScenario() {
 
 <style scoped>
 .scenario-page {
-    background: #f5f7fa;
+    background: var(--nova-workspace);
     height: calc(100dvh - 36px);
     display: flex;
     flex-direction: column;

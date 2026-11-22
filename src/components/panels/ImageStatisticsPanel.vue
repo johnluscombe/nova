@@ -87,9 +87,9 @@ defineEmits<{ close: [] }>();
     max-height: 45%;
     overflow: auto;
     padding: 8px 12px;
-    background: #f6f8fa;
-    color: #243447;
-    border-top: 1px solid #ccd4de;
+    background: var(--nova-panel);
+    color: var(--nova-text);
+    border-top: 1px solid var(--nova-border);
     font-size: 12px;
 }
 

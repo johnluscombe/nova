@@ -245,6 +245,6 @@ function apply() {
     width: 28px;
     flex: 1;
     min-height: 72px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--nova-border);
 }
 </style>

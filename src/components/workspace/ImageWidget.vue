@@ -137,14 +137,14 @@ const windowStyle = computed(() => {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid #a9b7c7;
+    border: 1px solid var(--nova-border);
     border-radius: 6px;
-    background: white;
+    background: var(--nova-surface);
     box-shadow: 0 3px 12px #20375426;
 }
 
 .image-window.active {
-    border-color: #3979b9;
+    border-color: var(--q-primary);
     box-shadow: 0 4px 18px #20375440;
 }
 
@@ -155,15 +155,15 @@ const windowStyle = computed(() => {
     height: 32px;
     flex-shrink: 0;
     padding-left: 10px;
-    background: #e2e9f1;
-    color: #284663;
+    background: var(--nova-toolbar);
+    color: var(--nova-text);
     cursor: move;
     touch-action: none;
     user-select: none;
 }
 
 .active .widget-titlebar {
-    background: #234c78;
+    background: var(--nova-titlebar);
     color: white;
 }
 
@@ -290,7 +290,7 @@ const windowStyle = computed(() => {
     line-height: 12px;
     border: 0;
     background: transparent;
-    color: #647891;
+    color: var(--nova-muted);
     cursor: nwse-resize;
 }
 </style>

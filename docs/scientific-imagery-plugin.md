@@ -209,7 +209,7 @@ source phase history stays open. Completed products are stored under Nova's
 application-data `formed-images` directory and reopen with the saved scenario.
 The source and existing products are never overwritten.
 
-Configure **Home → Settings → CPHD image formation** before starting:
+Configure **Home → Settings → Scientific Imagery → CPHD image formation** before starting:
 
 - **Algorithm:** CPU backprojection, the initially supported algorithm.
 - **Output size:** 64, 128, 256, or 512 pixels per side.
@@ -278,7 +278,7 @@ SICD stays open. Generated files are saved under Nova's application-data
 `derived-images` directory and persist with the scenario. The action is disabled
 for CPHD, SIDD, and intermediate diagnostic previews.
 
-Configure **Home → Settings → SICD to SIDD** before creating a product:
+Configure **Home → Settings → Scientific Imagery → SICD to SIDD** before creating a product:
 
 - **SIDD version:** 2 or 3 (default 3).
 - **Bit depth:** 8 or 16, producing MONO8I or MONO16I grayscale data.

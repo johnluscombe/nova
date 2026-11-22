@@ -114,8 +114,8 @@ function format(value: number) {
     height: 100%;
     display: flex;
     flex-direction: column;
-    background: #f8fafc;
-    color: #334155;
+    background: var(--nova-panel);
+    color: var(--nova-text);
 }
 
 svg {
@@ -126,7 +126,7 @@ svg {
 
 text {
     font: 11px sans-serif;
-    fill: #334155;
+    fill: var(--nova-text);
 }
 
 .graph-note {
