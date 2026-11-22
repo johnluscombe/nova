@@ -37,7 +37,7 @@ def get_tiff_reader():
     if plugins not in sys.path:
         sys.path.insert(0, plugins)
 
-    module = importlib.import_module("raster.tiff")
+    module = importlib.import_module("raster.readers.tiff")
     if _tiff_pixel_limit is not None:
         module.MAX_TIFF_PIXELS = _tiff_pixel_limit
 
@@ -54,6 +54,23 @@ def tiff_decode_guard():
 
 def open_image_reader(file_path):
     """Detect the source container, probing SIDD before SICD when NITF embeds both."""
+
+    if Path(file_path).suffix.lower() in (
+        ".hdr",
+        ".dat",
+        ".img",
+        ".bin",
+        ".raw",
+        ".bil",
+        ".bip",
+        ".bsq",
+        ".sli",
+        ".envi",
+    ):
+        tiff = get_tiff_reader()
+        from raster.readers.envi import EnviReader
+
+        return EnviReader(file_path, tiff.MAX_TIFF_PIXELS, _tiff_band)
 
     if Path(file_path).name.lower() == "manifest.safe":
         from . import sentinel1
@@ -72,7 +89,7 @@ def open_image_reader(file_path):
         return cphd.open_reader(file_path)
     if signature in TIFF_SIGNATURES:
         tiff = get_tiff_reader()
-        from raster.geotiff import open_geotiff
+        from raster.readers.geotiff import open_geotiff
 
         return open_geotiff(
             file_path, tiff.MAX_TIFF_PIXELS, _tiff_band

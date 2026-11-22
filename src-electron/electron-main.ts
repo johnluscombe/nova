@@ -1,7 +1,11 @@
 import { colorizePixels } from "../src/utils/color-scale";
 import type { ColorScale } from "../src/types/color-scale";
 import type { ImageSaveOptions } from "../src/types/image-export";
-import { ImageSaver, rasterExportExtensions } from "./image-save";
+import {
+    ImageSaver,
+    rasterExportExtensions,
+    enviExtensions
+} from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
 import type { SiddSettings } from "../src/types/sidd";
 import type { FormationSettings } from "../src/types/formation";
@@ -543,7 +547,8 @@ async function createWindow() {
                             "ntf"
                         ].includes(extension)
                             ? [...new Set([extension, "nitf", "ntf"])]
-                            : extension === "safe"
+                            : extension === "safe" ||
+                                enviExtensions.has(`.${extension}`)
                               ? []
                               : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
@@ -554,7 +559,12 @@ async function createWindow() {
                                           path.dirname(path.dirname(filePath)),
                                           `${path.basename(path.dirname(filePath), path.extname(path.dirname(filePath)))}.png`
                                       )
-                                    : suggestedPath,
+                                    : enviExtensions.has(`.${extension}`)
+                                      ? path.join(
+                                            path.dirname(filePath),
+                                            `${path.parse(filePath).name}.png`
+                                        )
+                                      : suggestedPath,
                             filters: [
                                 {
                                     name: "Supported image formats",

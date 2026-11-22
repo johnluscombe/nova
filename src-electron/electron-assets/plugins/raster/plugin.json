@@ -3,7 +3,23 @@
     "id": "nova.raster",
     "name": "Raster images",
     "main": "index.ts",
-    "extensions": ["jpg", "jpeg", "png", "tif", "tiff"],
+    "extensions": [
+        "jpg",
+        "jpeg",
+        "png",
+        "tif",
+        "tiff",
+        "hdr",
+        "dat",
+        "img",
+        "bin",
+        "raw",
+        "bil",
+        "bip",
+        "bsq",
+        "sli",
+        "envi"
+    ],
     "parameters": {
         "python": "~/.nova/bin/python3",
         "maxTiffPixels": 0

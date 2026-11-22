@@ -29,7 +29,9 @@
                     'Sentinel-1'
                 )
                     ? 'Sentinel-1 measurement'
-                    : 'GeoTIFF band'
+                    : widget.image.metadata?.Format === 'ENVI'
+                      ? 'ENVI band'
+                      : 'GeoTIFF band'
             "
             emit-value
             map-options

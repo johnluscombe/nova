@@ -56,7 +56,7 @@ by copying their complete directories outside Nova.
 Install the updated Scientific Imagery requirements into its configured Python
 environment. SAFE uses Rasterio/NumPy for windowed TIFF access and lxml for XML.
 User overrides need the complete Scientific Imagery and sibling Raster plugin
-folders, including `readers/sentinel1.py` and `raster/geotiff.py`.
+folders, including `readers/sentinel1.py` and `raster/readers/geotiff.py`.
 
 Manifest references are resolved within the product directory. Remote paths,
 escaping references, DTD/entity declarations, oversized XML, invalid dimensions,

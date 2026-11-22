@@ -25,7 +25,7 @@ Python responsibilities are split into small modules:
 | `readers/__init__.py`                         | Container detection and common metadata adapters                    |
 | `readers/sicd.py`                             | SICD access, collection metadata, and spatial axes                  |
 | `readers/sidd.py`                             | SIDD detection, product metadata, and projection axes               |
-| `../raster/tiff.py`                           | TIFF source reader owned by Raster, loaded only for TIFF operations |
+| `../raster/readers/tiff.py`                   | TIFF source reader owned by Raster, loaded only for TIFF operations |
 | `readers/crsd.py`                             | Current CRSD receive-channel data, metadata, and amplitude factors  |
 | `readers/cphd.py`                             | CPHD access, phase-history metadata, and vector/sample axes         |
 | `readers/derived.py`                          | Shared detected-image previews, slices, and pixels                  |
@@ -185,7 +185,7 @@ python tests/unit/python/sidd-reader.test.py
 TIFF ownership has moved to the [Raster plugin](raster-plugin.md). Existing
 scenario references to `nova.sicd` for `.tif` and `.tiff` files resolve through
 `nova.raster` and are saved with the new decoder ID on subsequent workspace saves.
-The TIFF reader lives in `../raster/tiff.py`; the shared worker loads it only
+The TIFF reader lives in `../raster/readers/tiff.py`; the shared worker loads it only
 when a TIFF operation is requested.
 
 ## CPHD phase history

@@ -50,7 +50,7 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
-    /** One-based source selection: a GeoTIFF band or Sentinel-1 measurement. */
+    /** One-based source selection: a GeoTIFF/ENVI band or Sentinel-1 measurement. */
     rasterBand?: number;
 
     rasterBandCount?: number;

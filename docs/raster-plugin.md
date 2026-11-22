@@ -1,9 +1,10 @@
 # Raster plugin
 
-The bundled `nova.raster` plugin owns JPG/JPEG, PNG, and TIFF (`.tif`/`.tiff`).
-Its ordinary TIFF implementation is `src-electron/electron-assets/plugins/raster/tiff.py`;
-`geotiff.py` supplies windowed georeferenced raster reads through Rasterio/GDAL.
-The shared worker imports these modules for TIFF operations.
+The bundled `nova.raster` plugin owns JPG/JPEG, PNG, TIFF (`.tif`/`.tiff`), and ENVI.
+Its Python readers live in `src-electron/electron-assets/plugins/raster/readers/`:
+`tiff.py` handles ordinary TIFF, `geotiff.py` handles georeferenced TIFF, and
+`envi.py` handles ENVI header/data pairs. GeoTIFF and ENVI use windowed reads
+through Rasterio/GDAL. The shared worker loads the readers when needed.
 These images use the **Image** ribbon tab. Controls follow image capabilities:
 TIFF provides original numerical samples, while PNG/JPEG use preview-based
 inspection, slicing, and statistics. PNG/JPEG decoding requires no Python.
@@ -25,6 +26,42 @@ supported. On installed applications, user overrides live under the plugins
 folder reported by Nova; restart after changes. Raster reuses the shared worker
 from the sibling `scientific-imagery` directory, so copy both complete folders
 when creating a Raster user override. TIFF operations do not require SarPy.
+
+## ENVI header/data pairs
+
+Open an ENVI `.hdr` header or its `.dat`, `.img`, `.bin`, `.raw`, `.bil`, `.bip`,
+`.bsq`, `.sli`, or `.envi` binary file. Keep both files together. Header names may
+replace the data extension (`cube.dat` + `cube.hdr`) or append it
+(`cube.dat` + `cube.dat.hdr`). Extensionless data can be opened through its header.
+If more than one binary matches a header, open the intended binary explicitly.
+Other formats that happen to use these extensions are rejected.
+
+ENVI uses the existing Raster Python environment and dependencies. BSQ, BIL,
+and BIP layouts, either byte order, and header offsets are supported. Integer
+and floating-point bands use windowed source reads; complex and 64-bit integer
+bands are currently rejected. The existing `maxTiffPixels` setting also bounds
+ENVI width × height.
+
+Use **Image → View → Metadata → ENVI band** to choose a named band. Selection
+persists with scenarios and remains independent for each widget and existing
+slice graph. Metadata includes interleave, band names, wavelengths and units,
+FWHM and good-band flags when present, and GDAL's CRS/affine information.
+Bad-band flags are informational; those bands can still be inspected.
+
+Values are stored source samples. Gain, offset, and reflectance factors are not
+applied. NoData values become unavailable readouts and slice gaps and are
+excluded from statistics. Supported unrotated CRS grids supply geographic or
+projected axes; other datasets retain pixel axes.
+
+ZIP imports retain both parts and open one widget per header. Scenarios reference
+the imported copy, or the original pair for files opened directly. **Save** exports
+the selected band's visual raster using its current color mapping. Native pair
+copying is disabled. **Crop** creates a lossless GeoTIFF containing all source
+bands, band descriptions, scale/offset, NoData, and adjusted affine coordinates;
+it does not produce a new ENVI pair.
+
+Try `examples/data/envi-demo.hdr`. See [GDAL's ENVI driver](https://gdal.org/en/stable/drivers/raster/envi.html)
+for format details.
 
 ## TIFF source data
 

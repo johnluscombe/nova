@@ -25,6 +25,19 @@ def render(file_path, scaling="amplitude", color_scale=None):
 
         if (
             Path(file_path).name.lower() != "manifest.safe"
+            and Path(file_path).suffix.lower()
+            not in (
+                ".hdr",
+                ".dat",
+                ".img",
+                ".bin",
+                ".raw",
+                ".bil",
+                ".bip",
+                ".bsq",
+                ".sli",
+                ".envi",
+            )
             and header != b"NITF02.10"
             and header[:4]
             not in (

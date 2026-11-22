@@ -27,6 +27,82 @@ const python =
           : "python3");
 const execute = promisify(execFile);
 
+test("ENVI paired ZIP imports retain named bands, source values and saved selection", async ({
+    application,
+    profile
+}) => {
+    try {
+        await execute(python, ["-c", "import rasterio, numpy"]);
+    } catch {
+        test.skip(true, "ENVI integration requires Python with Rasterio.");
+    }
+    const archive = path.join(profile, "envi.zip");
+    await execute(python, [
+        "-B",
+        "-c",
+        `import pathlib,runpy,sys,zipfile
+root=pathlib.Path(sys.argv[2])
+module=runpy.run_path(sys.argv[1],run_name='fixture')
+file=root/'cube.dat'
+module['fixture'](file,'bip','>',32)
+with zipfile.ZipFile(root/'envi.zip','w') as archive:
+ archive.write(file,file.name)
+ archive.write(file.with_suffix('.hdr'),'cube.hdr')
+file.unlink()
+file.with_suffix('.hdr').unlink()`,
+        path.resolve("tests/unit/python/envi-reader.test.py"),
+        profile
+    ]);
+    const page = await application.firstWindow();
+    const scenario = await createScenario(application, page, profile);
+    await chooseFile(application, archive);
+    await clickRibbon(page, "Add Image");
+    const image = page.getByRole("article", { name: "cube.hdr", exact: true });
+    await expect(image.getByRole("img")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await clickRibbon(page, "Metadata");
+    await expect(image).toContainText("ENVI");
+    const band = image.getByRole("combobox", { name: "ENVI band" });
+    await band.click();
+    await page
+        .getByRole("option", {
+            name: "Near infrared (850 Nanometers) (2)",
+            exact: true
+        })
+        .click();
+    await expect(band).toHaveValue("Near infrared (850 Nanometers) (2)");
+    const imports = path.join(profile, "imports");
+    const imported = path.join(imports, readdirSync(imports)[0]!, "cube.hdr");
+    expect(
+        await page.evaluate(
+            file =>
+                window.images!.pixel(file, "nova.raster", 2, 3, undefined, 2),
+            imported
+        )
+    ).toMatchObject({ value: 40 });
+    expect(
+        await page.evaluate(
+            file =>
+                window.images!.pixel(file, "nova.raster", 0, 0, undefined, 1),
+            imported
+        )
+    ).toMatchObject({ value: null });
+    await clickRibbon(page, "Close");
+    await chooseFile(application, scenario);
+    await clickRibbon(page, "Open");
+    await expect(image.getByRole("img")).toBeVisible();
+    await clickRibbon(page, "Metadata");
+    await expect(
+        image.getByRole("combobox", { name: "ENVI band" })
+    ).toHaveValue("Near infrared (850 Nanometers) (2)");
+    const output = path.join(profile, "envi-display.png");
+    await application.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+    }, output);
+    await clickRibbon(page, "Save");
+    await expect.poll(() => existsSync(output)).toBe(true);
+});
+
 test.use({
     pluginFiles: {
         "raster/plugin.json": JSON.stringify({
@@ -46,13 +122,27 @@ test.use({
             ),
             "utf8"
         ),
-        "raster/tiff.py": readFileSync(
-            path.resolve("src-electron/electron-assets/plugins/raster/tiff.py"),
+        "raster/readers/__init__.py": readFileSync(
+            path.resolve(
+                "src-electron/electron-assets/plugins/raster/readers/__init__.py"
+            ),
             "utf8"
         ),
-        "raster/geotiff.py": readFileSync(
+        "raster/readers/tiff.py": readFileSync(
             path.resolve(
-                "src-electron/electron-assets/plugins/raster/geotiff.py"
+                "src-electron/electron-assets/plugins/raster/readers/tiff.py"
+            ),
+            "utf8"
+        ),
+        "raster/readers/geotiff.py": readFileSync(
+            path.resolve(
+                "src-electron/electron-assets/plugins/raster/readers/geotiff.py"
+            ),
+            "utf8"
+        ),
+        "raster/readers/envi.py": readFileSync(
+            path.resolve(
+                "src-electron/electron-assets/plugins/raster/readers/envi.py"
             ),
             "utf8"
         ),

@@ -70,6 +70,23 @@ In a development checkout, the bundled configuration is src-electron/electron-as
 }
 ```
 
+## ENVI rasters
+
+ENVI opens on the **Image** tab through the Raster plugin. Add the `.hdr` header
+or its matching binary data file, or import a ZIP containing both. Keep the header
+and data together when restoring a scenario. BSQ, BIL, and BIP layouts support
+real-valued integer and floating-point bands.
+
+Open **View → Metadata → ENVI band** to select a band by name. Metadata shows
+available wavelength, spectral units, storage layout, and coordinate information.
+NoData samples are excluded from statistics. Values retain their stored units;
+gain, offset, and reflectance factors are not automatically applied. Band selection
+is saved with the scenario.
+
+**Save** exports the displayed band as a visual image. **Crop** writes all source
+bands to a lossless GeoTIFF. Complex ENVI bands and 64-bit integer samples are
+currently unsupported. Try the synthetic `examples/data/envi-demo.hdr` pair.
+
 ## Form SICD from CPHD
 
 Formation is experimental CPU backprojection for supported monostatic FX-domain CPHD 1.x. Output uses a local ground plane at the scene reference point and is uncalibrated. A pixel spacing of 0 asks Nova to choose it automatically. Larger grids or apertures require more processing.

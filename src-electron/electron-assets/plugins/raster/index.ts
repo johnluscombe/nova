@@ -14,9 +14,22 @@ import type { ImagePlugin } from "../../../image-plugins.ts";
 import { readFile, writeFile } from "node:fs/promises";
 import { nativeImage } from "electron";
 
-/** TIFF uses the shared numerical worker; PNG and JPEG stay on Electron's native decoder. */
-function isTiff(filePath: string): boolean {
-    return [".tif", ".tiff"].includes(path.extname(filePath).toLowerCase());
+/** Numerical rasters use the shared worker; PNG and JPEG use Electron's decoder. */
+function isNumericalRaster(filePath: string): boolean {
+    return [
+        ".tif",
+        ".tiff",
+        ".hdr",
+        ".dat",
+        ".img",
+        ".bin",
+        ".raw",
+        ".bil",
+        ".bip",
+        ".bsq",
+        ".sli",
+        ".envi"
+    ].includes(path.extname(filePath).toLowerCase());
 }
 
 export default {
@@ -74,7 +87,7 @@ export default {
      * overwriting the input.
      */
     async crop(filePath, directory, selection, parameters) {
-        if (isTiff(filePath)) {
+        if (isNumericalRaster(filePath)) {
             return cropImage(filePath, directory, selection, parameters);
         }
 
@@ -107,7 +120,7 @@ export default {
         scaling?: Scaling,
         colorScale?: ColorScale
     ) {
-        if (isTiff(filePath)) {
+        if (isNumericalRaster(filePath)) {
             return openScientificImage(
                 filePath,
                 parameters,

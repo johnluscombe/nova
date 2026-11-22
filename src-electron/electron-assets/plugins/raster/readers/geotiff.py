@@ -12,26 +12,31 @@ class GeoTiffReader:
 
     reader_type = "TIFF"
 
-    def __init__(self, file_path, max_pixels, band=1, allow_complex=False):
+    def __init__(self, file_path, max_pixels, band=1, allow_complex=False, driver=None):
         """Open a local raster and validate dimensions, selected band, and sample type."""
-        self.dataset = rasterio.open(file_path)
+        self.dataset = rasterio.open(
+            file_path, **({"driver": driver} if driver else {})
+        )
+        format_name = "ENVI" if driver == "ENVI" else "GeoTIFF"
         try:
             if max_pixels and self.dataset.width * self.dataset.height > max_pixels:
                 raise ValueError(
-                    "GeoTIFF exceeds maxTiffPixels; raise Raster's configured limit"
+                    f"{format_name} exceeds maxTiffPixels; raise Raster's configured limit"
                 )
             if type(band) is not int or not 1 <= band <= self.dataset.count:
-                raise ValueError("GeoTIFF band is outside the available band range")
+                raise ValueError(
+                    f"{format_name} band is outside the available band range"
+                )
             if self.dataset.count > 4096:
                 raise ValueError(
-                    "GeoTIFF band count exceeds the supported limit of 4096"
+                    f"{format_name} band count exceeds the supported limit of 4096"
                 )
             dtype = self.dataset.dtypes[band - 1]
             if dtype.startswith("complex") and not allow_complex:
-                raise ValueError("Complex GeoTIFF bands are not yet supported")
+                raise ValueError(f"Complex {format_name} bands are not yet supported")
             if dtype in ("uint64", "int64"):
                 raise ValueError(
-                    "64-bit integer GeoTIFF bands cannot be represented exactly by Nova's numeric readouts"
+                    f"64-bit integer {format_name} bands cannot be represented exactly by Nova's numeric readouts"
                 )
             self.band = band
             self.sample_dtype = (

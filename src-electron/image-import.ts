@@ -3,6 +3,7 @@ import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { Unzip, UnzipInflate } from "fflate";
+import { enviExtensions } from "./image-save";
 import type { MetadataAttachment } from "../src/types/metadata";
 
 const maxJsonBytes = 5 * 1024 * 1024;
@@ -174,6 +175,7 @@ export async function extractImages(
             if (
                 extension !== "json" &&
                 !extensions.has(extension) &&
+                !(extensions.has("hdr") && extension === "") &&
                 !(extensions.has("safe") && extension === "xml")
             ) {
                 return;
@@ -341,15 +343,30 @@ export async function prepareImport(
             return false;
         }
         return (
-            path.basename(file).toLowerCase() === "manifest.safe" ||
-            !safeRoots.some(root => {
-                const relative = path.relative(root, file);
-                return (
-                    relative !== ".." &&
-                    !relative.startsWith(`..${path.sep}`) &&
-                    !path.isAbsolute(relative)
-                );
-            })
+            !(
+                extensions.has("hdr") &&
+                enviExtensions.has(path.extname(file).toLowerCase()) &&
+                path.extname(file).toLowerCase() !== ".hdr" &&
+                unique.some(
+                    header =>
+                        path.extname(header).toLowerCase() === ".hdr" &&
+                        (header.slice(0, -4).toLowerCase() ===
+                            file.toLowerCase() ||
+                            header.slice(0, -4).toLowerCase() ===
+                                file
+                                    .slice(0, -path.extname(file).length)
+                                    .toLowerCase())
+                )
+            ) &&
+            (path.basename(file).toLowerCase() === "manifest.safe" ||
+                !safeRoots.some(root => {
+                    const relative = path.relative(root, file);
+                    return (
+                        relative !== ".." &&
+                        !relative.startsWith(`..${path.sep}`) &&
+                        !path.isAbsolute(relative)
+                    );
+                }))
         );
     });
     const matched = new Set<string>();

@@ -54,6 +54,19 @@ def export_image(source, output, scaling, color_scale=None):
         header = stream.read(9)
     scientific = (
         Path(source).name.lower() == "manifest.safe"
+        or Path(source).suffix.lower()
+        in (
+            ".hdr",
+            ".dat",
+            ".img",
+            ".bin",
+            ".raw",
+            ".bil",
+            ".bip",
+            ".bsq",
+            ".sli",
+            ".envi",
+        )
         or header == b"NITF02.10"
         or header[:4] in (b"CPHD", b"CRSD")
         or header[:4] in TIFF_SIGNATURES

@@ -17,6 +17,40 @@ import {
     extractImages
 } from "../../src-electron/image-import";
 
+test("ENVI ZIP keeps paired files and opens each header once", async () => {
+    await fixture(async directory => {
+        const archive = path.join(directory, "envi.zip");
+        await writeFile(
+            archive,
+            zipSync({
+                "cube.hdr": strToU8("ENVI\nsamples = 2"),
+                "cube.dat": new Uint8Array([1, 2]),
+                "plain.hdr": strToU8("ENVI\nsamples = 2"),
+                plain: new Uint8Array([3, 4]),
+                "other.png": new Uint8Array([5])
+            })
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["hdr", "dat", "png"])
+        );
+        expect(result.errors).toEqual([]);
+        expect(
+            result.entries.map(entry => path.basename(entry.filePath)).sort()
+        ).toEqual(["cube.hdr", "other.png", "plain.hdr"]);
+        const header = result.entries.find(entry =>
+            entry.filePath.endsWith("cube.hdr")
+        )!.filePath;
+        expect(await readFile(header.replace(/\.hdr$/, ".dat"))).toEqual(
+            Buffer.from([1, 2])
+        );
+        expect(
+            await readFile(path.join(path.dirname(header), "plain"))
+        ).toEqual(Buffer.from([3, 4]));
+    });
+});
+
 /**
  * Create and clean up isolated files for an import or metadata association
  * test.

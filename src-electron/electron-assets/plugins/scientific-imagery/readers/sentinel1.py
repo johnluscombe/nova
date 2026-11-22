@@ -114,7 +114,7 @@ def open_reader(file_path, selection=1, max_pixels=1_000_000_000):
     from readers import get_tiff_reader
 
     get_tiff_reader()
-    from raster.geotiff import GeoTiffReader
+    from raster.readers.geotiff import GeoTiffReader
 
     class SentinelReader(GeoTiffReader):
         """A windowed GRD/SLC measurement selected within a manifest-backed product."""

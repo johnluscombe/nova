@@ -11,6 +11,11 @@ An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
 
 _Nova displaying synthetic SICD radar data with the Metadata and Statistics panels open._
 
+ENVI header/data pairs also open through Raster, with named band selection,
+source values, and available spectral/geographic metadata. See
+[Raster format support](docs/raster-plugin.md#envi-headerdata-pairs) and the
+[synthetic ENVI example](examples/data/README.md#synthetic-envi-cube).
+
 ## Development
 
 ```sh

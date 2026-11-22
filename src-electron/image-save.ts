@@ -4,6 +4,19 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 
 const nitfExtensions = new Set([".sidd", ".sicd", ".nitf", ".ntf"]);
+/** ENVI sources require a header and binary payload; Save exports a visual raster. */
+export const enviExtensions = new Set([
+    ".hdr",
+    ".dat",
+    ".img",
+    ".bin",
+    ".raw",
+    ".bil",
+    ".bip",
+    ".bsq",
+    ".sli",
+    ".envi"
+]);
 export const rasterExportExtensions = [
     "png",
     "jpg",
@@ -63,6 +76,14 @@ export class ImageSaver {
         const target = path.resolve(destination);
         const extension = path.extname(sourcePath).toLowerCase();
         const targetExtension = path.extname(target).toLowerCase();
+        if (
+            enviExtensions.has(extension) &&
+            !rasterExportExtensions.includes(targetExtension.slice(1))
+        ) {
+            throw new Error(
+                "ENVI is a header/data pair. Choose a raster format to export the selected band."
+            );
+        }
         if (
             extension === ".safe" &&
             !rasterExportExtensions.includes(targetExtension.slice(1))

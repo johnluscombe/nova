@@ -22,6 +22,7 @@ def tiff_decode_guard():
     finally:
         Image.MAX_IMAGE_PIXELS = previous_limit
 
+
 class TiffReader:
     """Adapt first-page Pillow TIFF access to the common scientific reader interface."""
 

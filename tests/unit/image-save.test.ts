@@ -4,6 +4,23 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { ImageSaver } from "../../src-electron/image-save";
 
+test("ENVI Save rejects incomplete header or binary copies", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "nova-envi-save-"));
+    try {
+        for (const extension of ["hdr", "dat", "img"]) {
+            const source = path.join(directory, `source.${extension}`);
+            await writeFile(source, "source");
+            await expect(
+                new ImageSaver().save(source, async () =>
+                    path.join(directory, `copy.${extension}`)
+                )
+            ).rejects.toThrow("header/data pair");
+        }
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
 test("SAFE exports cannot copy only the manifest and claim to save a product", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "nova-safe-save-"));
     try {
