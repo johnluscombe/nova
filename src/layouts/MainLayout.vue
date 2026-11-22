@@ -3,12 +3,18 @@
         <q-header class="nova-titlebar">
             <q-toolbar
                 class="nova-toolbar"
-                :class="{ 'nova-toolbar-mac': isMac }">
-                <span
-                    v-if="activeScenario"
-                    class="text-caption scenario-name"
-                    :title="activeScenario.name">
-                    {{ activeScenario.name }}
+                :class="{
+                    'nova-toolbar-mac': isMac,
+                    'nova-toolbar-windows': isWindows
+                }">
+                <img
+                    v-if="isWindows"
+                    class="titlebar-logo"
+                    :src="titlebarLogo"
+                    alt=""
+                    draggable="false" />
+                <span class="text-caption scenario-name" :title="windowTitle">
+                    {{ windowTitle }}
                 </span>
                 <q-space />
                 <div
@@ -20,31 +26,64 @@
                         flat
                         square
                         dense
-                        icon="remove"
+                        :icon="isWindows ? undefined : 'remove'"
+                        :ripple="!isWindows"
                         aria-label="Minimize window"
                         title="Minimize"
-                        @click="runWindowAction(() => controls!.minimize())" />
+                        @click="runWindowAction(() => controls!.minimize())">
+                        <svg
+                            v-if="isWindows"
+                            viewBox="0 0 10 10"
+                            aria-hidden="true">
+                            <path d="M0 5.5h10" />
+                        </svg>
+                    </q-btn>
                     <q-btn
                         flat
                         square
                         dense
-                        :icon="maximized ? 'filter_none' : 'crop_square'"
+                        :icon="
+                            isWindows
+                                ? undefined
+                                : maximized
+                                  ? 'filter_none'
+                                  : 'crop_square'
+                        "
+                        :ripple="!isWindows"
                         :aria-label="
                             maximized ? 'Restore window' : 'Maximize window'
                         "
                         :title="maximized ? 'Restore' : 'Maximize'"
                         @click="
                             runWindowAction(() => controls!.toggleMaximize())
-                        " />
+                        ">
+                        <svg
+                            v-if="isWindows"
+                            viewBox="0 0 10 10"
+                            aria-hidden="true">
+                            <path
+                                v-if="maximized"
+                                d="M2.5 2.5v-2h7v7h-2 M.5 2.5h7v7h-7z" />
+                            <path v-else d="M.5.5h9v9h-9z" />
+                        </svg>
+                    </q-btn>
                     <q-btn
                         flat
                         square
                         dense
-                        icon="close"
+                        :icon="isWindows ? undefined : 'close'"
+                        :ripple="!isWindows"
                         class="window-close"
                         aria-label="Close window"
                         title="Close"
-                        @click="runWindowAction(() => controls!.close())" />
+                        @click="runWindowAction(() => controls!.close())">
+                        <svg
+                            v-if="isWindows"
+                            viewBox="0 0 10 10"
+                            aria-hidden="true">
+                            <path d="M.5.5l9 9m0-9l-9 9" />
+                        </svg>
+                    </q-btn>
                 </div>
             </q-toolbar>
         </q-header>
@@ -61,12 +100,17 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from "vue";
+import { computed, onMounted, onBeforeUnmount, ref } from "vue";
 import type { WindowState } from "@/types/window-controls";
 import { activeScenario } from "@/composables/useScenario";
 
 const controls = window.windowControls;
 const isMac = controls?.platform === "darwin";
+const isWindows = controls?.platform === "win32";
+const titlebarLogo = `${import.meta.env.BASE_URL}icons/nova-32.png`;
+const windowTitle = computed(() =>
+    activeScenario.value ? `${activeScenario.value.name} - Nova` : "Nova"
+);
 const maximized = ref(false);
 const windowError = ref("");
 let unsubscribe: (() => void) | undefined;
@@ -146,6 +190,60 @@ onBeforeUnmount(() => {
 .window-controls :deep(.q-btn) {
     width: 46px;
     border-radius: 0;
+}
+
+.nova-toolbar-windows .scenario-name {
+    text-align: left;
+    font-family: "Segoe UI", sans-serif;
+}
+
+.titlebar-logo {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: 8px;
+    object-fit: contain;
+}
+
+.nova-toolbar-windows .window-controls {
+    margin-left: 0;
+    flex-shrink: 0;
+}
+
+.nova-toolbar-windows .window-controls :deep(.q-btn) {
+    min-height: 36px;
+    padding: 0;
+}
+
+.nova-toolbar-windows .window-controls :deep(.q-btn::before) {
+    box-shadow: none;
+}
+
+.nova-toolbar-windows .window-controls :deep(.q-focus-helper) {
+    display: none;
+}
+
+.nova-toolbar-windows .window-controls .q-btn:hover {
+    background: rgb(255 255 255 / 10%);
+}
+
+.nova-toolbar-windows .window-controls .q-btn:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: -3px;
+}
+
+.nova-toolbar-windows .window-controls svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+}
+
+.nova-toolbar-windows .window-controls .window-close:hover,
+.nova-toolbar-windows .window-controls .window-close:active {
+    background: #c42b1c;
+    color: white;
 }
 
 .window-close:hover,
