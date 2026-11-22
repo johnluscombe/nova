@@ -64,7 +64,7 @@ Drag a `.scenario` file into Nova to open it, or drop images into an open scenar
 to create image widgets. Multiple images can be dropped together. When dropping
 a scenario and images together, Nova opens the scenario first.
 
-Bundled plugins support JPG/PNG, SVG, TIFF (`.tif`/`.tiff`), and SICD/SIDD-in-NITF radar imagery.
+Bundled plugins support JPG/PNG, SVG, TIFF (`.tif`/`.tiff`), and SICD/SIDD-in-NITF radar imagery, CPHD phase history, and CRSD 1.0 receive signals.
 See [image plugins](docs/image-plugins.md), [Raster/TIFF setup](docs/raster-plugin.md),
 and [Scientific Imagery setup](docs/scientific-imagery-plugin.md).
 The Settings dialog configures the percentiles displayed in Statistics.
@@ -107,7 +107,7 @@ associated during import or added later using the image tab’s **Data → Attac
 Recognized JSON axes can supply physical coordinates or explicitly override
 embedded axes. See [metadata and axis sources](docs/metadata.md).
 
-The contextual tab is named **Scientific Imagery** for SICD, SIDD, and CPHD,
+The contextual tab is named **Scientific Imagery** for SICD, SIDD, CPHD, and CRSD,
 or **Image** for raster images (including TIFF) and SVG. It contains **View** (Metadata, Axes, Pixel Values,
 Statistics), **Edit** (Scaling, Crop), **Data** (Attach Metadata, with scientific
 product creation where supported), and **Analysis** (Polygon, Clear Region, Slice).
@@ -121,3 +121,8 @@ Selections follow scaling changes and are saved in scenarios. See
 
 PNG/JPG/SVG images provide whole-image preview-luminance percentiles automatically,
 so Statistics is available immediately without a polygon selection.
+
+CRSD support initially covers the first receive channel of uncompressed CRSD 1.0
+SAR/receive products: complex scaling, source inspection, statistics, slicing,
+and color/export controls. It requires SARkit in the Scientific Imagery Python
+environment. See [CRSD support and limitations](docs/scientific-imagery-plugin.md#crsd-receive-signals).

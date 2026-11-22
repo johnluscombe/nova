@@ -22,8 +22,12 @@ def render(file_path, scaling="amplitude", color_scale=None):
     with open(file_path, "rb") as source:
         header = source.read(9)
 
-        if header != b"NITF02.10" and header[:4] not in (*TIFF_SIGNATURES, b"CPHD"):
-            raise ValueError("Expected a SICD/SIDD NITF 2.1, CPHD, or TIFF file")
+        if header != b"NITF02.10" and header[:4] not in (
+            *TIFF_SIGNATURES,
+            b"CPHD",
+            b"CRSD",
+        ):
+            raise ValueError("Expected a SICD/SIDD NITF 2.1, CPHD, CRSD, or TIFF file")
 
     reader = open_image_reader(file_path)
 
@@ -114,6 +118,7 @@ def render(file_path, scaling="amplitude", color_scale=None):
     finally:
         reader.close()
 
+
 def slice_image(file_path, orientation, index, scaling="amplitude"):
     """Read bounded source samples along a zero-based row or column in the requested scaling."""
 
@@ -162,7 +167,7 @@ def slice_image(file_path, orientation, index, scaling="amplitude"):
             ],
             "positionLabel": (
                 ("Sample (pixel)" if orientation == "horizontal" else "Vector (pixel)")
-                if reader.reader_type == "CPHD"
+                if reader.reader_type in ("CPHD", "CRSD")
                 else (
                     "Column (pixel)" if orientation == "horizontal" else "Row (pixel)"
                 )
@@ -171,6 +176,7 @@ def slice_image(file_path, orientation, index, scaling="amplitude"):
         }
     finally:
         reader.close()
+
 
 def pixel_image(file_path, row, column, scaling="amplitude", peak_power=None):
     """Read one original complex or detected pixel.

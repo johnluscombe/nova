@@ -1,10 +1,11 @@
 # Scientific Imagery plugin
 
-The bundled **Scientific Imagery** plugin opens SICD and SIDD NITF files with `.sicd`,
-`.sidd`, `.nitf`, or `.ntf` extensions, and CPHD phase-history files with `.cphd`.
+The bundled **Scientific Imagery** plugin opens SICD and SIDD NITF files with
+`.sicd`, `.sidd`, `.nitf`, or `.ntf` extensions, CPHD phase-history files with
+`.cphd`, and CRSD receive signals with `.crsd`.
 TIFF files belong to the [Raster plugin](raster-plugin.md). The shared worker
-identifies scientific products from their metadata,
-not its extension, using NGA's SarPy readers in a separate Python process. All
+identifies scientific products from their metadata, rather than their filename
+extensions, using SarPy and SARkit in a separate Python process. All
 formats use the same `parameters.python` interpreter setting. Ordinary NITF files
 without SICD or SIDD metadata are not supported.
 
@@ -23,6 +24,7 @@ Python responsibilities are split into small modules:
 | `readers/sicd.py`                             | SICD access, collection metadata, and spatial axes                  |
 | `readers/sidd.py`                             | SIDD detection, product metadata, and projection axes               |
 | `../raster/tiff.py`                           | TIFF source reader owned by Raster, loaded only for TIFF operations |
+| `readers/crsd.py`                             | Current CRSD receive-channel data, metadata, and amplitude factors  |
 | `readers/cphd.py`                             | CPHD access, phase-history metadata, and vector/sample axes         |
 | `readers/derived.py`                          | Shared detected-image previews, slices, and pixels                  |
 | `image_operations.py`                         | Common preview, slice, and pixel workflows                          |
@@ -323,3 +325,53 @@ Cropping reads original pixels, not the contrast-stretched preview:
 CPHD phase history and display-only intermediate products do not expose Crop.
 Original images are never overwritten. Source JSON metadata attachments are not
 copied to the new product; attach metadata to the crop separately if needed.
+
+## CRSD receive signals
+
+Open `.crsd` files through Add Image, drag and drop, or ZIP import. Initial support
+uses SARkit for current **CRSD 1.0** `CRSDsar` and `CRSDrcv` products with
+uncompressed `CF8`, `CI4`, or `CI2` signal arrays. Install the updated Scientific
+Imagery requirements into the configured Python environment to include SARkit.
+Older draft `CRSD/…` headers, other versions, compressed signals, and transmit-only
+`CRSDtx` products are explicitly unsupported.
+
+Nova displays the **first receive channel** as a vector-by-sample matrix. Samples
+are converted to complex values and multiplied by their per-vector `AmpSF`.
+Metadata identifies the version, product type, channel, sensor, sample rate, and
+signal encoding. Large arrays are memory-mapped; preview, slice, and region reads
+use the same bounded sampling as the other scientific formats.
+
+Amplitude, real, imaginary, phase, linear power, log power, and relative power
+are available. Source pixels, slices, polygon statistics, color scales, and
+source-resolution visual raster export are supported. Axes remain **Vector** and
+**Sample** indices: no frequency, distance, or formed-image geometry is inferred.
+RCS-related quantities, cropping, image formation, and SIDD creation are disabled.
+CRSD source references, selected scaling, color settings, and polygon selections
+persist with the scenario; native Save preserves the original file bytes.
+
+Tests generate both SAR and receive-only CRSD containers with SARkit's writer,
+using schema-validated example XML and synthetic numerical samples. They verify
+encodings, amplitude scaling, numerical reads, exports, and clear rejection of
+unsupported inputs. These tests do not replace validation against real sensor
+collections. Run them with:
+
+```sh
+python tests/unit/python/crsd-reader.test.py
+```
+
+The metadata fixture in `tests/fixtures/crsd/` comes from
+[SARkit's CRSD example](https://github.com/ValkyrieSystems/sarkit/blob/main/data/example-crsd-1.0.xml),
+with its MIT license retained alongside the file. It contains no collected signal
+data; the test writer generates those arrays locally.
+
+For manual testing, drag `examples/data/synthetic.crsd` into an open Nova
+scenario. It is a complete binary file containing a 128-vector × 256-sample
+synthetic signal matrix, rather than a collected scene. Regenerate it using the
+configured Scientific Imagery Python environment:
+
+```sh
+<venv>/bin/python scripts/generate-crsd-sample.py
+```
+
+An optional output path can be supplied as the script's first argument. The XML
+fixture alone cannot be opened as an image because it contains no signal arrays.

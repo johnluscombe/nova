@@ -89,7 +89,7 @@ assets in development and packaged builds; no first-run copy is needed.
 - `nova.vector`: SVG. Reads the file and returns a vector data URL (up to 16 MB),
   preserving sharpness when the image window is resized.
 
-- `nova.sicd`: Scientific Imagery (SICD, SIDD, and CPHD). Uses a separate
+- `nova.sicd`: Scientific Imagery (SICD, SIDD, CPHD, and CRSD). Uses a separate
   Python environment with SarPy and Pillow for previews and source inspection. See [Scientific Imagery setup](scientific-imagery-plugin.md).
 
 `examples/plugins/raster/` remains a reference for user plugins.

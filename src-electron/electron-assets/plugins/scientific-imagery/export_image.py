@@ -54,7 +54,7 @@ def export_image(source, output, scaling, color_scale=None):
         header = stream.read(9)
     scientific = (
         header == b"NITF02.10"
-        or header[:4] == b"CPHD"
+        or header[:4] in (b"CPHD", b"CRSD")
         or header[:4] in TIFF_SIGNATURES
     )
     if not scientific:

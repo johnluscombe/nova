@@ -3,7 +3,7 @@
     "id": "nova.sicd",
     "name": "Scientific Imagery",
     "main": "index.ts",
-    "extensions": ["cphd", "sicd", "sidd", "nitf", "ntf"],
+    "extensions": ["cphd", "crsd", "sicd", "sidd", "nitf", "ntf"],
     "parameters": {
         "python": "~/.nova/bin/python3"
     }

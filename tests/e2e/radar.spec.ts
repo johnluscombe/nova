@@ -810,3 +810,95 @@ fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
     await expect(cropped.getByRole("img")).toBeVisible();
     await expect(source.getByRole("img")).toBeVisible();
 });
+
+test("CRSD receive data supports complex inspection and restores without offering image formation", async ({
+    application,
+    profile
+}) => {
+    try {
+        await execute(python, ["-c", "import sarkit.crsd, numpy"]);
+    } catch {
+        test.skip(
+            true,
+            "CRSD requires SARkit in the configured Python environment."
+        );
+    }
+
+    const file = path.join(profile, "signal.crsd");
+
+    await execute(python, [
+        "-B",
+        "-c",
+        `import runpy, pathlib, sys, numpy as np
+module = runpy.run_path(sys.argv[1], run_name='fixture')
+module['CrsdReaderTests'].fixture(pathlib.Path(sys.argv[2]), (np.arange(32).reshape(4,8) + 2j).astype(np.complex64), factors=[1,2,3,4])`,
+        path.resolve("tests/unit/python/crsd-reader.test.py"),
+        file
+    ]);
+    const page = await application.firstWindow();
+    const scenario = await createScenario(application, page, profile);
+
+    await chooseFile(application, file);
+    await clickRibbon(page, "Add Image");
+    const source = page.getByRole("article", {
+        name: "signal.crsd",
+        exact: true
+    });
+
+    await expect(source.getByRole("img")).toBeVisible();
+    await clickRibbon(page, "Metadata");
+    await expect(
+        source.getByRole("complementary", { name: "Image metadata" })
+    ).toContainText("CRSDsar");
+    await expect(source).toContainText("not a formed image");
+    await expect(
+        page.getByRole("tab", { name: "Scientific Imagery", exact: true })
+    ).toBeVisible();
+    for (const name of ["Crop", "Form SICD", "Create SIDD"]) {
+        await expect(
+            page.getByRole("button", { name, exact: true })
+        ).toBeDisabled();
+    }
+    await clickRibbon(page, "Scaling");
+    await expect(
+        page.getByRole("menuitemradio", { name: "RCS (m²)", exact: true })
+    ).toHaveAttribute("aria-disabled", "true");
+    await page
+        .getByRole("menuitemradio", { name: "Real", exact: true })
+        .click();
+    await expect(source.getByRole("img")).toBeVisible();
+    // Close metadata so the image has enough room for stable fitted-coordinate inspection.
+    await source
+        .getByRole("button", { name: "Close metadata", exact: true })
+        .click();
+    await clickRibbon(page, "Pixel Values");
+    const bounds = (await source.locator(".slice-viewport").boundingBox())!;
+    const scale = Math.min(bounds.width / 8, bounds.height / 4);
+
+    await page.mouse.move(
+        bounds.x + (bounds.width - 8 * scale) / 2 + 3.5 * scale,
+        bounds.y + (bounds.height - 4 * scale) / 2 + 2.5 * scale
+    );
+    await expect(source.getByRole("status")).toContainText(
+        "Real component: 57"
+    );
+    await clickRibbon(page, "Slice");
+    const strip = source.getByRole("button", {
+        name: "Horizontal slice selector for signal.crsd",
+        exact: true
+    });
+
+    await strip.focus();
+    await strip.press("Enter");
+    await expect(page.getByRole("article")).toHaveCount(2);
+    await clickRibbon(page, "Close");
+    await chooseFile(application, scenario);
+    await clickRibbon(page, "Open");
+    await expect(source.getByRole("img")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await clickRibbon(page, "Scaling");
+    await expect(
+        page.getByRole("menuitemradio", { name: "Real", exact: true })
+    ).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+});

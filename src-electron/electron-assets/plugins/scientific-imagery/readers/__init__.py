@@ -4,7 +4,7 @@ import contextlib
 import importlib
 from pathlib import Path
 import sys
-from . import cphd, sicd, sidd
+from . import cphd, crsd, sicd, sidd
 
 TIFF_SIGNATURES = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
 _tiff_pixel_limit = None
@@ -21,7 +21,7 @@ def get_tiff_reader():
     """Load Raster's TIFF module only when TIFF data or TIFF limits are requested.
 
     Lazy loading keeps standalone Scientific Imagery overrides usable without a
-    sibling Raster copy when they only process SICD, SIDD, or CPHD sources.
+    sibling Raster copy when they only process SICD, SIDD, CPHD, or CRSD sources.
     """
 
     plugins = str(Path(__file__).resolve().parents[2])
@@ -48,6 +48,8 @@ def open_image_reader(file_path):
 
     with open(file_path, "rb") as source:
         signature = source.read(4)
+    if signature == b"CRSD":
+        return crsd.CrsdReader(file_path)
     if signature == b"CPHD":
         return cphd.open_reader(file_path)
     if signature in TIFF_SIGNATURES:
@@ -64,24 +66,30 @@ def open_image_reader(file_path):
 
 
 def complex_metadata(reader):
-    """Return SICD metadata or a CPHD matrix adapter without inventing calibration."""
+    """Return SICD metadata or a CPHD/CRSD matrix adapter without inventing calibration."""
 
+    if reader.reader_type == "CRSD":
+        return crsd.complex_metadata(reader)
     if reader.reader_type == "CPHD":
         return cphd.complex_metadata(reader)
     return reader.get_sicds_as_tuple()[0]
 
 
 def image_metadata(metadata):
-    """Describe either formed SICD imagery or unformed CPHD phase history."""
+    """Describe formed SICD imagery, CPHD phase history, or CRSD receive signals."""
 
+    if hasattr(metadata, "received_signal"):
+        return crsd.image_metadata(metadata.received_signal)
     if hasattr(metadata, "phase_history"):
         return cphd.cphd_metadata(metadata.phase_history)
     return sicd.image_metadata(metadata)
 
 
 def image_axes(metadata):
-    """Preserve SICD spatial axes and CPHD vector/sample index axes."""
+    """Preserve SICD spatial axes and CPHD/CRSD vector/sample index axes."""
 
+    if hasattr(metadata, "received_signal"):
+        return crsd.image_axes()
     if hasattr(metadata, "phase_history"):
         return cphd.image_axes()
     return sicd.image_axes(metadata)

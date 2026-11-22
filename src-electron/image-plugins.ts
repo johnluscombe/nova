@@ -176,9 +176,14 @@ export class ImagePlugins {
         scaling?: Scaling,
         colorScale?: ColorScale
     ): Promise<void> {
-        const preferred = [".sicd", ".sidd", ".nitf", ".ntf", ".cphd"].includes(
-            path.extname(filePath).toLowerCase()
-        )
+        const preferred = [
+            ".sicd",
+            ".sidd",
+            ".nitf",
+            ".ntf",
+            ".cphd",
+            ".crsd"
+        ].includes(path.extname(filePath).toLowerCase())
             ? "nova.sicd"
             : "nova.raster";
         const plugin =
@@ -1073,7 +1078,7 @@ export class ImagePlugins {
                         ? { supportsSourceColorScale: true }
                         : {}),
                     ...(implementation.crop &&
-                    result.metadata?.Format !== "CPHD"
+                    !["CPHD", "CRSD"].includes(String(result.metadata?.Format))
                         ? { supportsCrop: true }
                         : {}),
                     ...(formationProducts ? { formationProducts } : {}),
