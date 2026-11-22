@@ -7,7 +7,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 from readers import open_image_reader, complex_metadata
-from readers import TIFF_SIGNATURES
+from readers import TIFF_SIGNATURES, NISAR_EXTENSIONS
 from readers.derived import derived_values
 from scaling import scale_samples
 
@@ -54,6 +54,7 @@ def export_image(source, output, scaling, color_scale=None):
         header = stream.read(9)
     scientific = (
         Path(source).name.lower() == "manifest.safe"
+        or Path(source).suffix.lower() in NISAR_EXTENSIONS
         or Path(source).suffix.lower()
         in (
             ".hdr",

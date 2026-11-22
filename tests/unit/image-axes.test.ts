@@ -47,3 +47,14 @@ test("axes reject missing directions and invalid scales or labels", () => {
         expect(() => validateImageAxes(value)).toThrow("Invalid image axes");
     }
 });
+
+test("radar time axes retain seconds and the source epoch offset", () => {
+    const time = {
+        label: "Zero-Doppler time",
+        unit: "s" as const,
+        origin: 120,
+        spacing: 0.01
+    };
+    expect(validateImageAxes({ row: time, column }).row.unit).toBe("s");
+    expect(axisCoordinate(time, 3)).toBeCloseTo(120.03);
+});

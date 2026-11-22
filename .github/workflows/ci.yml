@@ -52,8 +52,9 @@ jobs:
                   python tests/unit/python/sidd-reader.test.py
                   python tests/unit/python/tiff-reader.test.py
                   python tests/unit/python/geotiff-reader.test.py
-                    python tests/unit/python/envi-reader.test.py
+                  python tests/unit/python/envi-reader.test.py
                   python tests/unit/python/sentinel1-reader.test.py
+                  python tests/unit/python/nisar-reader.test.py
                   python tests/unit/python/cphd-reader.test.py
                   python tests/unit/python/crsd-reader.test.py
                   python tests/unit/python/formation.test.py

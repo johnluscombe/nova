@@ -29,9 +29,13 @@
                     'Sentinel-1'
                 )
                     ? 'Sentinel-1 measurement'
-                    : widget.image.metadata?.Format === 'ENVI'
-                      ? 'ENVI band'
-                      : 'GeoTIFF band'
+                    : widget.image.metadata?.Format?.toString().startsWith(
+                            'NISAR'
+                        )
+                      ? 'NISAR layer'
+                      : widget.image.metadata?.Format === 'ENVI'
+                        ? 'ENVI band'
+                        : 'GeoTIFF band'
             "
             emit-value
             map-options

@@ -70,6 +70,28 @@ In a development checkout, the bundled configuration is src-electron/electron-as
 }
 ```
 
+## NISAR products
+
+Add a local NISAR `.h5`/`.hdf5` file or a ZIP containing it. Nova supports RSLC
+and GSLC complex imagery plus GCOV real diagonal covariance layers for L-SAR and
+S-SAR. Choose **View → Metadata → NISAR layer** to select the frequency and
+polarization. The scenario retains each widget's selection and display scaling.
+
+RSLC/GSLC offer complex scaling, with calibration/noise LUTs left unapplied.
+GCOV uses stored linear power directly. Explicit fill values and nonfinite samples
+are excluded from readouts and statistics; ancillary quality flags are not applied.
+Supported source coordinate vectors provide radar range/time or map axes.
+
+Save with the original HDF5 extension to copy the complete product; choose a
+raster format to export the displayed layer. Native cropping and additional
+processing are unavailable. Off-diagonal GCOV terms, raw products, and
+interferometric/Level-3 products are not supported. The plugin's Python environment
+needs the updated requirements, including h5py.
+
+Try the synthetic `examples/data/nisar-demo-rslc.h5`, `nisar-demo-gslc.h5`, and
+`nisar-demo-gcov.h5` files. These demonstrate the supported layout and are not real
+mission acquisitions.
+
 ## ENVI rasters
 
 ENVI opens on the **Image** tab through the Raster plugin. Add the `.hdr` header

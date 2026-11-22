@@ -6,7 +6,7 @@ from pathlib import Path
 from imaging import png_preview
 from image_statistics import image_statistics
 from readers import open_image_reader, complex_metadata, image_metadata, image_axes
-from readers import TIFF_SIGNATURES
+from readers import TIFF_SIGNATURES, NISAR_EXTENSIONS
 from readers.derived import render_derived, derived_slice, derived_pixel
 from scaling import SCALING_LABELS, scale_samples, scaling_options
 
@@ -25,6 +25,7 @@ def render(file_path, scaling="amplitude", color_scale=None):
 
         if (
             Path(file_path).name.lower() != "manifest.safe"
+            and Path(file_path).suffix.lower() not in NISAR_EXTENSIONS
             and Path(file_path).suffix.lower()
             not in (
                 ".hdr",

@@ -7,6 +7,7 @@ import sys
 from . import cphd, crsd, sicd, sidd
 
 TIFF_SIGNATURES = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
+NISAR_EXTENSIONS = (".h5", ".hdf5")
 _tiff_pixel_limit = None
 _tiff_band = 1
 
@@ -54,6 +55,11 @@ def tiff_decode_guard():
 
 def open_image_reader(file_path):
     """Detect the source container, probing SIDD before SICD when NITF embeds both."""
+
+    if Path(file_path).suffix.lower() in NISAR_EXTENSIONS:
+        from .nisar import NisarReader
+
+        return NisarReader(file_path, _tiff_band)
 
     if Path(file_path).suffix.lower() in (
         ".hdr",
@@ -108,6 +114,10 @@ def open_image_reader(file_path):
 def complex_metadata(reader):
     """Return SICD metadata or a CPHD/CRSD matrix adapter without inventing calibration."""
 
+    if reader.reader_type == "NISAR":
+        from . import nisar
+
+        return nisar.complex_metadata(reader)
     if reader.reader_type == "SENTINEL1":
         from . import sentinel1
 
@@ -122,6 +132,8 @@ def complex_metadata(reader):
 def image_metadata(metadata):
     """Describe formed SICD imagery, CPHD phase history, or CRSD receive signals."""
 
+    if hasattr(metadata, "nisar"):
+        return metadata.nisar.metadata()
     if hasattr(metadata, "sentinel1"):
         return metadata.sentinel1.metadata()
     if hasattr(metadata, "received_signal"):
@@ -134,6 +146,8 @@ def image_metadata(metadata):
 def image_axes(metadata):
     """Preserve SICD spatial axes and CPHD/CRSD vector/sample index axes."""
 
+    if hasattr(metadata, "nisar"):
+        return metadata.nisar.axes()
     if hasattr(metadata, "sentinel1"):
         return None
     if hasattr(metadata, "received_signal"):

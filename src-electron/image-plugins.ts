@@ -198,7 +198,9 @@ export class ImagePlugins {
             ".ntf",
             ".cphd",
             ".crsd",
-            ".safe"
+            ".safe",
+            ".h5",
+            ".hdf5"
         ].includes(path.extname(filePath).toLowerCase())
             ? "nova.sicd"
             : "nova.raster";

@@ -5,6 +5,8 @@ The bundled **Scientific Imagery** plugin opens SICD and SIDD NITF files with
 `.cphd`, CRSD receive signals with `.crsd`, and Sentinel-1 GRD/SLC products through
 `manifest.safe`. See [Sentinel-1 SAFE support](sentinel1-plugin.md) for importing
 products, selecting measurements, and current processing limits.
+NISAR RSLC/GSLC and GCOV diagonal layers open from `.h5`/`.hdf5` products;
+see [NISAR support](nisar-plugin.md) for layer selection, dependencies, and limits.
 TIFF files belong to the [Raster plugin](raster-plugin.md). The shared worker
 identifies scientific products from their metadata, rather than their filename
 extensions, using SarPy and SARkit in a separate Python process. All
@@ -23,6 +25,7 @@ Python responsibilities are split into small modules:
 | --------------------------------------------- | ------------------------------------------------------------------- |
 | `reader.py`                                   | JSON command dispatch and worker error reporting                    |
 | `readers/__init__.py`                         | Container detection and common metadata adapters                    |
+| `readers/nisar.py`                            | NISAR RSLC/GSLC complex layers and GCOV diagonal power              |
 | `readers/sicd.py`                             | SICD access, collection metadata, and spatial axes                  |
 | `readers/sidd.py`                             | SIDD detection, product metadata, and projection axes               |
 | `../raster/readers/tiff.py`                   | TIFF source reader owned by Raster, loaded only for TIFF operations |

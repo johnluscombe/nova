@@ -27,6 +27,141 @@ const python =
           : "python3");
 const execute = promisify(execFile);
 
+for (const kind of ["RSLC", "GSLC", "GCOV"]) {
+    test(`NISAR ${kind} layers preserve source values, exports and saved selection`, async ({
+        application,
+        profile
+    }) => {
+        try {
+            await execute(python, ["-c", "import h5py, numpy, rasterio"]);
+        } catch {
+            test.skip(
+                true,
+                "NISAR integration requires Scientific Imagery's HDF5 dependencies."
+            );
+        }
+        const file = path.join(
+            profile,
+            kind === "GSLC" ? "nisar.hdf5" : "nisar.h5"
+        );
+        const archive = path.join(profile, "nisar.zip");
+        await execute(python, [
+            "-B",
+            "-c",
+            `import pathlib,runpy,sys,zipfile
+file=pathlib.Path(sys.argv[2])
+runpy.run_path(sys.argv[1])['write_nisar'](file,sys.argv[3],half=sys.argv[3]=='RSLC',width=8,height=4)
+if sys.argv[3]=='GSLC':
+ with zipfile.ZipFile(sys.argv[4],'w') as archive: archive.write(file,file.name)
+ file.unlink()`,
+            path.resolve("examples/data/generate-nisar.py"),
+            file,
+            kind,
+            archive
+        ]);
+        const page = await application.firstWindow();
+        const scenario = await createScenario(application, page, profile);
+        await chooseFile(application, kind === "GSLC" ? archive : file);
+        await clickRibbon(page, "Add Image");
+        const image = page.getByRole("article", {
+            name: path.basename(file),
+            exact: true
+        });
+        const preview = image.getByRole("img", {
+            name: path.basename(file),
+            exact: true
+        });
+        await expect(preview).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText(`NISAR ${kind}`);
+        await clickRibbon(page, "Axes");
+        await expect(
+            image.getByRole("img", {
+                name:
+                    kind === "RSLC"
+                        ? "Y axis: Zero-Doppler time (s)"
+                        : "Y axis: Northing (m)",
+                exact: true
+            })
+        ).toBeVisible();
+        const selector = image.getByRole("combobox", { name: "NISAR layer" });
+        await selector.click();
+        await page
+            .getByRole("option", {
+                name:
+                    kind === "GCOV"
+                        ? "LSAR / B / HHHH (3)"
+                        : "LSAR / B / HH (3)",
+                exact: true
+            })
+            .click();
+        await expect(image).toContainText("3 of 3");
+        await expect(preview).toBeVisible();
+        const source =
+            kind === "GSLC"
+                ? path.join(
+                      profile,
+                      "imports",
+                      readdirSync(path.join(profile, "imports"))[0]!,
+                      path.basename(file)
+                  )
+                : file;
+        const scaling = kind === "GCOV" ? undefined : ("real" as const);
+        expect(
+            await page.evaluate(
+                ({ source, scaling }) =>
+                    window.images!.pixel(source, "nova.sicd", 1, 3, scaling, 3),
+                { source, scaling }
+            )
+        ).toMatchObject({ value: 20 });
+        const slice = await page.evaluate(
+            ({ source, scaling }) =>
+                window.images!.slice(
+                    source,
+                    "nova.sicd",
+                    "horizontal",
+                    1,
+                    scaling,
+                    3
+                ),
+            { source, scaling }
+        );
+        expect(slice.points[3]?.value).toBe(20);
+        if (kind !== "GCOV") {
+            await clickRibbon(page, "Scaling");
+            await page
+                .getByRole("menuitemradio", { name: "Real", exact: true })
+                .click();
+            await expect(image).toContainText("Real component");
+        }
+        for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            await selectRibbonFor(page, action);
+            await expect(
+                page.getByRole("button", { name: action, exact: true })
+            ).toBeDisabled();
+        }
+        await clickRibbon(page, "Close");
+        await chooseFile(application, scenario);
+        await clickRibbon(page, "Open");
+        await expect(preview).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(
+            image.getByRole("combobox", { name: "NISAR layer" })
+        ).toHaveValue(
+            kind === "GCOV" ? "LSAR / B / HHHH (3)" : "LSAR / B / HH (3)"
+        );
+        if (kind !== "GCOV") {
+            await expect(image).toContainText("Real component");
+        }
+        const output = path.join(profile, "nisar-display.png");
+        await application.evaluate(({ dialog }, filePath) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+        }, output);
+        await clickRibbon(page, "Save");
+        await expect.poll(() => existsSync(output)).toBe(true);
+    });
+}
+
 test("ENVI paired ZIP imports retain named bands, source values and saved selection", async ({
     application,
     profile

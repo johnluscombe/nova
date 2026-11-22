@@ -7,6 +7,10 @@
 
 An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
 
+NISAR RSLC/GSLC imagery and GCOV diagonal backscatter layers are supported through
+Scientific Imagery, with saved frequency/polarization selection. See
+[NISAR support](docs/nisar-plugin.md) for setup, examples, and processing limits.
+
 ![Nova workspace displaying a synthetic radar image with metadata and percentile statistics](docs/images/nova-workspace.png)
 
 _Nova displaying synthetic SICD radar data with the Metadata and Statistics panels open._

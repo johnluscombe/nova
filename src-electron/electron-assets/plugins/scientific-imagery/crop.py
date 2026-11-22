@@ -209,6 +209,10 @@ def crop_image(file_path, directory, selection, open_reader, tiff_guard):
     reader = open_reader(file_path)
 
     try:
+        if reader.reader_type == "NISAR":
+            raise ValueError(
+                "Native NISAR cropping is not supported; export a display raster instead"
+            )
         height, width = reader.get_data_size_as_tuple()[0]
         left, top, w, h = validate_crop(selection, width, height)
         kind = reader.reader_type

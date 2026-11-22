@@ -1,5 +1,22 @@
 # Example imagery
 
+## Synthetic NISAR layouts
+
+`nisar-demo-rslc.h5`, `nisar-demo-gslc.h5`, and `nisar-demo-gcov.h5` demonstrate
+complex imagery and diagonal covariance power. Each has three layers across
+frequencies A/B. The RSLC example uses half-precision complex storage. GSLC/GCOV
+include illustrative EPSG:32630 center coordinates; the upper-left sample is
+NoData. These are synthetic NISAR-layout fixtures, not validated mission products.
+
+Open a file and choose **Scientific Imagery → View → Metadata → NISAR layer**.
+GCOV shows stored power directly. RSLC/GSLC offer complex scaling modes.
+
+Regenerate using the Scientific Imagery Python environment:
+
+```sh
+python examples/data/generate-nisar.py
+```
+
 ## Synthetic ENVI cube
 
 Open `envi-demo.hdr` with `envi-demo.dat` beside it. This is a 128 × 96,
