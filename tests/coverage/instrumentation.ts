@@ -1,19 +1,32 @@
 import instrumentation from "istanbul-lib-instrument";
-import type { Plugin } from "vite";
+import { normalizePath, type Plugin } from "vite";
 import path from "node:path";
 
-/** Preserve Vite's source maps through instrumentation, including Vue SFCs. */
+/**
+ * Add Istanbul execution counters to renderer modules without losing their
+ * original TypeScript/Vue locations. quasar.config.ts registers this plugin
+ * only when NOVA_COVERAGE=1, keeping counters out of ordinary app builds.
+ */
 export function coverageInstrumentation(): Plugin {
+    // Vite has already compiled the source to JavaScript by the time we run.
+    // Accept ES module syntax and store counters on globalThis.__coverage__,
+    // where the Playwright coverage fixture can read them from each renderer.
     const instrumenter = instrumentation.createInstrumenter({
         esModules: true,
         coverageGlobalScope: "globalThis",
         coverageGlobalScopeFunc: false,
+        // Downstream Vite transforms also need a map for the code we generate.
         produceSourceMap: true
     });
-    const sourceRoot = path.resolve("src") + path.sep;
+    // Vite uses forward slashes even on Windows. Normalize the native source
+    // directory before comparing it with module IDs. The trailing slash keeps
+    // sibling directories such as src-other from matching.
+    const sourceRoot = normalizePath(path.resolve("src")) + "/";
 
     return {
         name: "nova-istanbul",
+        // Run after the Vue/TypeScript plugins so Istanbul sees JavaScript,
+        // rather than raw .vue markup or TypeScript-only syntax.
         enforce: "post",
 
         /**
@@ -21,8 +34,14 @@ export function coverageInstrumentation(): Plugin {
          * original source maps.
          */
         transform(code, id) {
-            const [filename, query] = id.split("?");
+            // Vue exposes parts of an SFC as virtual modules, for example
+            // Component.vue?vue&type=script. Keep the query for filtering, but
+            // use the real filename as the coverage key shared with Vitest.
+            const [modulePath, query] = id.split("?");
+            const filename = modulePath ? normalizePath(modulePath) : undefined;
 
+            // Measure application code only, excluding dependencies, tests,
+            // Electron entrypoints, and non-executable assets such as styles.
             if (
                 !filename?.startsWith(sourceRoot) ||
                 !/\.(vue|ts|js)$/.test(filename)
@@ -30,10 +49,15 @@ export function coverageInstrumentation(): Plugin {
                 return;
             }
 
+            // Skip virtual template/style modules; the SFC's compiled script
+            // is the eligible entry when Vue emits a separate script module.
             if (query && !query.includes("type=script")) {
                 return;
             }
 
+            // Some SFCs have a wrapper that imports their compiled script.
+            // Instrumenting that wrapper as well would create another coverage
+            // definition under the same filename and distort the source counts.
             if (
                 filename.endsWith(".vue") &&
                 !query &&
@@ -42,15 +66,23 @@ export function coverageInstrumentation(): Plugin {
                 return;
             }
 
+            // Compose all earlier transforms back to the original source. This
+            // is what makes a generated JavaScript line point at the correct
+            // line inside a Vue <script> block in the final coverage report.
             const sourceMap = this.getCombinedSourcemap();
             const instrumented = instrumenter.instrumentSync(
                 code,
                 filename,
+                // Vite and Istanbul describe the map with different TS types;
+                // the cast only bridges those types and does not alter the map.
                 sourceMap as unknown as Parameters<
                     typeof instrumenter.instrumentSync
                 >[2]
             );
 
+            // Return Istanbul's updated map alongside the injected code so Vite
+            // can continue composing maps through bundling. Istanbul also embeds
+            // the input map in its coverage data for the reporter to remap later.
             return {
                 code: instrumented,
                 map: JSON.stringify(instrumenter.lastSourceMap())

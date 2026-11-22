@@ -3,6 +3,7 @@ import vm from "node:vm";
 import path from "node:path";
 import coverageLibrary from "istanbul-lib-coverage";
 import sourceMaps from "istanbul-lib-source-maps";
+import { normalizePath } from "vite";
 import { coverageInstrumentation } from "../coverage/instrumentation.ts";
 
 test("instrumentation preserves original Vue line locations instead of generated lines", async () => {
@@ -12,7 +13,9 @@ test("instrumentation preserves original Vue line locations instead of generated
         code: string,
         id: string
     ) => { code: string } | undefined;
-    const file = path.resolve("src/Fixture.vue");
+    // Match Vite's forward-slash IDs, including when this test runs on Windows.
+    // Using path.resolve alone would hide the Windows separator mismatch.
+    const file = normalizePath(path.resolve("src/Fixture.vue"));
     const source =
         "<template><div /></template>\n<script setup>\n\n\nconst result = 42;\n</script>";
     const sourceMap = {
@@ -41,5 +44,12 @@ test("instrumentation preserves original Vue line locations instead of generated
     ).toBeUndefined();
     expect(
         transform.call(context, "", file + "?vue&type=style")
+    ).toBeUndefined();
+    expect(
+        transform.call(
+            context,
+            "",
+            normalizePath(path.resolve("src-other/Fixture.vue"))
+        )
     ).toBeUndefined();
 });
