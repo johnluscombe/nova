@@ -1289,3 +1289,35 @@ test("SIDD creation opens its result and invalid region output is rejected", () 
             /invalid region statistics/
         );
     }));
+
+test("recognized vendor SLC TIFFs use Scientific Imagery while ordinary TIFFs remain Raster", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "nova.sicd",
+            `export default {
+            canOpen(file) { return file.includes('vendor'); },
+            open() { return { width: 8, height: 4, metadata: { Format: 'Capella SLC' }, supportsCrop: false }; }
+        };`,
+            { extensions: ["tif", "tiff"] }
+        );
+        await plugin(
+            directory,
+            "nova.raster",
+            `export default {
+            open() { return { width: 8, height: 4, metadata: { Format: 'TIFF' } }; }
+        };`,
+            { extensions: ["tif", "tiff"] }
+        );
+        await host.reload();
+        for (const requested of [undefined, "nova.sicd"]) {
+            assert.equal(
+                (await host.open("vendor.tif", requested)).pluginId,
+                "nova.sicd"
+            );
+            assert.equal(
+                (await host.open("ordinary.tif", requested)).pluginId,
+                "nova.raster"
+            );
+        }
+    }));

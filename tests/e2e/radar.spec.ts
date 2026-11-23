@@ -1500,3 +1500,94 @@ module['CrsdReaderTests'].fixture(pathlib.Path(sys.argv[2]), (np.arange(32).resh
     ).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Escape");
 });
+
+for (const [vendor, extension, generator, writer] of [
+    ["Capella", "tif", "capella/generate-capella.py", "write_capella"],
+    ["ICEYE HDF5", "h5", "iceye/generate-iceye.py", "write_iceye"],
+    ["ICEYE complex COG", "tif", "iceye/generate-iceye.py", "write_iceye_cog"]
+]) {
+    test(`native ${vendor} SLC preserves complex values and restores scientific controls`, async ({
+        application,
+        profile
+    }) => {
+        try {
+            await execute(python, ["-c", "import h5py, numpy, rasterio"]);
+        } catch {
+            test.skip(
+                true,
+                "Native SLC integration requires the Scientific Imagery Python dependencies."
+            );
+        }
+        const source = path.join(profile, `native-slc.${extension}`);
+        await execute(python, [
+            "-B",
+            "-c",
+            "import runpy,sys; runpy.run_path(sys.argv[1])[sys.argv[2]](sys.argv[3],width=8,height=4)",
+            path.resolve("examples/data", generator!),
+            writer!,
+            source
+        ]);
+        const page = await application.firstWindow();
+        const scenario = await createScenario(application, page, profile);
+        await chooseFile(application, source);
+        await clickRibbon(page, "Add Image");
+        const image = page.getByRole("article", {
+            name: path.basename(source),
+            exact: true
+        });
+        const preview = image.getByRole("img", {
+            name: path.basename(source),
+            exact: true
+        });
+        await expect(preview).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText(
+            `${vendor === "Capella" ? "Capella" : "ICEYE"} SLC`
+        );
+        await clickRibbon(page, "Scaling");
+        await page
+            .getByRole("menuitemradio", { name: "Real", exact: true })
+            .click();
+        await expect(image).toContainText("Real component");
+        expect(
+            await page.evaluate(
+                source =>
+                    window.images!.pixel(source, "nova.sicd", 2, 3, "real"),
+                source
+            )
+        ).toMatchObject({ value: 4 });
+        expect(
+            (
+                await page.evaluate(
+                    source =>
+                        window.images!.slice(
+                            source,
+                            "nova.sicd",
+                            "horizontal",
+                            2,
+                            "imaginary"
+                        ),
+                    source
+                )
+            ).points[3]?.value
+        ).toBe(4);
+        for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            await selectRibbonFor(page, action);
+            await expect(
+                page.getByRole("button", { name: action, exact: true })
+            ).toBeDisabled();
+        }
+        await clickRibbon(page, "Close");
+        await chooseFile(application, scenario);
+        await clickRibbon(page, "Open");
+        await expect(preview).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText("Real component");
+        const output = path.join(profile, "display.png");
+        await application.evaluate(({ dialog }, filePath) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+        }, output);
+        await clickRibbon(page, "Save");
+        await expect.poll(() => existsSync(output)).toBe(true);
+    });
+}

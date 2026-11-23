@@ -7,6 +7,8 @@ into Nova. Keep paired files and SAFE directories intact.
 
 | Folder       | Open                                                 | Demonstrates                                                           |
 | ------------ | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `capella/`   | `synthetic-capella-slc.tif`                          | Native complex TIFF with embedded metadata                             |
+| `iceye/`     | `.h5` or complex `.tif`                              | Legacy I/Q and explicit complex-band COG layouts                       |
 | `cphd/`      | `point-target.cphd`                                  | Complex phase history with geometry; try Create SICD                   |
 | `sicd/`      | `point-target.sicd`                                  | Formed point target, complex scaling, meter axes, crop, Create SIDD    |
 | `sidd/`      | `point-target.sidd`                                  | Detected NITF product generated from the SICD                          |
@@ -129,3 +131,12 @@ Regenerate the file using Python with the Raster requirements installed:
 ```sh
 python examples/data/geotiff/generate-geotiff.py
 ```
+
+## Native vendor SLC layouts
+
+`capella/synthetic-capella-slc.tif` and the two `iceye/` files contain
+deterministic samples: at row 2, column 3, the complex value is `4 + 4j`.
+Their metadata includes calibration factors deliberately left unapplied. These
+are minimal fixtures, not vendor-certified products. The ICEYE COG fixture has an
+explicit complex measurement band; it does not demonstrate real-valued encoded
+amplitude/phase layouts. See [native SLC support](../../docs/native-slc.md).

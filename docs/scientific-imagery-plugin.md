@@ -380,3 +380,8 @@ configured Scientific Imagery Python environment:
 
 An optional output path can be supplied as the script's first argument. The XML
 fixture alone cannot be opened as an image because it contains no signal arrays.
+
+## Native vendor SLC
+
+Capella complex TIFF and ICEYE legacy HDF5/explicit-complex TIFF inputs now use
+Scientific Imagery. See [supported layouts and limitations](native-slc.md).

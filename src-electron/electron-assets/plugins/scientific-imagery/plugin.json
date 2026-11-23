@@ -12,7 +12,9 @@
         "ntf",
         "safe",
         "h5",
-        "hdf5"
+        "hdf5",
+        "tif",
+        "tiff"
     ],
     "parameters": {
         "python": "~/.nova/bin/python3"

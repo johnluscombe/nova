@@ -58,7 +58,13 @@ def open_image_reader(file_path):
 
     if Path(file_path).suffix.lower() in NISAR_EXTENSIONS:
         from .nisar import NisarReader
+        from .native_slc import IceyeHdf5, is_iceye_hdf5
 
+        if is_iceye_hdf5(file_path):
+            return IceyeHdf5(
+                file_path,
+                _tiff_pixel_limit if _tiff_pixel_limit is not None else 1_000_000_000,
+            )
         return NisarReader(file_path, _tiff_band)
 
     if Path(file_path).suffix.lower() in (
@@ -96,7 +102,11 @@ def open_image_reader(file_path):
     if signature in TIFF_SIGNATURES:
         tiff = get_tiff_reader()
         from raster.readers.geotiff import open_geotiff
+        from .native_slc import open_tiff
 
+        native = open_tiff(file_path, tiff.MAX_TIFF_PIXELS)
+        if native is not None:
+            return native
         return open_geotiff(
             file_path, tiff.MAX_TIFF_PIXELS, _tiff_band
         ) or tiff.TiffReader(file_path)
@@ -114,6 +124,10 @@ def open_image_reader(file_path):
 def complex_metadata(reader):
     """Return SICD metadata or a CPHD/CRSD matrix adapter without inventing calibration."""
 
+    if reader.reader_type == "NATIVE_SLC":
+        from .native_slc import complex_metadata
+
+        return complex_metadata(reader)
     if reader.reader_type == "NISAR":
         from . import nisar
 
@@ -132,6 +146,8 @@ def complex_metadata(reader):
 def image_metadata(metadata):
     """Describe formed SICD imagery, CPHD phase history, or CRSD receive signals."""
 
+    if hasattr(metadata, "native_slc"):
+        return metadata.native_slc.metadata()
     if hasattr(metadata, "nisar"):
         return metadata.nisar.metadata()
     if hasattr(metadata, "sentinel1"):
@@ -146,6 +162,8 @@ def image_metadata(metadata):
 def image_axes(metadata):
     """Preserve SICD spatial axes and CPHD/CRSD vector/sample index axes."""
 
+    if hasattr(metadata, "native_slc"):
+        return metadata.native_slc.axes()
     if hasattr(metadata, "nisar"):
         return metadata.nisar.axes()
     if hasattr(metadata, "sentinel1"):

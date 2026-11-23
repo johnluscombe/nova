@@ -363,6 +363,12 @@ export async function cropImage(
 }
 
 export default {
+    /** Claim only recognized vendor SLC TIFFs; leave ordinary TIFFs with Raster. */
+    canOpen: async (filePath, parameters) =>
+        ![".tif", ".tiff"].includes(path.extname(filePath).toLowerCase()) ||
+        (await executeReader(filePath, parameters, execute, [
+            "--probe-vendor"
+        ])) === true,
     exportImage: async (
         filePath,
         outputPath,

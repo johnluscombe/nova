@@ -191,19 +191,24 @@ export class ImagePlugins {
         colorScale?: ColorScale,
         band?: number
     ): Promise<void> {
-        const preferred = [
-            ".sicd",
-            ".sidd",
-            ".nitf",
-            ".ntf",
-            ".cphd",
-            ".crsd",
-            ".safe",
-            ".h5",
-            ".hdf5"
-        ].includes(path.extname(filePath).toLowerCase())
-            ? "nova.sicd"
-            : "nova.raster";
+        const nativeTiff =
+            [".tif", ".tiff"].includes(path.extname(filePath).toLowerCase()) &&
+            this.openedImages.has(JSON.stringify([filePath, "nova.sicd"]));
+        const preferred =
+            nativeTiff ||
+            [
+                ".sicd",
+                ".sidd",
+                ".nitf",
+                ".ntf",
+                ".cphd",
+                ".crsd",
+                ".safe",
+                ".h5",
+                ".hdf5"
+            ].includes(path.extname(filePath).toLowerCase())
+                ? "nova.sicd"
+                : "nova.raster";
         const plugin =
             this.plugins.find(
                 item =>
@@ -983,9 +988,7 @@ export class ImagePlugins {
                 plugin.manifest.extensions.includes(extension)
         );
         const requestedPlugin =
-            tiff && pluginId === "nova.sicd" && raster
-                ? "nova.raster"
-                : pluginId;
+            tiff && pluginId === "nova.sicd" && raster ? undefined : pluginId;
         const candidates = this.plugins.filter(
             plugin =>
                 plugin.manifest.extensions.includes(extension) &&
@@ -993,9 +996,14 @@ export class ImagePlugins {
         );
 
         if (tiff && !requestedPlugin && raster) {
-            candidates.sort(
-                (a, b) => Number(b === raster) - Number(a === raster)
-            );
+            candidates.sort((a, b) => {
+                const priority = (item: typeof a) =>
+                    item.manifest.id === "nova.sicd" &&
+                    item.implementation.canOpen
+                        ? 2
+                        : Number(item === raster);
+                return priority(b) - priority(a);
+            });
         }
         const failures: string[] = [];
 

@@ -1,6 +1,7 @@
 # Raster plugin
 
-The bundled `nova.raster` plugin owns JPG/JPEG, PNG, TIFF (`.tif`/`.tiff`), and ENVI.
+The bundled `nova.raster` plugin owns JPG/JPEG, PNG, ordinary TIFF (`.tif`/`.tiff`), and ENVI.
+Recognized native Capella/ICEYE SLC TIFFs use [Scientific Imagery](native-slc.md).
 Its Python readers live in `src-electron/electron-assets/plugins/raster/readers/`:
 `tiff.py` handles ordinary TIFF, `geotiff.py` handles georeferenced TIFF, and
 `envi.py` handles ENVI header/data pairs. GeoTIFF and ENVI use windowed reads
@@ -147,10 +148,12 @@ memory even when their preview is small.
 
 ## Scenario compatibility
 
-TIFF references previously saved with `nova.sicd` open through `nova.raster`.
+Ordinary TIFF references previously saved with `nova.sicd` open through `nova.raster`.
 Workspace saves then record the new owner while retaining geometry, metadata
 attachments, color limits, and region selections. Legacy Scientific Imagery
-user plugins that still advertise TIFF are secondary to Raster when both exist.
+user plugins that still advertise TIFF without a format probe are secondary to
+Raster. The bundled Scientific Imagery probe takes priority only for recognized
+native vendor SLCs.
 
 ## Color and export
 

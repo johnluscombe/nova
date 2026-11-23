@@ -35,7 +35,11 @@ def main():
 
         # Keep library logging away from the stdout JSON protocol.
         with contextlib.redirect_stdout(sys.stderr):
-            if len(argv) == 5 and argv[2] == "--display":
+            if len(argv) == 3 and argv[2] == "--probe-vendor":
+                from readers.native_slc import probe_tiff
+
+                result = probe_tiff(argv[1])
+            elif len(argv) == 5 and argv[2] == "--display":
                 result = render(argv[1], argv[3], json.loads(argv[4]))
             elif len(argv) in (5, 6) and argv[2] == "--export":
                 import export_image
