@@ -44,7 +44,7 @@ if __name__ == "__main__":
         "output",
         nargs="?",
         type=Path,
-        default=ROOT / "examples/data/synthetic.crsd",
+        default=ROOT / "examples/data/crsd/synthetic.crsd",
     )
     args = parser.parse_args()
     print(generate(args.output))

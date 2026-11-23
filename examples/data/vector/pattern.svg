@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+  <title>Nova synthetic vector example</title>
+  <rect width="320" height="240" fill="#142235"/>
+  <path d="M20 120H300M160 20V220" stroke="#59718e" stroke-width="2"/>
+  <circle cx="160" cy="120" r="80" fill="none" stroke="#49c6e5" stroke-width="4"/>
+  <path d="M160 40L230 160H90Z" fill="#ffcd63"/>
+  <circle cx="160" cy="120" r="16" fill="#e75e78"/>
+</svg>

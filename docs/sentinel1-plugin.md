@@ -69,7 +69,7 @@ missing required annotations are not supported. A malformed or unsupported
 product reports a reader error without opening detached measurements as if they
 were complete scientific products.
 
-Run `python examples/data/generate-sentinel1.py` to regenerate the small synthetic
+Run `python examples/data/sentinel1/generate-sentinel1.py` to regenerate the small synthetic
 GRD/SLC demonstrations. These are minimal SAFE-layout fixtures for Nova, not
 ESA-certified products or real acquisitions.
 

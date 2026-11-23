@@ -369,7 +369,7 @@ The metadata fixture in `tests/fixtures/crsd/` comes from
 with its MIT license retained alongside the file. It contains no collected signal
 data; the test writer generates those arrays locally.
 
-For manual testing, drag `examples/data/synthetic.crsd` into an open Nova
+For manual testing, drag `examples/data/crsd/synthetic.crsd` into an open Nova
 scenario. It is a complete binary file containing a 128-vector × 256-sample
 synthetic signal matrix, rather than a collected scene. Regenerate it using the
 configured Scientific Imagery Python environment:

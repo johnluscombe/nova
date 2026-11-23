@@ -1,6 +1,6 @@
 ENVI
 description = {
-C:\Users\John Luscombe\Documents\nova\examples\data\envi-demo.dat}
+/Users/johnluscombe/Documents/nova/examples/data/envi/envi-demo.dat}
 samples = 128
 lines   = 96
 bands   = 3

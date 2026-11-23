@@ -43,6 +43,11 @@ def main():
             TITLE="Nova GeoTIFF example",
             DESCRIPTION="Synthetic demonstration only; not real terrain or radar measurements.",
         )
+    from rasterio.shutil import copy
+
+    copy(
+        output, output.with_name("synthetic-cog.tif"), driver="COG", compress="DEFLATE"
+    )
     print(output)
 
 

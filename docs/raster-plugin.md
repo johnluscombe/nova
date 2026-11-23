@@ -60,7 +60,7 @@ copying is disabled. **Crop** creates a lossless GeoTIFF containing all source
 bands, band descriptions, scale/offset, NoData, and adjusted affine coordinates;
 it does not produce a new ENVI pair.
 
-Try `examples/data/envi-demo.hdr`. See [GDAL's ENVI driver](https://gdal.org/en/stable/drivers/raster/envi.html)
+Try `examples/data/envi/envi-demo.hdr`. See [GDAL's ENVI driver](https://gdal.org/en/stable/drivers/raster/envi.html)
 for format details.
 
 ## TIFF source data

@@ -54,7 +54,7 @@ runpy.run_path(sys.argv[1])['write_nisar'](file,sys.argv[3],half=sys.argv[3]=='R
 if sys.argv[3]=='GSLC':
  with zipfile.ZipFile(sys.argv[4],'w') as archive: archive.write(file,file.name)
  file.unlink()`,
-            path.resolve("examples/data/generate-nisar.py"),
+            path.resolve("examples/data/nisar/generate-nisar.py"),
             file,
             kind,
             archive
@@ -324,7 +324,7 @@ for (const kind of ["GRD", "SLC"]) {
         await execute(python, [
             "-c",
             "import runpy, sys; runpy.run_path(sys.argv[1])['write_safe'](sys.argv[2],sys.argv[3],8,4)",
-            path.resolve("examples/data/generate-sentinel1.py"),
+            path.resolve("examples/data/sentinel1/generate-sentinel1.py"),
             product,
             kind
         ]);
@@ -435,7 +435,7 @@ with zipfile.ZipFile(sys.argv[3],'w') as archive:
  for file in root.rglob('*'):
   if file.is_file(): archive.write(file,file.relative_to(root.parent))
 shutil.rmtree(root)`,
-        path.resolve("examples/data/generate-sentinel1.py"),
+        path.resolve("examples/data/sentinel1/generate-sentinel1.py"),
         profile,
         archive
     ]);

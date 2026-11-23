@@ -15,7 +15,7 @@ sys.dont_write_bytecode = True
 root = pathlib.Path(__file__).resolve().parents[3]
 plugin = root / "src-electron/electron-assets/plugins/scientific-imagery"
 sys.path.insert(0, str(plugin))
-write_nisar = runpy.run_path(str(root / "examples/data/generate-nisar.py"))[
+write_nisar = runpy.run_path(str(root / "examples/data/nisar/generate-nisar.py"))[
     "write_nisar"
 ]
 from image_operations import render, pixel_image, slice_image

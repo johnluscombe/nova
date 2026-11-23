@@ -88,7 +88,7 @@ selection, NoData, coordinates, and complex32 decoding. They are not validated
 mission products or real acquisitions. Regenerate them with:
 
 ```sh
-python examples/data/generate-nisar.py
+python examples/data/nisar/generate-nisar.py
 ```
 
 Implementation checks use these synthetic fixtures; real acquisition validation

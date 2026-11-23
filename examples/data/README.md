@@ -1,8 +1,65 @@
 # Example imagery
 
+All samples are synthetic and may be redistributed with Nova. They contain no real
+acquisitions. Format aliases such as `.nitf`/`.ntf` and `.h5`/`.hdf5` do not need
+duplicate files. Create or open a scenario, then use **Add Image** or drag a sample
+into Nova. Keep paired files and SAFE directories intact.
+
+| Folder       | Open                                                 | Demonstrates                                                           |
+| ------------ | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `cphd/`      | `point-target.cphd`                                  | Complex phase history with geometry; try Create SICD                   |
+| `sicd/`      | `point-target.sicd`                                  | Formed point target, complex scaling, meter axes, crop, Create SIDD    |
+| `sidd/`      | `point-target.sidd`                                  | Detected NITF product generated from the SICD                          |
+| `crsd/`      | `synthetic.crsd`                                     | Synthetic receive signals; complex values and vector/sample axes       |
+| `sentinel1/` | Either `.SAFE/manifest.safe` or its folder           | GRD/SLC measurements and annotations                                   |
+| `nisar/`     | Any `.h5`                                            | RSLC/GSLC complex layers and GCOV power                                |
+| `geotiff/`   | Either `.tif`                                        | Multiband source values, coordinates, NoData; tiled TIFF and local COG |
+| `envi/`      | `envi/envi-demo.hdr`                                 | Paired multiband data with georeferencing                              |
+| `raster/`    | PNG, JPG, or TIFF                                    | Color raster and unreferenced 16-bit intensity                         |
+| `vector/`    | `pattern.svg`                                        | Vector rendering                                                       |
+| `metadata/`  | Attach `color-pattern.json` to a color-pattern image | External JSON metadata                                                 |
+
+Regenerate all binary examples from the repository root with the configured
+Scientific Imagery Python environment and both plugins’ requirements installed:
+
+```sh
+python examples/data/generate.py
+```
+
+The generators run locally without downloads. The CPHD → SICD → SIDD chain uses
+Nova’s formation code and the tested synthetic point-target fixture. CRSD reuses
+the test fixture and its attributed SARkit XML template under `tests/fixtures/crsd/`.
+Generators therefore require a complete repository checkout. SAFE and NISAR
+examples are minimal reader demonstrations, not certified mission products.
+
+To exercise ZIP import, ZIP a complete SAFE directory or ENVI pair; do not ZIP
+just the measurement TIFF or binary data. Scenario files are workspace databases,
+not image formats: create one locally so its source paths match your checkout.
+
+## Synthetic radar product chain
+
+`cphd/point-target.cphd` contains a deterministic point target. Its derived
+`sicd/point-target.sicd` is 128 × 128 at 0.5-meter spacing; the SIDD is a detected
+projection of that image. These demonstrate formation, not calibrated real-world
+RCS. Regenerate with `python examples/data/generate-products.py`.
+
+## Synthetic CRSD
+
+`crsd/synthetic.crsd` contains 128 vectors × 256 complex samples with synthetic
+chirps, pulses, and deterministic noise. Regenerate with
+`python scripts/generate-crsd-sample.py`. It contains receive data, not a formed
+image; SICD/SIDD creation is unavailable.
+
+## Raster and vector patterns
+
+`raster/color-pattern.png` and `.jpg` show matching RGB patterns;
+`raster/intensity-16bit.tif` contains a Gaussian intensity peak from 0–65535
+without georeferencing. Regenerate with `python examples/data/raster/generate-raster.py`.
+`vector/pattern.svg` and `metadata/color-pattern.json` are hand-authored examples.
+
 ## Synthetic NISAR layouts
 
-`nisar-demo-rslc.h5`, `nisar-demo-gslc.h5`, and `nisar-demo-gcov.h5` demonstrate
+`nisar/nisar-demo-rslc.h5`, `nisar/nisar-demo-gslc.h5`, and `nisar/nisar-demo-gcov.h5` demonstrate
 complex imagery and diagonal covariance power. Each has three layers across
 frequencies A/B. The RSLC example uses half-precision complex storage. GSLC/GCOV
 include illustrative EPSG:32630 center coordinates; the upper-left sample is
@@ -14,12 +71,12 @@ GCOV shows stored power directly. RSLC/GSLC offer complex scaling modes.
 Regenerate using the Scientific Imagery Python environment:
 
 ```sh
-python examples/data/generate-nisar.py
+python examples/data/nisar/generate-nisar.py
 ```
 
 ## Synthetic ENVI cube
 
-Open `envi-demo.hdr` with `envi-demo.dat` beside it. This is a 128 × 96,
+Open `envi/envi-demo.hdr` with `envi/envi-demo.dat` beside it. This is a 128 × 96,
 three-band float32 BIP cube containing synthetic Red, Near infrared, and Shortwave
 infrared bands at 650, 850, and 1650 nm. Coordinates use EPSG:32630 with 10-meter
 spacing. The upper-left 8 × 8 pixels contain NoData (`-9999`). These are synthetic
@@ -31,12 +88,12 @@ slices, and statistics use the selected band's stored samples.
 Regenerate with the Raster Python requirements installed:
 
 ```sh
-python examples/data/generate-envi.py
+python examples/data/envi/generate-envi.py
 ```
 
 ## Synthetic Sentinel-1 SAFE layouts
 
-`S1A_DEMO_GRD.SAFE/manifest.safe` and `S1A_DEMO_SLC.SAFE/manifest.safe` are small
+`sentinel1/S1A_DEMO_GRD.SAFE/manifest.safe` and `sentinel1/S1A_DEMO_SLC.SAFE/manifest.safe` are small
 demonstration products with two measurements each. Open a manifest or drop its
 folder into Nova, then choose **View → Metadata → Sentinel-1 measurement**.
 The SLC example also supports complex scaling and has annotated burst-padding
@@ -47,12 +104,12 @@ acquisitions.
 Regenerate both using the Scientific Imagery Python environment:
 
 ```sh
-python examples/data/generate-sentinel1.py
+python examples/data/sentinel1/generate-sentinel1.py
 ```
 
 ## Synthetic GeoTIFF
 
-`synthetic-geotiff.tif` is a 256 × 192, two-band floating-point GeoTIFF:
+`geotiff/synthetic-geotiff.tif` is a 256 × 192, two-band floating-point GeoTIFF:
 
 - Band 1: synthetic elevation, in meters.
 - Band 2: synthetic backscatter, in dB.
@@ -70,5 +127,5 @@ rectangle should report unavailable values and be excluded from statistics.
 Regenerate the file using Python with the Raster requirements installed:
 
 ```sh
-python examples/data/generate-geotiff.py
+python examples/data/geotiff/generate-geotiff.py
 ```

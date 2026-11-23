@@ -88,7 +88,7 @@ processing are unavailable. Off-diagonal GCOV terms, raw products, and
 interferometric/Level-3 products are not supported. The plugin's Python environment
 needs the updated requirements, including h5py.
 
-Try the synthetic `examples/data/nisar-demo-rslc.h5`, `nisar-demo-gslc.h5`, and
+Try the synthetic `examples/data/nisar/nisar-demo-rslc.h5`, `nisar-demo-gslc.h5`, and
 `nisar-demo-gcov.h5` files. These demonstrate the supported layout and are not real
 mission acquisitions.
 
@@ -107,7 +107,7 @@ is saved with the scenario.
 
 **Save** exports the displayed band as a visual image. **Crop** writes all source
 bands to a lossless GeoTIFF. Complex ENVI bands and 64-bit integer samples are
-currently unsupported. Try the synthetic `examples/data/envi-demo.hdr` pair.
+currently unsupported. Try the synthetic `examples/data/envi/envi-demo.hdr` pair.
 
 ## Form SICD from CPHD
 
