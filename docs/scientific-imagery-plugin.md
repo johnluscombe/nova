@@ -44,38 +44,34 @@ installing a user override; `reader.py` is no longer a self-contained script.
 
 ## Runtime setup
 
-Install Python 3 and create a dedicated environment at a persistent location:
+Packaged Nova includes a private Python runtime and all bundled scientific/Raster
+reader dependencies. Users do not need Python, pip, a virtual environment, or a
+network connection to open imagery. Both bundled plugins use `"python": "auto"`.
+This chooses Nova's private runtime in an installed application.
 
-```sh
-python3 -m venv "$HOME/.nova-scientific-imagery"
-"$HOME/.nova-scientific-imagery/bin/python" -m pip install -r src-electron/electron-assets/plugins/scientific-imagery/requirements.txt
-```
+For development, `auto` uses `~/.nova/bin/python3` (Windows:
+`~/.nova/Scripts/python.exe`) if present, otherwise `python3`/`python` on PATH.
+Developers using this fallback install both plugins' requirements into that
+environment. Packaging automatically prepares its own standalone runtime;
+see [runtime packaging](python-runtime.md).
 
-On Windows use `python -m venv` and the environment's `Scripts/python.exe`.
-The Python runtime and SarPy dependencies are not included in the Electron app.
-The plugin and worker modules are bundled and enabled by default.
-
-Set the interpreter in the Scientific Imagery plugin's `plugin.json`:
+An explicit `parameters.python` path or command remains an advanced override.
+For an installed app, copy the complete bundled `scientific-imagery` folder into
+Nova's user plugins folder and edit that copy's `plugin.json`; do the same for
+Raster if overriding its interpreter. Include `python-runtime.ts`, the worker
+modules, and the readers subfolder. Restart after configuration changes.
 
 ```json
 "parameters": {
-    "python": "/absolute/path/to/.nova-scientific-imagery/bin/python"
+    "python": "/absolute/path/to/custom-environment/bin/python"
 }
 ```
 
-In development, edit `src-electron/electron-assets/plugins/scientific-imagery/plugin.json`.
-For an installed app, copy the bundled `scientific-imagery` folder into the user plugins
-folder shown by Nova and edit that copy's `plugin.json`. The user copy overrides
-the bundled plugin. Restart Nova after configuration.
-Use `Scripts/python.exe` on Windows. Paths containing spaces need no extra quoting.
-Home-relative paths such as `~/.nova/bin/python3` are also supported. Other shell
-expressions and environment-variable references are not expanded.
-The bundled value is `python3`; set it to `python` on Windows or to your virtual
-environment's absolute interpreter path. If the parameter is omitted, the plugin
-tries `python3` (`python` on Windows) on PATH. The former environment variable
-and SICD-specific `config.json` are no longer used.
-Missing Python or dependencies produces a setup error when opening a SICD;
-other image plugins remain available.
+Use `Scripts/python.exe` on Windows. Home-relative paths such as
+`~/.nova/bin/python3` are supported. Paths with spaces need no extra shell quotes.
+Custom environments must supply the plugins' requirements themselves. A missing
+private runtime reports an installation error instead of silently using system
+Python. Existing user plugin overrides retain their explicit interpreter settings.
 
 ## Preview behavior
 

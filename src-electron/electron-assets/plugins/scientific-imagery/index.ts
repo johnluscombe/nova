@@ -22,7 +22,8 @@ import type { ExecFileOptionsWithStringEncoding } from "node:child_process";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
+import { resolvePythonRuntime } from "./python-runtime.ts";
 import path from "node:path";
 
 const execute = promisify(execFile);
@@ -55,15 +56,7 @@ async function executeReader(
     extraArgs: string[] = [],
     timeout = 120_000
 ): Promise<unknown> {
-    const configuredPython =
-        parameters.python ??
-        (process.platform === "win32" ? "python" : "python3");
-
-    if (typeof configuredPython !== "string" || !configuredPython.trim()) {
-        throw new Error(
-            "Scientific Imagery's python parameter must be a nonempty Python executable path or command."
-        );
-    }
+    const { python, bundled } = resolvePythonRuntime(parameters.python);
 
     const maxTiffPixels = parameters.maxTiffPixels;
     const rasterBand = parameters.rasterBand;
@@ -88,10 +81,17 @@ async function executeReader(
         );
     }
 
-    const python =
-        configuredPython.startsWith("~/") || configuredPython.startsWith("~\\")
-            ? path.join(homedir(), configuredPython.slice(2))
-            : configuredPython;
+    const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        PYTHONIOENCODING: "utf-8",
+        PYTHONDONTWRITEBYTECODE: "1"
+    };
+    if (bundled) {
+        delete env.PYTHONHOME;
+        delete env.PYTHONPATH;
+        env.PYTHONNOUSERSITE = "1";
+        env.MPLCONFIGDIR = path.join(tmpdir(), "nova-matplotlib");
+    }
     let stdout;
 
     try {
@@ -113,11 +113,7 @@ async function executeReader(
                 timeout,
                 maxBuffer: 16 * 1024 * 1024,
                 windowsHide: true,
-                env: {
-                    ...process.env,
-                    PYTHONIOENCODING: "utf-8",
-                    PYTHONDONTWRITEBYTECODE: "1"
-                }
+                env
             }
         ));
     } catch (cause) {

@@ -15,8 +15,9 @@ inspection, slicing, and statistics. PNG/JPEG decoding requires no Python.
 TIFF uses Pillow, NumPy, and Rasterio through the shared numerical worker. Configure
 `parameters.python` and `parameters.maxTiffPixels` in
 `src-electron/electron-assets/plugins/raster/plugin.json` during development.
-The existing interpreter and TIFF limit have been retained in that manifest.
-Install the TIFF dependencies into the chosen environment:
+Packaged Nova includes the runtime and dependencies; `parameters.python: "auto"`
+selects them without user setup. For development or custom interpreter overrides,
+install the TIFF dependencies into the chosen environment:
 
 ```sh
 <venv>/bin/python -m pip install -r src-electron/electron-assets/plugins/raster/requirements.txt

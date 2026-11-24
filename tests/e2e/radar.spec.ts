@@ -14,10 +14,17 @@ const folder = path.resolve(
 const manifest = JSON.parse(
     readFileSync(path.join(folder, "plugin.json"), "utf8")
 );
-const configured = String(manifest.parameters.python).replace(
-    /^~(?=[/\\])/,
-    homedir()
-);
+const configured = String(
+    manifest.parameters.python === "auto"
+        ? path.join(
+              homedir(),
+              ".nova",
+              process.platform === "win32"
+                  ? "Scripts/python.exe"
+                  : "bin/python3"
+          )
+        : manifest.parameters.python
+).replace(/^~(?=[/\\])/, homedir());
 const python =
     process.env.NOVA_TEST_PYTHON ??
     (existsSync(configured)
@@ -298,7 +305,9 @@ test.use({
         // Mirror every Python worker module, including format-reader subpackages.
         ...Object.fromEntries(
             readdirSync(folder, { recursive: true, encoding: "utf8" })
-                .filter(file => file.endsWith(".py"))
+                .filter(
+                    file => file.endsWith(".py") || file === "python-runtime.ts"
+                )
                 .map(file => [
                     `scientific-imagery/${file.split(path.sep).join("/")}`,
                     readFileSync(path.join(folder, file), "utf8")

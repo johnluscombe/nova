@@ -1,3 +1,5 @@
+import path from "node:path";
+import { preparePythonRuntime } from "./scripts/prepare-python-runtime";
 import { defineConfig } from "#q-app";
 import { coverageInstrumentation } from "./tests/coverage/instrumentation";
 import { build as buildVite } from "vite";
@@ -28,9 +30,36 @@ export default defineConfig(() => ({
         preloadScripts: ["electron-preload"],
         inspectPort: 5858,
         bundler: "packager",
-        packager: { icon: "src-electron/electron-assets/icons/nova" },
+        beforePackaging: async () => {
+            await preparePythonRuntime();
+        },
+        packager: {
+            icon: "src-electron/electron-assets/icons/nova",
+            asar: false,
+            afterCopy: [
+                async ({
+                    platform,
+                    arch
+                }: {
+                    platform: string;
+                    arch: string;
+                }) => {
+                    if (
+                        platform !== process.platform ||
+                        arch !== process.arch
+                    ) {
+                        throw new Error(
+                            "Scientific Python packages must be built on the target OS and architecture; cross-packaging is not supported."
+                        );
+                    }
+                }
+            ],
+            extraResource: [path.resolve(".runtime/python")]
+        },
         builder: {
             appId: "nova",
+            asar: false,
+            extraResources: [{ from: ".runtime/python", to: "python" }],
             mac: { icon: "src-electron/electron-assets/icons/nova.icns" },
             win: { icon: "src-electron/electron-assets/icons/nova.ico" },
             linux: { icon: "src-electron/electron-assets/icons/nova.png" }

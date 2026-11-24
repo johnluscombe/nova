@@ -1,6 +1,6 @@
 # Scientific imagery
 
-Set up Python and work with SICD, SIDD, CPHD, CRSD, TIFF, and Sentinel-1 SAFE.
+Work with SICD, SIDD, CPHD, CRSD, TIFF, and Sentinel-1 SAFE.
 
 ## Sentinel-1 SAFE products
 
@@ -35,9 +35,9 @@ requirements include the Rasterio and lxml dependencies needed by this reader.
 
 ## Formats and runtime setup
 
-Scientific operations and TIFF source reading need an installed Python runtime and the plugin's Python dependencies. Python is not included in Nova. Ordinary NITF without SICD or SIDD metadata is not supported.
+Nova includes a private Python runtime and its scientific reader dependencies. Installed applications need no Python setup or downloads. Both bundled plugins use parameters.python set to auto. Ordinary NITF without SICD or SIDD metadata is not supported.
 
-Create a persistent Python virtual environment and install the packages from the Scientific Imagery plugin's requirements.txt. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
+For development or an optional custom interpreter, create a persistent Python virtual environment and install both plugins’ requirements.txt packages. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
 
 | Reader             | Supported inputs                                                                |
 | ------------------ | ------------------------------------------------------------------------------- |
@@ -52,9 +52,9 @@ python -m venv /path/to/nova-python
 
 > **Keep in mind**
 >
-> Replace the example paths with your own locations. If your environment is managed by an administrator, ask them to configure the scientific reader.
+> The commands above are only for development or custom Python overrides. Installed Nova uses its included runtime automatically.
 
-## Choose the interpreter
+## Optional custom interpreter
 
 For an installed app, copy the complete bundled scientific-imagery plugin folder from the installation's electron-assets/plugins directory to Nova's user plugins directory, then edit that copy's plugin.json. The user plugin overrides the bundled one. Set parameters.python to the absolute path of the environment's interpreter, and restart Nova.
 

@@ -21,7 +21,7 @@
         "envi"
     ],
     "parameters": {
-        "python": "~/.nova/bin/python3",
+        "python": "auto",
         "maxTiffPixels": 0
     }
 }

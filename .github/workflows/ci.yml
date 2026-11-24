@@ -42,6 +42,10 @@ jobs:
                   npm ci
                   npm ci --prefix src-electron
                   python -m pip install -r src-electron/electron-assets/plugins/scientific-imagery/requirements.txt
+            - name: Prepare private Python runtime
+              run: |
+                  npm run runtime:prepare
+                  node scripts/verify-python-runtime.ts
             - name: Check types and formatting
               run: |
                   npm run typecheck
@@ -107,6 +111,8 @@ jobs:
                   retention-days: 7
             - name: Package the application
               run: npm run build
+            - name: Verify packaged Python and scientific readers
+              run: node scripts/verify-python-runtime.ts --packaged
             - name: Archive macOS application
               run: tar -czf Nova-macos.tar.gz -C dist/electron/Packaged .
             - name: Upload application
@@ -173,3 +179,21 @@ jobs:
                       } else {
                           await github.rest.git.createRef({ ...repo, ref: 'refs/heads/coverage', sha: commit.data.sha });
                       }
+
+    verify-runtime:
+        name: Python runtime (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, windows-latest]
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: "24"
+            - name: Prepare and verify standalone runtime
+              run: |
+                  node scripts/prepare-python-runtime.ts
+                  node scripts/verify-python-runtime.ts

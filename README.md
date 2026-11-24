@@ -31,7 +31,7 @@ Use Node.js 24 or newer. Electron dependencies are installed in `src-electron`
 by Quasar when running or building the app.
 
 ```sh
-npm run build       # Package the Electron app
+npm run build       # Package Electron with its private scientific Python runtime
 npm run typecheck
 npm run lint:check
 npm test            # Vitest unit tests
@@ -77,8 +77,10 @@ band in **View → Metadata → GeoTIFF band**; source inspection, statistics, a
 visual exports follow that band. Supported grids provide projected or geographic
 axes, and NoData/masked samples are excluded from measurements. Band selections
 persist in scenarios; crops retain raw bands and affine georeferencing.
-Install the updated Raster Python requirements, including Rasterio. See
-[Raster and GeoTIFF support](docs/raster-plugin.md) for setup and limits.
+Packaged Nova includes Python and the scientific reader dependencies; no Python
+setup is needed after installation. Development/custom environments still require
+the reader packages. See [runtime packaging](docs/python-runtime.md) and
+[Raster and GeoTIFF support](docs/raster-plugin.md).
 
 Create or open a `.scenario` SQLite file from the Scenario ribbon group. Image widgets
 autosave their file references, positions, sizes, and window states. Nova restores

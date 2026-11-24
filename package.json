@@ -27,7 +27,8 @@
         "test:e2e:coverage": "cross-env NOVA_COVERAGE=1 npm run test:e2e",
         "test:coverage:all": "shx rm -rf coverage/combined && npm run test:coverage && npm run test:e2e:coverage && npm run coverage:merge",
         "coverage:merge": "node scripts/merge-coverage.ts && npm run coverage:report",
-        "coverage:report": "nyc report --temp-dir coverage/combined/merged --report-dir coverage/combined --exclude-after-remap=false --reporter=text-summary --reporter=html --reporter=lcovonly --reporter=json --reporter=json-summary"
+        "coverage:report": "nyc report --temp-dir coverage/combined/merged --report-dir coverage/combined --exclude-after-remap=false --reporter=text-summary --reporter=html --reporter=lcovonly --reporter=json --reporter=json-summary",
+        "runtime:prepare": "node scripts/prepare-python-runtime.ts"
     },
     "dependencies": {
         "@quasar/extras": "^2.1.0",

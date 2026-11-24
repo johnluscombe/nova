@@ -29,7 +29,7 @@ measurements use stored source samples. Local Cloud Optimized GeoTIFFs are
 supported. The initial GeoTIFF display uses one real-valued band at a time, rather
 than an RGB composite; complex and 64-bit integer bands are not supported.
 
-GeoTIFF needs the updated Raster Python requirements, including Rasterio. Crops
+Packaged Nova includes the Rasterio dependencies needed for GeoTIFF. Crops
 retain all bands and georeferencing; visual exports render the selected band.
 
 ## Pixel Values

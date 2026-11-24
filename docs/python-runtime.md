@@ -1,0 +1,57 @@
+# Private scientific Python runtime
+
+Installed Nova includes Python and the dependencies for its bundled scientific and
+numerical raster readers. No terminal commands, Python installation, or first-run
+download is required. The runtime lives at `resources/python` (macOS:
+`Nova.app/Contents/Resources/python`) outside Electron's archive.
+
+Both bundled plugin manifests use `parameters.python: "auto"`. Installed apps
+select private Python; explicit custom paths/commands take precedence. Existing
+user plugin overrides keep their explicit settings. Development uses
+`~/.nova/bin/python3` or Windows `~/.nova/Scripts/python.exe`, falling back to the
+platform Python command. Those development/custom environments need their own
+requirements installation.
+
+The worker ignores user Python packages, PYTHONPATH, and PYTHONHOME when using
+private Python. Matplotlib writes its cache to a temporary directory rather than
+the installed app. A missing installed runtime is an installation error rather
+than a fallback to an unrelated system Python.
+
+## Building
+
+`npm run build` prepares the runtime automatically in Quasar's beforePackaging
+hook, then copies it to the application resources. `--skip-pkg` test builds and
+development startup do not download it. To prepare or check it separately:
+
+```sh
+npm run runtime:prepare
+node scripts/verify-python-runtime.ts
+npm run build
+node scripts/verify-python-runtime.ts --packaged
+```
+
+The build downloads a pinned CPython 3.12.16 install-only distribution from
+[python-build-standalone](https://github.com/astral-sh/python-build-standalone/releases/tag/20261124),
+verifies its SHA-256, and installs wheels for both plugin requirements using that
+interpreter. There is no dependency on a build machine's Python installation.
+Runtime/dependency license files stay with the distribution. `nova-runtime.json`
+records the upstream archive digest and exact installed package versions.
+
+Build on the target OS and architecture: macOS arm64/x64, Linux arm64/x64, or
+Windows x64. Universal macOS builds, Windows arm64, and cross-packaging are not
+supported by this runtime preparation. The current application publishing workflow
+produces macOS packages; separate Windows/Linux jobs verify the standalone runtime.
+Wheels can impose a newer OS baseline than the interpreter itself.
+
+Generated files live in ignored `.runtime/python`. The dependency requirements,
+platform, architecture, and upstream version determine cache validity. Remove
+`.runtime/python` to refresh resolved dependencies after updating package ranges.
+The initial preparation requires network access; repeat builds reuse the prepared
+runtime when its fingerprint matches. Keep dependency maintenance and upstream
+Python checksum/version updates together.
+
+CI verifies private dependencies and all bundled numerical example formats with
+system Python removed from PATH. The macOS job repeats those checks using the
+actual packaged interpreter and packaged worker modules, proving relocation.
+Runtime resolver unit tests cover packaged defaults, Windows executable layout,
+explicit overrides, missing-runtime errors, and development fallback.

@@ -16,7 +16,7 @@ For ZIP imports, Nova reopens the extracted application-data copy. Removing that
 
 ## Python or scientific reader errors
 
-Confirm that parameters.python points to a working interpreter, that you installed the requirements into that same environment, and that the complete plugin folder is present. Restart Nova after editing plugin configuration.
+With parameters.python set to auto, installed Nova uses its private runtime. If it is missing or damaged, reinstall Nova. For an explicit custom interpreter, confirm that it works and has both plugins’ requirements installed. Existing user plugin overrides may still point to a custom environment. Restart Nova after editing plugin configuration.
 
 Check that a NITF contains SICD or SIDD metadata and that the specific product is supported. Long scientific operations have a two-minute worker timeout. Try a smaller formation grid or aperture if a formation operation exceeds it. Standard PNG, JPEG, and SVG readers remain usable when scientific setup is unavailable.
 
