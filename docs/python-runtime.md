@@ -55,3 +55,12 @@ system Python removed from PATH. The macOS job repeats those checks using the
 actual packaged interpreter and packaged worker modules, proving relocation.
 Runtime resolver unit tests cover packaged defaults, Windows executable layout,
 explicit overrides, missing-runtime errors, and development fallback.
+
+## Third-party plugins
+
+Other plugins access shared Python through the host's optional
+`initialize(context)` hook and `context.python.resolve()` / `context.python.run()`.
+They can request an isolated dependency environment by supplying a plugin-local
+requirements file. Those packages are installed under user data, never into the
+private application runtime. See [the plugin Python API](image-plugins.md#shared-python-services)
+and `examples/plugins/python/` for details.

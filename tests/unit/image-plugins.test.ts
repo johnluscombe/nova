@@ -1321,3 +1321,23 @@ test("recognized vendor SLC TIFFs use Scientific Imagery while ordinary TIFFs re
             );
         }
     }));
+
+test("plugins receive lazy shared Python services through initialize", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "test.python",
+            `let context;
+        export default {
+            initialize(value) { context = value; },
+            open() { return { width: 1, height: 1, metadata: { id: context.pluginId, python: typeof context.python.run, resolver: typeof context.python.resolve } }; }
+        };`
+        );
+        await host.reload();
+        const image = await host.open("source.test");
+        assert.deepEqual(image.metadata, {
+            id: "test.python",
+            python: "function",
+            resolver: "function"
+        });
+    }));

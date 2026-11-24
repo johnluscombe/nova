@@ -424,3 +424,71 @@ Decoder results can set `supportsSourcePixels`, `supportsSourceSlices`, or
 source-read methods. Omitted flags retain the method-based default.
 `supportsSourceColorScale: true` declares that the optional color-scale argument
 to `open` is applied using original quantities instead of preview luminance.
+
+## Shared Python services
+
+A plugin may export an optional `initialize(context)` hook. Nova supplies
+`context.pluginId`, `context.directory`, and `context.python`. Existing plugins
+and their handler arguments remain compatible. Save the service during
+initialization and perform expensive work in the image/action handler:
+
+```ts
+let python;
+
+export default {
+    initialize(context) {
+        python = context.python;
+    },
+    async open(filePath) {
+        const { stdout } = await python.run("reader.py", [filePath]);
+        return JSON.parse(stdout);
+    }
+};
+```
+
+Without requirements, this uses the same interpreter resolver as the bundled
+plugins: installed Nova's private Python for `parameters.python: "auto"`, or an
+explicit custom interpreter. Shared Python includes Nova's own reader dependencies.
+Plugins should not install packages into that application-owned environment.
+
+For additional or conflicting packages, request an isolated environment:
+
+```ts
+const { stdout } = await python.run("reader.py", [filePath], {
+    requirements: "requirements.txt",
+    timeout: 120_000,
+    maxBuffer: 16 * 1024 * 1024
+});
+```
+
+The first call creates a plugin-private virtual environment and installs the
+requirements with pip using wheels only, so users do not need a compiler.
+Dependencies must provide wheels compatible with the selected Python/OS/architecture.
+This can require internet access and take longer than
+subsequent reads; setup has a separate ten-minute install deadline. Nova's normal
+image-loading indicator remains available while `open` awaits the service.
+Installation failures propagate as readable plugin errors. Discovery does not
+install dependencies unless the plugin explicitly calls the service in its
+initialize hook; prefer calling it on first use instead.
+
+Environments live in `python-environments/<plugin-id>/<fingerprint>` beside Nova's
+user `plugins` directory, outside the application. They do **not** inherit shared
+site-packages: declare every non-standard-library dependency your script needs.
+The interpreter identity, plugin directory, requirements contents, and optional
+`environmentVersion` determine reuse. Pin versions for predictable installations;
+bump `environmentVersion` to refresh unchanged version ranges or local wheels.
+Nested `-r`/`-c` requirement files are currently unsupported. Repeated/concurrent
+requests in one host share preparation; failed installations are removed and can
+be retried. Existing environments are reused after restarting Nova.
+
+`python.resolve(options?)` returns `{ executable, env }` for plugins that need to
+manage their own child process. Pass both to `execFile` with an argument array;
+`python.run` already does this without a shell. Script and requirements paths are
+relative to the plugin and must stay inside its directory. Python environment
+variables that could redirect imports are cleared, and private environments get
+their own executable directory on PATH.
+
+See `examples/plugins/python/` for a complete Pillow-backed `.pyimg` plugin.
+Copy the entire folder to Nova's user plugins directory, restart, and open its
+`example.pyimg` file in a scenario. Its first open installs Pillow into its own
+cache; users do not need to install or configure Python themselves.

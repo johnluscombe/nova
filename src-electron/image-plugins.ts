@@ -1,3 +1,4 @@
+import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
 import { validateCrop, type ImageCrop } from "../src/types/crop";
 import { validateSiddSettings, type SiddSettings } from "../src/types/sidd";
@@ -36,6 +37,9 @@ import type {
  * operations advertise source-data capabilities.
  */
 export interface ImagePlugin {
+    /** Receive host services without changing existing decoder argument signatures. */
+    initialize?(context: ImagePluginContext): void | Promise<void>;
+
     /** Encode a display raster at source resolution in the requested output format. */
     exportImage?(
         filePath: string,
@@ -267,6 +271,8 @@ export class ImagePlugins {
 
     private readonly directory: string;
 
+    private readonly pythonService: PluginPythonService;
+
     private readonly bundledDirectory: string | undefined;
 
     /**
@@ -275,6 +281,9 @@ export class ImagePlugins {
      */
     constructor(directory: string, bundledDirectory?: string) {
         this.directory = directory;
+        this.pythonService = new PluginPythonService(
+            path.join(path.dirname(directory), "python-environments")
+        );
         this.bundledDirectory = bundledDirectory;
     }
 
@@ -445,6 +454,8 @@ export class ImagePlugins {
                         typeof module.default.readPixel !== "function") ||
                     (module.default.readSlice !== undefined &&
                         typeof module.default.readSlice !== "function") ||
+                    (module.default.initialize !== undefined &&
+                        typeof module.default.initialize !== "function") ||
                     (module.default.canOpen !== undefined &&
                         typeof module.default.canOpen !== "function")
                 ) {
@@ -453,6 +464,15 @@ export class ImagePlugins {
                     );
                 }
 
+                await module.default.initialize?.({
+                    pluginId: manifest.id,
+                    directory: folder,
+                    python: this.pythonService.forPlugin(
+                        manifest.id,
+                        folder,
+                        manifest.parameters ?? {}
+                    )
+                });
                 plugins.push({ manifest, implementation: module.default });
             } catch (cause) {
                 errors.push(
