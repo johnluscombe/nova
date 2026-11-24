@@ -979,11 +979,27 @@ function restore(widget: ImageWindow) {
 }
 
 /**
- * Remove the widget while retaining independently pinned formation
- * products.
+ * Remove a widget and reactivate the most recently used visible window.
+ * Independently pinned formation products remain available.
  */
 function close(widget: ImageWindow) {
     windows.value = windows.value.filter(item => item.id !== widget.id);
+
+    if (activeId.value === widget.id) {
+        const previous = windows.value
+            .filter(item => !item.minimized)
+            .reduce<ImageWindow | undefined>(
+                (latest, item) =>
+                    !latest || item.z > latest.z ? item : latest,
+                undefined
+            );
+
+        activeId.value = undefined;
+
+        if (previous) {
+            activate(previous);
+        }
+    }
 }
 </script>
 

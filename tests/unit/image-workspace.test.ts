@@ -4,6 +4,7 @@ import { test, expect, vi, beforeEach, afterEach } from "vitest";
 import type { VueWrapper } from "@vue/test-utils";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
+import ImageWidget from "../../src/components/workspace/ImageWidget.vue";
 import ImageWorkspace from "../../src/components/workspace/ImageWorkspace.vue";
 import { activeScenario } from "../../src/composables/useScenario.ts";
 import {
@@ -640,4 +641,46 @@ test("saving targets the active ready image and reports failures without blockin
     expect(save).toHaveBeenLastCalledWith(image.path, {
         pluginId: image.pluginId
     });
+});
+
+test("closing the active widget restores recent visible focus and leaves background closes alone", async () => {
+    const api = workspace();
+    for (const name of ["first", "second", "third"]) {
+        api.add({ ...image, name });
+    }
+    await nextTick();
+    const widgets = () => wrapper.findAllComponents(ImageWidget);
+    const activeName = () =>
+        wrapper
+            .findAll("article.image-window.active")[0]
+            ?.attributes("aria-label");
+
+    widgets()[0]!.vm.$emit("activate");
+    await nextTick();
+    widgets()[2]!.vm.$emit("close");
+    await nextTick();
+    expect(activeName()).toBe("first");
+    widgets()[0]!.vm.$emit("close");
+    await nextTick();
+    expect(activeName()).toBe("second");
+    widgets()[0]!.vm.$emit("close");
+    await nextTick();
+    expect(activeName()).toBeUndefined();
+});
+
+test("closing a widget skips minimized windows when restoring focus", async () => {
+    const api = workspace();
+    api.add({ ...image, name: "visible" });
+    api.add({ ...image, name: "minimized" });
+    await nextTick();
+    wrapper.findAllComponents(ImageWidget)[1]!.vm.$emit("minimize");
+    api.add({ ...image, name: "closing" });
+    await nextTick();
+    wrapper.findAllComponents(ImageWidget)[2]!.vm.$emit("close");
+    await nextTick();
+    expect(
+        wrapper
+            .findAll("article.image-window.active")[0]
+            ?.attributes("aria-label")
+    ).toBe("visible");
 });
