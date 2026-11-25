@@ -13,11 +13,13 @@ import rasterio
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
-    0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery")
+    0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
 )
-from image_operations import render, pixel_image, slice_image
-from region_statistics import region_image
-from export_image import export_image
+from ribbon.image.add_image import render
+from ribbon.view.pixel_values import pixel_image
+from ribbon.analysis.slice import slice_image
+from ribbon.analysis.polygon import region_image
+from ribbon.image.save import export_image
 from readers import open_image_reader
 from readers.native_slc import probe_tiff
 

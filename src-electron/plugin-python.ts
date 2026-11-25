@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { resolvePythonRuntime } from "./electron-assets/plugins/scientific-imagery/python-runtime";
+import { resolvePythonRuntime } from "./electron-assets/plugins/scientific-imagery/backend/python-runtime";
 import type { PluginParameters } from "../src/types/image";
 
 const execute = promisify(execFile);

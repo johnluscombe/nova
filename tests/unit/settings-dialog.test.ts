@@ -91,7 +91,7 @@ test("settings reveal invalid scientific fields and fall back to General when th
     try {
         await flushPromises();
         // Async plugin loading may take another event-loop turn on Windows.
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/SettingsPanel.vue");
+        await import("../../src-electron/electron-assets/plugins/scientific-imagery/components/SettingsPanel.vue");
         await flushPromises();
         const fields = () =>
             wrapper.findAllComponents({ name: "SettingsField" });

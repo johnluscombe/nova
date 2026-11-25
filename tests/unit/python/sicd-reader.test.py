@@ -27,20 +27,20 @@ sys.path.insert(
     0,
     str(
         pathlib.Path(__file__).resolve().parents[3]
-        / "src-electron/electron-assets/plugins/scientific-imagery"
+        / "src-electron/electron-assets/plugins/scientific-imagery/backend"
     ),
 )
 
 spec = importlib.util.spec_from_file_location(
     "sicd_reader",
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/reader.py",
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend/reader.py",
 )
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
-import image_statistics
-import region_statistics
-import scaling as sample_scaling
+from ribbon.view import statistics as image_statistics
+from ribbon.analysis import polygon as region_statistics
+from ribbon.edit import scaling as sample_scaling
 from readers import sicd
 
 
@@ -492,7 +492,7 @@ class SicdPreviewTests(unittest.TestCase):
             worker = root / "scientific-imagery"
             plugin = (
                 pathlib.Path(__file__).resolve().parents[3]
-                / "src-electron/electron-assets/plugins/scientific-imagery"
+                / "src-electron/electron-assets/plugins/scientific-imagery/backend"
             )
             shutil.copytree(
                 plugin, worker, ignore=shutil.ignore_patterns("__pycache__")

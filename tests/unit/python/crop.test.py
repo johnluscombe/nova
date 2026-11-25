@@ -16,14 +16,14 @@ folder = pathlib.Path(__file__).parent
 fixtures = runpy.run_path(str(folder / "sidd-creation.test.py"))
 plugin = (
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery"
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend"
 )
 sys.path.insert(0, str(plugin))
 modules = []
 
 for name in ("reader", "crop"):
     spec = importlib.util.spec_from_file_location(
-        "test_" + name, plugin / (name + ".py")
+        "test_" + name, plugin / ("ribbon/edit/crop.py" if name == "crop" else "reader.py")
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

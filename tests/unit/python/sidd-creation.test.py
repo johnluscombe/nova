@@ -4,11 +4,14 @@ import sys
 
 sys.dont_write_bytecode = True
 import importlib.util
+import json
 import pathlib
 import runpy
 import tempfile
 import unittest
+from dataclasses import FrozenInstanceError
 from unittest.mock import patch
+
 import numpy as np
 from sarpy.io.product.sidd import SIDDReader
 
@@ -17,10 +20,14 @@ fixtures = runpy.run_path(str(folder / "formation.test.py"))
 spec = importlib.util.spec_from_file_location(
     "sidd_creation",
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/sidd_creation.py",
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend/ribbon/data/create_sidd.py",
 )
 creation = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = creation
 spec.loader.exec_module(creation)
+import enums as protocol
+from constants import SCALING_LABELS
+
 DEFAULT = dict(
     version=3, bitDepth=8, contrast="density", interpolation="nearest", pixelSpacing=0
 )
@@ -47,6 +54,61 @@ def source_fixture(directory):
 
 
 class SiddCreationTests(unittest.TestCase):
+    def test_protocol_enums_preserve_wire_values(self):
+        for enum_type in (
+            protocol.ScalingMode,
+            protocol.FormationWindow,
+            protocol.ReaderType,
+            protocol.RasterEncoder,
+            protocol.SiddContrast,
+            protocol.SiddInterpolation,
+        ):
+            for member in enum_type:
+                with self.subTest(enum=enum_type.__name__, value=member.value):
+                    self.assertIs(enum_type(member.value), member)
+                    self.assertEqual(json.loads(json.dumps(member)), member.value)
+                    self.assertEqual(f"{member}", member.value)
+                    self.assertEqual(
+                        member.encode("ascii"), member.value.encode("ascii")
+                    )
+                    self.assertEqual({member: True}[member.value], True)
+
+            with self.assertRaises(ValueError):
+                enum_type("unsupported-value")
+
+        self.assertEqual(set(SCALING_LABELS), set(protocol.ScalingMode))
+        settings = fixtures["formation"].validate_settings(
+            dict(
+                algorithm="backprojection",
+                imageSize=64,
+                pixelSpacing=0,
+                maxVectors=64,
+                window="hann",
+            )
+        )
+        self.assertIs(settings["window"], protocol.FormationWindow.HANN)
+
+    def test_validated_settings_are_typed_and_immutable(self):
+        request = {**DEFAULT, "pixelSpacing": 1.5}
+        settings = creation.validate_settings(request)
+
+        self.assertIsInstance(settings, creation.SiddSettings)
+        self.assertEqual(settings.version, 3)
+        self.assertEqual(settings.bit_depth, 8)
+        self.assertIs(settings.contrast, creation.SiddContrast.DENSITY)
+        self.assertIs(settings.interpolation, creation.SiddInterpolation.NEAREST)
+        self.assertEqual(
+            json.loads(json.dumps([settings.contrast, settings.interpolation])),
+            ["density", "nearest"],
+        )
+        self.assertEqual(settings.pixel_spacing, 1.5)
+
+        request["pixelSpacing"] = 2
+        self.assertEqual(settings.pixel_spacing, 1.5)
+
+        with self.assertRaises(FrozenInstanceError):
+            settings.pixel_spacing = 2
+
     def test_versions_bit_depths_and_display_methods(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
@@ -69,7 +131,9 @@ class SiddCreationTests(unittest.TestCase):
                     creation.create_sidd(str(source), str(output), settings)
 
                     with SIDDReader(str(output)) as product:
-                        data = product.read(squeeze=False)
+                        # Detach the samples from SarPy's memory map before the
+                        # reader closes and Windows removes the temporary file.
+                        data = product.read(squeeze=False).copy()
                         self.assertGreater(data.shape[0], 2)
                         self.assertGreater(data.max(), 0)
                         self.assertEqual(data.dtype.kind, "u")
@@ -142,16 +206,20 @@ class SiddCreationTests(unittest.TestCase):
                 )
 
     def test_settings_projection_limits_and_cleanup(self):
-        for patch in (
+        for invalid_setting in (
             {"version": 1},
             {"bitDepth": 32},
             {"contrast": "bad"},
+            {"contrast": None},
+            {"contrast": []},
             {"interpolation": "bad"},
+            {"interpolation": None},
+            {"interpolation": {}},
             {"pixelSpacing": float("nan")},
             {"pixelSpacing": -1},
         ):
             with self.assertRaises(ValueError):
-                creation.validate_settings({**DEFAULT, **patch})
+                creation.validate_settings({**DEFAULT, **invalid_setting})
 
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

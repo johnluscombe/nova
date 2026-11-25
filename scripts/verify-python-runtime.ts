@@ -58,7 +58,7 @@ const worker = path.join(
     resources
         ? path.join(resources, "app/electron-assets")
         : path.join(root, "src-electron/electron-assets"),
-    "plugins/scientific-imagery/reader.py"
+    "plugins/scientific-imagery/backend/reader.py"
 );
 const temporary = mkdtempSync(path.join(tmpdir(), "nova-runtime-check-"));
 const env: NodeJS.ProcessEnv = {

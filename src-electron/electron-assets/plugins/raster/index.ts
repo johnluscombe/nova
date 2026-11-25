@@ -14,22 +14,32 @@ import type { ImagePlugin } from "../../../image-plugins.ts";
 import { readFile, writeFile } from "node:fs/promises";
 import { nativeImage } from "electron";
 
+const PREVIEW_MAX_WIDTH = 1600;
+
+/** Encoding used for numerical raster previews supplied by the plugin. */
+const PNG_DATA_URL_PREFIX = "data:image/png;base64,";
+
+/** Source formats decoded by Raster's numerical Python worker. */
+const NUMERICAL_RASTER_EXTENSIONS: readonly string[] = [
+    ".tif",
+    ".tiff",
+    ".hdr",
+    ".dat",
+    ".img",
+    ".bin",
+    ".raw",
+    ".bil",
+    ".bip",
+    ".bsq",
+    ".sli",
+    ".envi"
+];
+
 /** Numerical rasters use the shared worker; PNG and JPEG use Electron's decoder. */
 function isNumericalRaster(filePath: string): boolean {
-    return [
-        ".tif",
-        ".tiff",
-        ".hdr",
-        ".dat",
-        ".img",
-        ".bin",
-        ".raw",
-        ".bil",
-        ".bip",
-        ".bsq",
-        ".sli",
-        ".envi"
-    ].includes(path.extname(filePath).toLowerCase());
+    return NUMERICAL_RASTER_EXTENSIONS.includes(
+        path.extname(filePath).toLowerCase()
+    );
 }
 
 export default {
@@ -137,7 +147,9 @@ export default {
         }
 
         const { width, height } = image.getSize();
-        const preview = image.resize({ width: Math.min(width, 1600) });
+        const preview = image.resize({
+            width: Math.min(width, PREVIEW_MAX_WIDTH)
+        });
 
         return {
             width,
@@ -145,7 +157,7 @@ export default {
             supportsSourcePixels: false,
             supportsSourceSlices: false,
             supportsSourceRegions: false,
-            previewDataUrl: `data:image/png;base64,${preview.toPNG().toString("base64")}`
+            previewDataUrl: `${PNG_DATA_URL_PREFIX}${preview.toPNG().toString("base64")}`
         };
     }
 } satisfies ImagePlugin;

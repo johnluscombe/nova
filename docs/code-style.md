@@ -5,6 +5,97 @@ methods. Use Python docstrings for scientific processing functions and reusable
 test fixture helpers. Test names already describe individual test cases; small
 inline callbacks need comments only when they carry a non-obvious contract.
 
+Python functions and methods must annotate every parameter (except implicit
+`self`/`cls`) and their return value, including `-> None` for side effects. Use
+NumPy array types, reader protocols, and named settings/results from
+`scientific-imagery/backend/contracts.py` where appropriate. Keep dynamic third-party
+metadata at explicit adapter boundaries rather than spreading `Any` through
+application logic. Put annotation-only imports under `TYPE_CHECKING` and use
+deferred annotations so optional decoders remain lazy.
+
+Use Google-style `Args:` sections to explain each parameter's meaning, units,
+coordinate convention, ownership, and special values. Add `Returns:` and
+`Raises:` when the result or failure behavior needs explanation. Validate
+untrusted values before relying on annotations; typing does not replace runtime
+validation.
+
+Prefer cohesive functions of roughly 20–40 implementation lines when practical.
+Separate validation, source reads, numerical conversion, and result formatting.
+Use named state objects when several stages share context. A declarative metadata
+record or a clear numerical loop can be longer; avoid arbitrary splitting into
+helpers that merely hide a line or require excessive parameters.
+
+Keep Python code, requirements, and interpreter support under the plugin's
+`backend/` directory, and frontend panels under `components/`. Keep `plugin.json`
+and the TypeScript plugin entry point at the root. Organize Python button
+workflows under `backend/ribbon/<group>/<button>.py`, following
+the application's ribbon names. Keep workflow classes with their button module.
+Keep format adapters in `backend/readers/` and shared contracts, enums, source/session
+helpers, and encoding infrastructure outside the ribbon hierarchy. Package
+initializers should avoid eager workflow imports.
+
+Use a single blank line between logical stages inside functions: validation,
+source access, setup, processing, and result construction. Separate independent
+checks and completed loops from the next stage, while keeping related assignments
+and each guard with its condition. Leave a blank line after the docstring and
+keep explanatory comments attached to the code they introduce.
+
+Use composition for stateful processing: `ReaderSession` owns source handles,
+`SourceContext` borrows a reader and its interpretation for one request, and
+analysis/mapping objects hold their own fixed settings. Prefer
+`with reader_session(path) as reader:` in worker operations so validation and
+analysis failures release the source. Reader constructors and factories still
+clean up partially initialized resources before transferring ownership.
+Keep geometry and numerical transformations as functions, and keep dictionaries
+at the JSON protocol boundary rather than exposing internal dataclasses there.
+
+Prefix Python implementation methods with a single underscore when callers
+should use the class's public operations instead. Keep reader protocol methods
+and intended caller-facing methods public. Use the same single-underscore
+convention for subclass helpers; avoid double-underscore name mangling.
+
+Within Python classes, put constructors and lifecycle special methods first,
+then public methods, then underscore-prefixed implementation helpers. Preserve
+a logical order within each group so callers can find the public API quickly.
+
+Keep inline conditionals to short, simple choices. Name compound conditions and
+intermediate results so their intent is clear, and use explicit `if`/`elif`/`else`
+branches for nested choices. Preserve lazy evaluation: do not compute an unused
+branch that could read unavailable metadata, allocate a large array, or divide
+by an invalid reference value.
+
+Name domain strings and numeric policies as constants:
+reader identifiers, scaling labels, protocol arguments, validation messages,
+format extensions, required filenames, namespaces, and encoding policies. Reuse
+is not required: a single-use string benefits from a constant when its name
+documents a format rule, contract, or policy. Give constants names that describe
+their role. Keep ordinary descriptive text and obvious record keys local when
+extracting them would make the code harder to follow. Python and TypeScript worker argument
+values must stay aligned, and plugin overrides must include their constants files.
+
+Keep constants used by one module near the top of that module, after imports.
+Use the owning plugin's `constants.py` or `constants.ts` for values shared by
+multiple modules. Account for consumers reached through re-exports when deciding
+ownership; tests alone do not make a module's implementation constants shared.
+
+Name numeric limits, tolerances, buffer sizes, physical parameters, and format
+codes by purpose. Include units in names when helpful, such as `_BYTES`, `_MS`,
+or `_METERS`. Equal values with different meanings should have separate names.
+Keep ordinary indices, zero/one arithmetic, and self-explanatory mathematical
+operations local rather than replacing every numeric literal mechanically.
+
+Use string-valued enums for closed sets of domain choices, such as scaling modes,
+processing windows, contrast, interpolation, and reader identifiers. Convert
+untrusted choices during validation and use enum members in processing code.
+Keep these domain types in the owning plugin's `enums.py`, independent of
+`constants.py`; constants may import enums for lookup tables and defaults.
+Preserve plain-string formatting and JSON values at worker and decoder boundaries;
+reader identifiers must also compare correctly with third-party reader strings.
+
+Run `python scripts/check-python-contracts.py` to check runtime annotations and
+parameter documentation without importing the scientific dependencies. CI runs
+this check alongside the reader tests.
+
 Document types and interfaces with JSDoc describing their purpose and ownership.
 Add property comments for units, coordinate conventions, sentinel values such as
 zero/null, optional capabilities, and persistence or asynchronous lifecycle rules.

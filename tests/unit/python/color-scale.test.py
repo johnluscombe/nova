@@ -10,11 +10,11 @@ from PIL import Image
 
 plugin = (
     Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery"
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend"
 )
 sys.path.insert(0, str(plugin))
-import color_scale
-import export_image
+from ribbon.edit import color_scale as color_scale
+from ribbon.image import save as export_image
 
 fixtures = runpy.run_path(str(Path(__file__).parent / "sicd-reader.test.py"))
 worker = fixtures["reader"]

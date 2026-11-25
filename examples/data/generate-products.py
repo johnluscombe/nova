@@ -12,7 +12,7 @@ DATA = Path(__file__).resolve().parent
 def main():
     """Reuse the tested point-target fixture and Nova's actual product formation code."""
     sys.path.insert(
-        0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery")
+        0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
     )
     fixtures = runpy.run_path(str(ROOT / "tests/unit/python/formation.test.py"))
     for name in ("cphd", "sicd", "sidd"):
@@ -41,7 +41,7 @@ def main():
                 window="uniform",
             ),
         )
-        from sidd_creation import create_sidd
+        from ribbon.data.create_sidd import create_sidd
 
         create_sidd(
             str(formed),

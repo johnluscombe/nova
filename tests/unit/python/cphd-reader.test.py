@@ -15,14 +15,14 @@ sys.path.insert(
     0,
     str(
         pathlib.Path(__file__).resolve().parents[3]
-        / "src-electron/electron-assets/plugins/scientific-imagery"
+        / "src-electron/electron-assets/plugins/scientific-imagery/backend"
     ),
 )
 
 spec = importlib.util.spec_from_file_location(
     "reader",
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/reader.py",
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend/reader.py",
 )
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)

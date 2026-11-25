@@ -2,6 +2,20 @@ import path from "node:path";
 import type { ImagePlugin } from "../../../image-plugins.ts";
 import { readFile, writeFile } from "node:fs/promises";
 
+const SVG_MAX_SOURCE_BYTES = 16 * 1024 * 1024;
+
+/** Namespace required by generated SVG documents. */
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+/** Source validation rule for an SVG element; preserves the existing matching policy. */
+const SVG_ELEMENT_PATTERN = /<svg(?:\s|>)/;
+
+/** Encoding used for SVG previews and embedded crop sources. */
+const SVG_DATA_URL_PREFIX = "data:image/svg+xml;base64,";
+
+/** Shared source-size validation message for opening and cropping SVGs. */
+const SVG_SIZE_ERROR = "SVG images must be under 16 MB.";
+
 export default {
     /**
      * Create a clipped SVG containing the original vector image at its
@@ -10,8 +24,8 @@ export default {
     async crop(filePath, directory, selection) {
         const source = await readFile(filePath);
 
-        if (source.length > 16 * 1024 * 1024) {
-            throw new Error("SVG images must be under 16 MB.");
+        if (source.length > SVG_MAX_SOURCE_BYTES) {
+            throw new Error(SVG_SIZE_ERROR);
         }
 
         const { left, top, width, height, sourceWidth, sourceHeight } =
@@ -20,7 +34,7 @@ export default {
             directory,
             `${path.parse(filePath).name}-crop.svg`
         );
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}"><image width="${sourceWidth}" height="${sourceHeight}" href="data:image/svg+xml;base64,${source.toString("base64")}"/></svg>`;
+        const svg = `<svg xmlns="${SVG_NAMESPACE}" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}"><image width="${sourceWidth}" height="${sourceHeight}" href="${SVG_DATA_URL_PREFIX}${source.toString("base64")}"/></svg>`;
 
         await writeFile(output, svg, { flag: "wx" });
 
@@ -34,19 +48,19 @@ export default {
     async open(filePath) {
         const bytes = await readFile(filePath);
 
-        if (bytes.length > 16 * 1024 * 1024) {
-            throw new Error("SVG images must be under 16 MB.");
+        if (bytes.length > SVG_MAX_SOURCE_BYTES) {
+            throw new Error(SVG_SIZE_ERROR);
         }
 
         const source = bytes.toString("utf8").replace(/^\uFEFF/, "");
 
-        if (!/<svg(?:\s|>)/.test(source)) {
+        if (!SVG_ELEMENT_PATTERN.test(source)) {
             throw new Error("This file does not contain an SVG image.");
         }
 
         // Preserve vector resolution; the host uses an img, never inline SVG/HTML.
         return {
-            previewDataUrl: `data:image/svg+xml;base64,${Buffer.from(source).toString("base64")}`
+            previewDataUrl: `${SVG_DATA_URL_PREFIX}${Buffer.from(source).toString("base64")}`
         };
     }
 } satisfies ImagePlugin;

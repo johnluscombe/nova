@@ -13,14 +13,16 @@ from rasterio.transform import from_origin, Affine
 sys.dont_write_bytecode = True
 plugin = (
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery"
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend"
 )
 sys.path.insert(0, str(plugin))
-from image_operations import render, pixel_image, slice_image
-from region_statistics import region_image
+from ribbon.image.add_image import render
+from ribbon.view.pixel_values import pixel_image
+from ribbon.analysis.slice import slice_image
+from ribbon.analysis.polygon import region_image
 from readers import open_image_reader, set_tiff_band
-from crop import crop_image
-from export_image import export_image
+from ribbon.edit.crop import crop_image
+from ribbon.image.save import export_image
 from PIL import Image
 
 

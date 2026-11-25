@@ -36,12 +36,12 @@ jobs:
               with:
                   python-version: "3.12"
                   cache: pip
-                  cache-dependency-path: src-electron/electron-assets/plugins/scientific-imagery/requirements.txt
+                  cache-dependency-path: src-electron/electron-assets/plugins/scientific-imagery/backend/requirements.txt
             - name: Install dependencies
               run: |
                   npm ci
                   npm ci --prefix src-electron
-                  python -m pip install -r src-electron/electron-assets/plugins/scientific-imagery/requirements.txt
+                  python -m pip install -r src-electron/electron-assets/plugins/scientific-imagery/backend/requirements.txt
             - name: Prepare private Python runtime
               run: |
                   npm run runtime:prepare
@@ -52,6 +52,8 @@ jobs:
                   npm run lint:check
             - name: Test scientific imagery readers
               run: |
+                  python scripts/check-python-contracts.py
+                  python tests/unit/python/reader-session.test.py
                   python tests/unit/python/sicd-reader.test.py
                   python tests/unit/python/sidd-reader.test.py
                   python tests/unit/python/tiff-reader.test.py

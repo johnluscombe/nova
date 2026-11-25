@@ -218,7 +218,7 @@ const hasScientificImagery = computed(
 );
 const ScientificImagerySettings = defineAsyncComponent(
     () =>
-        import("../../../src-electron/electron-assets/plugins/scientific-imagery/SettingsPanel.vue")
+        import("../../../src-electron/electron-assets/plugins/scientific-imagery/components/SettingsPanel.vue")
 );
 const scientificSettings =
     ref<InstanceType<typeof ScientificImagerySettings>>();

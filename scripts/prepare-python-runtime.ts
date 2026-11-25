@@ -77,6 +77,7 @@ export async function preparePythonRuntime() {
             root,
             "src-electron/electron-assets/plugins",
             name,
+            "backend",
             "requirements.txt"
         )
     );

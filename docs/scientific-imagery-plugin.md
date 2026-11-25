@@ -19,28 +19,50 @@ plugin overrides continue to work. Its bundled folder is `scientific-imagery`.
 ## Worker organization
 
 The formats remain in one plugin with shared configuration and processing tools.
-Python responsibilities are split into small modules:
+The plugin root contains `plugin.json` and the TypeScript `index.ts` entry point.
+Python modules, readers, requirements, and the interpreter resolver live in
+`backend/`. Vue panels live in `components/` (`components/SettingsPanel.vue`).
+Raster uses the same backend layout; Vector currently needs neither directory.
 
-| Module                                        | Responsibility                                                      |
-| --------------------------------------------- | ------------------------------------------------------------------- |
-| `reader.py`                                   | JSON command dispatch and worker error reporting                    |
-| `readers/__init__.py`                         | Container detection and common metadata adapters                    |
-| `readers/nisar.py`                            | NISAR RSLC/GSLC complex layers and GCOV diagonal power              |
-| `readers/sicd.py`                             | SICD access, collection metadata, and spatial axes                  |
-| `readers/sidd.py`                             | SIDD detection, product metadata, and projection axes               |
-| `../raster/readers/tiff.py`                   | TIFF source reader owned by Raster, loaded only for TIFF operations |
-| `readers/crsd.py`                             | Current CRSD receive-channel data, metadata, and amplitude factors  |
-| `readers/cphd.py`                             | CPHD access, phase-history metadata, and vector/sample axes         |
-| `readers/derived.py`                          | Shared detected-image previews, slices, and pixels                  |
-| `image_operations.py`                         | Common preview, slice, and pixel workflows                          |
-| `image_statistics.py`, `region_statistics.py` | Percentiles and bounded polygon analysis                            |
-| `scaling.py`, `imaging.py`                    | Numerical scaling/calibration and PNG encoding                      |
+The paths below are relative to `backend/`. Python workflows follow the ribbon's
+group and button names:
 
-The existing `color_scale.py`, `export_image.py`, `formation.py`,
-`sidd_creation.py`, and `crop.py` modules own their respective workflows.
-`image_statistics.py` is named explicitly to avoid shadowing Python's standard
-`statistics` module. Copy the entire plugin directory, including `readers/`, when
-installing a user override; `reader.py` is no longer a self-contained script.
+| Ribbon group | Button       | Python module                 | Workflow class                   |
+| ------------ | ------------ | ----------------------------- | -------------------------------- |
+| Image        | Add Image    | `ribbon/image/add_image.py`   | Preview functions                |
+| Image        | Save         | `ribbon/image/save.py`        | `ExportMapping`                  |
+| View         | Pixel Values | `ribbon/view/pixel_values.py` | Source pixel functions           |
+| View         | Statistics   | `ribbon/view/statistics.py`   | Percentile functions             |
+| Edit         | Scaling      | `ribbon/edit/scaling.py`      | Numerical scaling functions      |
+| Edit         | Color Scale  | `ribbon/edit/color_scale.py`  | Color mapping functions          |
+| Edit         | Crop         | `ribbon/edit/crop.py`         | Source crop functions            |
+| Data         | Form SICD    | `ribbon/data/form_sicd.py`    | `BackprojectionDiagnostics`      |
+| Data         | Create SIDD  | `ribbon/data/create_sidd.py`  | `SiddSettings`                   |
+| Analysis     | Polygon      | `ribbon/analysis/polygon.py`  | `RegionAnalysis`, `SamplingGrid` |
+| Analysis     | Slice        | `ribbon/analysis/slice.py`    | Source slice functions           |
+
+Classes live beside the workflow they support; stateless operations remain
+functions. Button modules can share numerical helpers through explicit package
+imports. Metadata and Axes use each reader's format-specific metadata and axis
+methods. Attach Metadata and Clear Region are application-side operations and do
+not require Python button modules.
+
+Shared infrastructure remains outside the ribbon hierarchy:
+
+| Module                                      | Responsibility                                             |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| `reader.py`                                 | JSON command dispatch and worker error reporting           |
+| `constants.py`, `enums.py`, `contracts.py`  | Shared values, domain choices, and typed contracts         |
+| `reader_session.py`                         | Context-managed source ownership                           |
+| `source_context.py`, `source_validation.py` | Borrowed source interpretation and header validation       |
+| `imaging.py`                                | Shared PNG encoding                                        |
+| `readers/`                                  | Format detection, source access, metadata, and coordinates |
+| `../../raster/backend/readers/`             | Raster-owned TIFF, GeoTIFF, and ENVI readers               |
+
+The namespaced `ribbon/view/statistics.py` module does not shadow Python's standard
+`statistics` module. Copy the entire plugin directory, including `backend/` and
+`components/`, when installing a user override. Package initializers keep imports
+lazy so optional processing dependencies load only for their requested operation.
 
 ## Runtime setup
 
@@ -58,8 +80,7 @@ see [runtime packaging](python-runtime.md).
 An explicit `parameters.python` path or command remains an advanced override.
 For an installed app, copy the complete bundled `scientific-imagery` folder into
 Nova's user plugins folder and edit that copy's `plugin.json`; do the same for
-Raster if overriding its interpreter. Include `python-runtime.ts`, the worker
-modules, and the readers subfolder. Restart after configuration changes.
+Raster if overriding its interpreter. Include the complete `backend/` and `components/` directories. Restart after configuration changes.
 
 ```json
 "parameters": {
@@ -184,7 +205,7 @@ python tests/unit/python/sidd-reader.test.py
 TIFF ownership has moved to the [Raster plugin](raster-plugin.md). Existing
 scenario references to `nova.sicd` for `.tif` and `.tiff` files resolve through
 `nova.raster` and are saved with the new decoder ID on subsequent workspace saves.
-The TIFF reader lives in `../raster/readers/tiff.py`; the shared worker loads it only
+The TIFF reader lives in `../raster/backend/readers/tiff.py`; the shared worker loads it only
 when a TIFF operation is requested.
 
 ## CPHD phase history
@@ -242,7 +263,7 @@ sigma-zero calibration is inferred. Validate results against a trusted image
 former before quantitative use. TOA-domain and bistatic collections are rejected.
 
 Image formation additionally requires `lxml`; reinstall this plugin's
-`requirements.txt` in the configured Python environment if it is missing.
+`backend/requirements.txt` in the configured Python environment if it is missing.
 
 ### Formation product slides
 

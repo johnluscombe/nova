@@ -260,33 +260,39 @@ test.use({
             ),
             parameters: { ...manifest.parameters, python }
         }),
-        "raster/__init__.py": readFileSync(
+        "raster/backend/__init__.py": readFileSync(
             path.resolve(
-                "src-electron/electron-assets/plugins/raster/__init__.py"
+                "src-electron/electron-assets/plugins/raster/backend/__init__.py"
             ),
             "utf8"
         ),
-        "raster/readers/__init__.py": readFileSync(
+        "raster/backend/readers/__init__.py": readFileSync(
             path.resolve(
-                "src-electron/electron-assets/plugins/raster/readers/__init__.py"
+                "src-electron/electron-assets/plugins/raster/backend/readers/__init__.py"
             ),
             "utf8"
         ),
-        "raster/readers/tiff.py": readFileSync(
+        "raster/backend/readers/tiff.py": readFileSync(
             path.resolve(
-                "src-electron/electron-assets/plugins/raster/readers/tiff.py"
+                "src-electron/electron-assets/plugins/raster/backend/readers/tiff.py"
             ),
             "utf8"
         ),
-        "raster/readers/geotiff.py": readFileSync(
+        "raster/backend/readers/geotiff.py": readFileSync(
             path.resolve(
-                "src-electron/electron-assets/plugins/raster/readers/geotiff.py"
+                "src-electron/electron-assets/plugins/raster/backend/readers/geotiff.py"
             ),
             "utf8"
         ),
-        "raster/readers/envi.py": readFileSync(
+        "raster/backend/readers/envi.py": readFileSync(
             path.resolve(
-                "src-electron/electron-assets/plugins/raster/readers/envi.py"
+                "src-electron/electron-assets/plugins/raster/backend/readers/envi.py"
+            ),
+            "utf8"
+        ),
+        "raster/backend/constants.py": readFileSync(
+            path.resolve(
+                "src-electron/electron-assets/plugins/raster/backend/constants.py"
             ),
             "utf8"
         ),
@@ -308,7 +314,10 @@ test.use({
         ...Object.fromEntries(
             readdirSync(folder, { recursive: true, encoding: "utf8" })
                 .filter(
-                    file => file.endsWith(".py") || file === "python-runtime.ts"
+                    file =>
+                        file.endsWith(".py") ||
+                        file.split(path.sep).join("/") ===
+                            "backend/python-runtime.ts"
                 )
                 .map(file => [
                     `scientific-imagery/${file.split(path.sep).join("/")}`,

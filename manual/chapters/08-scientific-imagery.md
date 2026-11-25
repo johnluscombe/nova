@@ -47,7 +47,7 @@ For development or an optional custom interpreter, create a persistent Python vi
 
 ```
 python -m venv /path/to/nova-python
-/path/to/nova-python/Scripts/python.exe -m pip install -r /path/to/scientific-imagery/requirements.txt
+/path/to/nova-python/Scripts/python.exe -m pip install -r /path/to/scientific-imagery/backend/requirements.txt
 ```
 
 > **Keep in mind**
@@ -62,7 +62,7 @@ The user plugins directory is normally %APPDATA%/Nova/plugins/ on Windows, ~/Lib
 
 TIFF belongs to Raster. To configure its Python interpreter, copy and edit the raster plugin in the same way, setting its own parameters.python to the environment's interpreter. It can use the same environment as Scientific Imagery.
 
-In a development checkout, the bundled configuration is src-electron/electron-assets/plugins/scientific-imagery/plugin.json. Copy the entire folder for an override, including the readers subfolder. Paths containing spaces need no additional shell quotes inside the JSON value.
+In a development checkout, the bundled configuration is src-electron/electron-assets/plugins/scientific-imagery/plugin.json. Copy the entire folder for an override, including backend and components. Paths containing spaces need no additional shell quotes inside the JSON value.
 
 ```
 "parameters": {

@@ -16,7 +16,7 @@ from lxml import etree
 import sarkit.crsd as skcrsd
 
 ROOT = Path(__file__).resolve().parents[3]
-PLUGIN = ROOT / "src-electron/electron-assets/plugins/scientific-imagery"
+PLUGIN = ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
 sys.path.insert(0, str(PLUGIN))
 spec = importlib.util.spec_from_file_location("crsd_worker", PLUGIN / "reader.py")
 reader = importlib.util.module_from_spec(spec)

@@ -23,8 +23,46 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
-import { resolvePythonRuntime } from "./python-runtime.ts";
+import { resolvePythonRuntime } from "./backend/python-runtime.ts";
 import path from "node:path";
+
+// Worker resource limits; all timeouts are in milliseconds.
+const WORKER_TIMEOUT_MS = 120_000;
+
+const PROCESSING_TIMEOUT_MS = 600_000;
+
+const WORKER_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+
+const WORKER_DIAGNOSTIC_MAX_CHARACTERS = 2000;
+
+const FORMATION_MAX_PREVIEW_BYTES = 4 * 1024 * 1024;
+
+/** Worker module resolved relative to the installed Scientific Imagery plugin. */
+const WORKER_SCRIPT_PATH = "./backend/reader.py";
+
+/** Persisted provenance marker and diagnostic sidecar suffix. */
+const FORMATION_APPLICATION = "Nova CPU backprojection";
+
+const FORMATION_PREVIEW_SUFFIX = ".formation.json";
+
+/** Default numerical interpretation when a request does not specify scaling. */
+const DEFAULT_SCALING = "amplitude";
+
+/** Worker command arguments; values match reader.py. */
+const WORKER_ARGUMENTS = {
+    band: "--tiff-band",
+    pixelLimit: "--max-tiff-pixels",
+    display: "--display",
+    scaling: "--scaling",
+    slice: "--slice",
+    pixel: "--pixel",
+    region: "--region",
+    crop: "--crop",
+    export: "--export",
+    probeVendor: "--probe-vendor",
+    createSidd: "--create-sidd",
+    formSicd: "--form-sicd"
+} as const;
 
 const execute = promisify(execFile);
 
@@ -54,7 +92,7 @@ async function executeReader(
     parameters: PluginParameters = {},
     run: Runner = execute,
     extraArgs: string[] = [],
-    timeout = 120_000
+    timeout = WORKER_TIMEOUT_MS
 ): Promise<unknown> {
     const { python, bundled } = resolvePythonRuntime(parameters.python);
 
@@ -98,20 +136,20 @@ async function executeReader(
         ({ stdout } = await run(
             python,
             [
-                fileURLToPath(new URL("./reader.py", import.meta.url)),
+                fileURLToPath(new URL(WORKER_SCRIPT_PATH, import.meta.url)),
                 filePath,
                 ...extraArgs,
                 ...(rasterBand !== undefined
-                    ? ["--tiff-band", String(rasterBand)]
+                    ? [WORKER_ARGUMENTS.band, String(rasterBand)]
                     : []),
                 ...(maxTiffPixels !== undefined
-                    ? ["--max-tiff-pixels", String(maxTiffPixels)]
+                    ? [WORKER_ARGUMENTS.pixelLimit, String(maxTiffPixels)]
                     : [])
             ],
             {
                 encoding: "utf8",
                 timeout,
-                maxBuffer: 16 * 1024 * 1024,
+                maxBuffer: WORKER_MAX_OUTPUT_BYTES,
                 windowsHide: true,
                 env
             }
@@ -137,7 +175,7 @@ async function executeReader(
 
         if (error.killed) {
             throw new Error(
-                timeout > 120_000
+                timeout > WORKER_TIMEOUT_MS
                     ? "Scientific image processing exceeded the ten-minute time limit."
                     : "Scientific Imagery preview exceeded the two-minute time limit."
             );
@@ -150,7 +188,7 @@ async function executeReader(
             )?.[1] ?? details;
 
         throw new Error(
-            `Scientific Imagery reader failed: ${diagnostic.slice(-2000)}`
+            `Scientific Imagery reader failed: ${diagnostic.slice(-WORKER_DIAGNOSTIC_MAX_CHARACTERS)}`
         );
     }
 
@@ -181,9 +219,13 @@ export async function openScientificImage(
         parameters,
         run,
         colorScale
-            ? ["--display", scaling ?? "amplitude", JSON.stringify(colorScale)]
+            ? [
+                  WORKER_ARGUMENTS.display,
+                  scaling ?? DEFAULT_SCALING,
+                  JSON.stringify(colorScale)
+              ]
             : scaling
-              ? ["--scaling", scaling]
+              ? [WORKER_ARGUMENTS.scaling, scaling]
               : []
     )) as ImagePluginResult;
 
@@ -203,12 +245,12 @@ export async function openScientificImage(
 
     if (
         result.metadata?.["Image formation application"] ===
-        "Nova CPU backprojection"
+        FORMATION_APPLICATION
     ) {
         try {
-            const sidecar = `${filePath}.formation.json`;
+            const sidecar = `${filePath}${FORMATION_PREVIEW_SUFFIX}`;
 
-            if ((await stat(sidecar)).size > 4 * 1024 * 1024) {
+            if ((await stat(sidecar)).size > FORMATION_MAX_PREVIEW_BYTES) {
                 throw new Error("Formation previews exceed the size limit.");
             }
 
@@ -247,7 +289,7 @@ export async function readImageSlice(
     scaling?: Scaling
 ): Promise<SliceData> {
     return (await executeReader(filePath, parameters, run, [
-        "--slice",
+        WORKER_ARGUMENTS.slice,
         orientation,
         String(index),
         ...(scaling ? [scaling] : [])
@@ -264,11 +306,11 @@ export async function readImagePixel(
     column: number,
     parameters: PluginParameters = {},
     run: Runner = execute,
-    scaling: Scaling = "amplitude",
+    scaling: Scaling = DEFAULT_SCALING,
     peakPower = 0
 ): Promise<PixelData> {
     return (await executeReader(filePath, parameters, run, [
-        "--pixel",
+        WORKER_ARGUMENTS.pixel,
         String(row),
         String(column),
         scaling,
@@ -285,11 +327,11 @@ export async function readImageRegion(
     polygon: PolygonPoint[],
     parameters: PluginParameters = {},
     run: Runner = execute,
-    scaling: Scaling = "amplitude",
+    scaling: Scaling = DEFAULT_SCALING,
     peakPower = 0
 ): Promise<RegionStatistics> {
     return (await executeReader(filePath, parameters, run, [
-        "--region",
+        WORKER_ARGUMENTS.region,
         JSON.stringify(polygon),
         scaling,
         String(peakPower)
@@ -311,8 +353,8 @@ export async function formSicd(
         filePath,
         parameters,
         run,
-        ["--form-sicd", outputPath, JSON.stringify(settings)],
-        600_000
+        [WORKER_ARGUMENTS.formSicd, outputPath, JSON.stringify(settings)],
+        PROCESSING_TIMEOUT_MS
     );
 }
 
@@ -331,8 +373,8 @@ export async function createSidd(
         filePath,
         parameters,
         run,
-        ["--create-sidd", outputPath, JSON.stringify(settings)],
-        600_000
+        [WORKER_ARGUMENTS.createSidd, outputPath, JSON.stringify(settings)],
+        PROCESSING_TIMEOUT_MS
     );
 }
 
@@ -351,8 +393,8 @@ export async function cropImage(
         filePath,
         parameters,
         run,
-        ["--crop", directory, JSON.stringify(selection)],
-        600_000
+        [WORKER_ARGUMENTS.crop, directory, JSON.stringify(selection)],
+        PROCESSING_TIMEOUT_MS
     )) as { path: string };
 
     return result.path;
@@ -363,7 +405,7 @@ export default {
     canOpen: async (filePath, parameters) =>
         ![".tif", ".tiff"].includes(path.extname(filePath).toLowerCase()) ||
         (await executeReader(filePath, parameters, execute, [
-            "--probe-vendor"
+            WORKER_ARGUMENTS.probeVendor
         ])) === true,
     exportImage: async (
         filePath,
@@ -377,12 +419,12 @@ export default {
             parameters,
             execute,
             [
-                "--export",
+                WORKER_ARGUMENTS.export,
                 outputPath,
-                scaling ?? "amplitude",
+                scaling ?? DEFAULT_SCALING,
                 ...(colorScale ? [JSON.stringify(colorScale)] : [])
             ],
-            600_000
+            PROCESSING_TIMEOUT_MS
         );
     },
     crop: (filePath, directory, selection, parameters) =>

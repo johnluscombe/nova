@@ -2,10 +2,14 @@
 
 The bundled `nova.raster` plugin owns JPG/JPEG, PNG, ordinary TIFF (`.tif`/`.tiff`), and ENVI.
 Recognized native Capella/ICEYE SLC TIFFs use [Scientific Imagery](native-slc.md).
-Its Python readers live in `src-electron/electron-assets/plugins/raster/readers/`:
+Its Python readers live in `src-electron/electron-assets/plugins/raster/backend/readers/`:
 `tiff.py` handles ordinary TIFF, `geotiff.py` handles georeferenced TIFF, and
 `envi.py` handles ENVI header/data pairs. GeoTIFF and ENVI use windowed reads
 through Rasterio/GDAL. The shared worker loads the readers when needed.
+
+Shared Python format names and labels live in `raster/backend/constants.py`; the
+TypeScript entry point's numerical format extensions live in `raster/index.ts`.
+
 These images use the **Image** ribbon tab. Controls follow image capabilities:
 TIFF provides original numerical samples, while PNG/JPEG use preview-based
 inspection, slicing, and statistics. PNG/JPEG decoding requires no Python.
@@ -20,7 +24,7 @@ selects them without user setup. For development or custom interpreter overrides
 install the TIFF dependencies into the chosen environment:
 
 ```sh
-<venv>/bin/python -m pip install -r src-electron/electron-assets/plugins/raster/requirements.txt
+<venv>/bin/python -m pip install -r src-electron/electron-assets/plugins/raster/backend/requirements.txt
 ```
 
 Use the environment's `Scripts/python.exe` on Windows. Home-relative paths are
@@ -68,7 +72,7 @@ for format details.
 ## TIFF source data
 
 The Raster plugin opens `.tif` and `.tiff` files using Pillow in the configured
-Python environment. Install or update its `requirements.txt` to include Pillow.
+Python environment. Install or update its `backend/requirements.txt` to include Pillow.
 Supported image modes include 8/16-bit grayscale, signed and floating-point
 intensity, RGB/RGBA, palette, and monochrome images. Standard uncompressed, LZW,
 PackBits, and Deflate TIFF files are covered by tests.

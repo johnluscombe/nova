@@ -15,7 +15,7 @@ sidd_fixtures = runpy.run_path(str(folder / "sidd-reader.test.py"))
 spec = importlib.util.spec_from_file_location(
     "export_image",
     Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/export_image.py",
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend/ribbon/image/save.py",
 )
 exporter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(exporter)

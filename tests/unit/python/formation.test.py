@@ -17,9 +17,10 @@ from sarpy.io.complex.sicd import SICDReader
 
 folder = (
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery"
+    / "src-electron/electron-assets/plugins/scientific-imagery/backend"
 )
-spec = importlib.util.spec_from_file_location("formation", folder / "formation.py")
+sys.path.insert(0, str(folder))
+spec = importlib.util.spec_from_file_location("formation", folder / "ribbon/data/form_sicd.py")
 formation = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(formation)
 
