@@ -102,7 +102,9 @@ if sys.argv[3]=='GSLC':
                 exact: true
             })
             .click();
-        await expect(image).toContainText("3 of 3");
+        await expect(image).toContainText(
+            kind === "GCOV" ? "3 of 4" : "3 of 3"
+        );
         await expect(preview).toBeVisible();
         const source =
             kind === "GSLC"
@@ -1694,6 +1696,104 @@ shutil.rmtree(root)`,
     await clickRibbon(page, "Metadata");
     await expect(selector).toHaveValue("GRD / HHHH (11)");
     const output = path.join(profile, "uavsar.png");
+    await application.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+    }, output);
+    await clickRibbon(page, "Save");
+    await expect.poll(() => existsSync(output)).toBe(true);
+});
+
+test("full NISAR GCOV switches between diagonal power and complex covariance and restores its term", async ({
+    application,
+    profile
+}) => {
+    const source = path.join(profile, "full-gcov.h5");
+    await execute(python, [
+        "-B",
+        "-c",
+        "import runpy,sys; runpy.run_path(sys.argv[1])['write_nisar'](sys.argv[2],'GCOV',width=8,height=4,full_covariance=True)",
+        path.resolve("examples/data/nisar/generate-nisar.py"),
+        source
+    ]);
+    const page = await application.firstWindow();
+    const scenario = await createScenario(application, page, profile);
+    await chooseFile(application, source);
+    await clickRibbon(page, "Add Image");
+    const image = page.getByRole("article", {
+        name: "full-gcov.h5",
+        exact: true
+    });
+    const preview = image.getByRole("img", {
+        name: "full-gcov.h5",
+        exact: true
+    });
+    await expect(preview).toBeVisible();
+    await clickRibbon(page, "Metadata");
+    const selector = image.getByRole("combobox", { name: "NISAR layer" });
+    await selector.click();
+    await page
+        .getByRole("option", { name: "LSAR / A / HHHV (9)", exact: true })
+        .click();
+    await expect(image).toContainText(
+        "Stored complex GCOV covariance cross-term"
+    );
+    await clickRibbon(page, "Scaling");
+    await page
+        .getByRole("menuitemradio", { name: "Real", exact: true })
+        .click();
+    await expect(image).toContainText("Real component");
+    expect(
+        await page.evaluate(
+            source =>
+                window.images!.pixel(source, "nova.sicd", 2, 3, "imaginary", 9),
+            source
+        )
+    ).toMatchObject({ value: -20 });
+    expect(
+        (
+            await page.evaluate(
+                source =>
+                    window.images!.slice(
+                        source,
+                        "nova.sicd",
+                        "horizontal",
+                        2,
+                        "real",
+                        9
+                    ),
+                source
+            )
+        ).points[3]?.value
+    ).toBe(20);
+    await selector.click();
+    await page
+        .getByRole("option", { name: "LSAR / A / HHHH (1)", exact: true })
+        .click();
+    await expect(image).toContainText("Stored GCOV diagonal power");
+    expect(
+        await page.evaluate(
+            source =>
+                window.images!.pixel(source, "nova.sicd", 2, 3, undefined, 1),
+            source
+        )
+    ).toMatchObject({ value: 20 });
+    await selector.click();
+    await page
+        .getByRole("option", { name: "LSAR / A / HHHV (9)", exact: true })
+        .click();
+    await clickRibbon(page, "Scaling");
+    await page
+        .getByRole("menuitemradio", { name: "Real", exact: true })
+        .click();
+    await expect(image).toContainText("Real component");
+    await clickRibbon(page, "Close");
+    await chooseFile(application, scenario);
+    await clickRibbon(page, "Open");
+    await expect(preview).toBeVisible();
+    await clickRibbon(page, "Metadata");
+    await expect(selector).toHaveValue("LSAR / A / HHHV (9)");
+    await expect(image).toContainText("Real component");
+    const output = path.join(profile, "covariance.png");
     await application.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, output);

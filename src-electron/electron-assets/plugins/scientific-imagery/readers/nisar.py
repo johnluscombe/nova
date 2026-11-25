@@ -1,10 +1,12 @@
-"""Windowed NISAR RSLC/GSLC imagery and GCOV diagonal covariance layers."""
+"""Windowed NISAR RSLC/GSLC imagery and GCOV real/complex covariance layers."""
 
 from types import SimpleNamespace
 import h5py
 import numpy as np
 
 POLARIZATIONS = ("HH", "HV", "VH", "VV", "LH", "LV", "RH", "RV")
+# Products store upper-triangle terms; do not invent their missing conjugates.
+GCOV_CROSS_TERMS = ("HHHV", "HHVH", "HHVV", "HVVH", "HVVV", "VHVV", "LHLV", "RHRV")
 
 
 def local(root, path):
@@ -121,8 +123,14 @@ class NisarReader:
                     group = local(container, f"frequency{frequency}")
                     if not isinstance(group, h5py.Group):
                         continue
-                    for polarization in sorted(POLARIZATIONS):
-                        term = polarization * 2 if kind == "GCOV" else polarization
+                    terms = (
+                        [p * 2 for p in sorted(POLARIZATIONS)] + list(GCOV_CROSS_TERMS)
+                        if kind == "GCOV"
+                        else sorted(POLARIZATIONS)
+                    )
+                    gcov_shape = None
+                    for term in terms:
+                        off_diagonal = kind == "GCOV" and term in GCOV_CROSS_TERMS
                         data = local(group, term)
                         if data is None:
                             continue
@@ -135,6 +143,12 @@ class NisarReader:
                                 "NISAR science layers must be nonempty two-dimensional datasets"
                             )
                         if kind == "GCOV":
+                            if gcov_shape is not None and data.shape != gcov_shape:
+                                raise ValueError(
+                                    "NISAR GCOV covariance layers must share a grid within each frequency"
+                                )
+                            gcov_shape = data.shape
+                        if kind == "GCOV" and not off_diagonal:
                             if data.dtype.kind != "f" or data.dtype.itemsize not in (
                                 4,
                                 8,
@@ -144,10 +158,11 @@ class NisarReader:
                                 )
                         elif not complex_dtype(data.dtype):
                             raise ValueError(
-                                "NISAR SLC layers must contain complex floating-point samples"
+                                "NISAR complex layers must contain complex floating-point samples"
                             )
                         self.products.append(
                             dict(
+                                off_diagonal=off_diagonal,
                                 instrument=instrument,
                                 kind=kind,
                                 frequency=frequency,
@@ -158,6 +173,8 @@ class NisarReader:
                                 identification=identification,
                             )
                         )
+            # Append new terms after every legacy layer, preserving saved band numbers.
+            self.products.sort(key=lambda item: item["off_diagonal"])
             if not self.products:
                 raise ValueError(
                     "Expected a NISAR RSLC, GSLC, or GCOV HDF5 product with supported science layers"
@@ -167,7 +184,11 @@ class NisarReader:
             self.selection = selection
             self.product = self.products[selection - 1]
             self.dataset = self.product["data"]
-            self.reader_type = "TIFF" if self.product["kind"] == "GCOV" else "NISAR"
+            self.reader_type = (
+                "TIFF"
+                if self.product["kind"] == "GCOV" and not self.product["off_diagonal"]
+                else "NISAR"
+            )
             self.value_label = "GCOV backscatter power (stored linear values)"
             self._axes = self.grid_axes()
         except Exception:
@@ -268,6 +289,8 @@ class NisarReader:
             "Pixel type": str(self.dataset.dtype),
             "Values": "Stored GCOV diagonal power; no additional calibration applied"
             if self.reader_type == "TIFF"
+            else "Stored complex GCOV covariance cross-term; no additional calibration applied"
+            if product["off_diagonal"]
             else "Stored complex DN; calibration and noise LUTs not applied",
             "Coordinates": "Source center-coordinate vectors"
             if self._axes
@@ -303,7 +326,14 @@ class NisarReader:
                 )[:10000]
         if product["kind"] == "GCOV":
             info["Layer scope"] = (
-                "Real diagonal covariance terms only; off-diagonal terms and ancillary layers are not exposed"
+                "Available real diagonal and complex upper-triangle covariance terms; ancillary layers are not exposed"
+            )
+        if product["off_diagonal"]:
+            info["Complex quantity"] = (
+                "Cij cross-covariance, not complex scattering amplitude or coherence"
+            )
+            info["Scaling interpretation"] = (
+                "Amplitude is |Cij|; power is |Cij| squared, not channel backscatter power; phase is arg(Cij)"
             )
         return info
 

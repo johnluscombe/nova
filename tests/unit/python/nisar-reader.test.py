@@ -88,13 +88,13 @@ class NisarTests(unittest.TestCase):
                 product["science/SSAR/GSLC/grids/frequencyB/xCoordinates"][2] += 2
             self.assertNotIn("axes", render(str(file)))
 
-    def test_gcov_is_power_not_amplitude_squared_and_skips_cross_terms(self):
+    def test_gcov_diagonal_power_is_preserved_and_cross_terms_are_available(self):
         with tempfile.TemporaryDirectory() as folder:
             file = write_nisar(
                 pathlib.Path(folder) / "gcov.h5", "GCOV", width=8, height=4
             )
             image = render(str(file))
-            self.assertEqual(image["rasterBandCount"], 3)
+            self.assertEqual(image["rasterBandCount"], 4)
             self.assertNotIn("scalingOptions", image)
             self.assertEqual(pixel_image(str(file), 2, 3)["value"], 20)
             self.assertIn("power", pixel_image(str(file), 2, 3)["valueLabel"])
@@ -111,6 +111,120 @@ class NisarTests(unittest.TestCase):
             self.assertIn("power", region["valueLabel"])
             with self.assertRaisesRegex(ValueError, "complex scaling"):
                 render(str(file), "power")
+
+    def test_full_gcov_terms_keep_legacy_indices_and_complex_source_values(self):
+        """All linear covariance terms share source axes, with cross-terms appended after diagonals."""
+        with tempfile.TemporaryDirectory() as folder:
+            file = write_nisar(
+                pathlib.Path(folder) / "full.h5",
+                "GCOV",
+                width=8,
+                height=4,
+                full_covariance=True,
+            )
+            image = render(str(file))
+            self.assertEqual(image["rasterBandCount"], 20)
+            self.assertEqual(image["rasterBandNames"][7], "LSAR / B / VVVV (8)")
+            self.assertEqual(image["rasterBandNames"][8], "LSAR / A / HHHV (9)")
+            self.assertEqual(pixel_image(str(file), 2, 3)["value"], 20)
+            for selection in range(9, 21):
+                set_tiff_band(selection)
+                cross = render(str(file), "real")
+                self.assertEqual(len(cross["scalingOptions"]), 7)
+                self.assertIn("cross-covariance", cross["metadata"]["Complex quantity"])
+                self.assertEqual(cross["axes"]["column"]["origin"], 500000)
+                self.assertNotIn("rcs", cross["scalingOptions"])
+            set_tiff_band(9)
+            self.assertAlmostEqual(pixel_image(str(file), 2, 3, "real")["value"], 20)
+            self.assertAlmostEqual(
+                pixel_image(str(file), 2, 3, "imaginary")["value"], -20
+            )
+            self.assertAlmostEqual(pixel_image(str(file), 2, 3, "phase")["value"], -45)
+            self.assertAlmostEqual(pixel_image(str(file), 2, 3, "power")["value"], 800)
+            self.assertAlmostEqual(
+                slice_image(str(file), "horizontal", 2, "real")["points"][3]["value"],
+                20,
+            )
+            polygon = [
+                dict(row=0, column=0),
+                dict(row=0, column=8),
+                dict(row=4, column=8),
+                dict(row=4, column=0),
+            ]
+            region = region_image(str(file), polygon, "real")
+            self.assertEqual(region["sampleCount"], 31)
+            self.assertAlmostEqual(region["statistics"]["100th percentile"], 32)
+            output = pathlib.Path(folder) / "cross.png"
+            export_image(str(file), str(output), "imaginary")
+            with Image.open(output) as preview:
+                self.assertEqual(preview.size, (8, 4))
+            set_tiff_band(1)
+            self.assertNotIn("scalingOptions", render(str(file)))
+            self.assertEqual(pixel_image(str(file), 2, 3)["value"], 20)
+
+    def test_gcov_compact_polarizations_and_compound_complex_fill(self):
+        """Compact covariance and paired r/i encodings retain zero and explicit fill semantics."""
+        with tempfile.TemporaryDirectory() as folder:
+            for component in ("f2", "f4", "f8"):
+                file = write_nisar(
+                    pathlib.Path(folder) / "compact.h5",
+                    "GCOV",
+                    instrument="SSAR",
+                    width=8,
+                    height=4,
+                    full_covariance=True,
+                )
+                with h5py.File(file, "a") as product:
+                    group = product["science/SSAR/GCOV/grids/frequencyA"]
+                    del group["RHRV"]
+                    dtype = np.dtype([("r", component), ("i", component)])
+                    values = np.zeros((4, 8), dtype=dtype)
+                    values["r"], values["i"] = 3, -4
+                    values[0, 0] = (0, 0)
+                    values[1, 1] = (99, 98)
+                    data = group.create_dataset("RHRV", data=values)
+                    data.attrs["_FillValue"] = np.array((99, 98), dtype=dtype)[()]
+                set_tiff_band(1)
+                image = render(str(file))
+                self.assertEqual(image["rasterBandCount"], 6)
+                set_tiff_band(5)
+                self.assertEqual(pixel_image(str(file), 2, 3, "real")["value"], 3)
+                self.assertEqual(pixel_image(str(file), 2, 3, "imaginary")["value"], -4)
+                self.assertEqual(pixel_image(str(file), 0, 0, "real")["value"], 0)
+                self.assertIsNone(pixel_image(str(file), 0, 0, "phase")["value"])
+                self.assertIsNone(pixel_image(str(file), 1, 1, "real")["value"])
+                with h5py.File(file, "a") as product:
+                    group = product["science/SSAR/GCOV/grids/frequencyA"]
+                    for old, new in (
+                        ("RHRH", "LHLH"),
+                        ("RVRV", "LVLV"),
+                        ("RHRV", "LHLV"),
+                    ):
+                        group.move(old, new)
+                self.assertIn(
+                    "LHLV", render(str(file), "real")["metadata"]["Polarization / term"]
+                )
+
+    def test_gcov_cross_terms_validate_grid_encoding_and_hdf5_links(self):
+        """Malformed or external off-diagonal data fails before any sample read."""
+        with tempfile.TemporaryDirectory() as folder:
+            for invalid in ("shape", "type", "external", "soft"):
+                file = write_nisar(
+                    pathlib.Path(folder) / "invalid.h5", "GCOV", width=8, height=4
+                )
+                with h5py.File(file, "a") as product:
+                    group = product["science/LSAR/GCOV/grids/frequencyA"]
+                    del group["HHHV"]
+                    if invalid == "shape":
+                        group["HHHV"] = np.zeros((4, 7), dtype="complex64")
+                    elif invalid == "type":
+                        group["HHHV"] = np.zeros((4, 8), dtype="float32")
+                    elif invalid == "external":
+                        group["HHHV"] = h5py.ExternalLink("other.h5", "/data")
+                    else:
+                        group["HHHV"] = h5py.SoftLink("HHHH")
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    open_image_reader(str(file))
 
     def test_zero_fill_mask_and_selected_source_export(self):
         with tempfile.TemporaryDirectory() as folder:

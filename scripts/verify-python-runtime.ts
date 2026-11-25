@@ -92,6 +92,7 @@ try {
         "nisar/nisar-demo-rslc.h5",
         "nisar/nisar-demo-gslc.h5",
         "nisar/nisar-demo-gcov.h5",
+        "nisar/nisar-demo-gcov-compact.h5",
         "sentinel1/S1A_DEMO_GRD.SAFE/manifest.safe",
         "sentinel1/S1A_DEMO_SLC.SAFE/manifest.safe",
         "geotiff/synthetic-geotiff.tif",

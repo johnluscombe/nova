@@ -15,7 +15,7 @@ into Nova. Keep paired files and SAFE directories intact.
 | `sidd/`      | `point-target.sidd`                                  | Detected NITF product generated from the SICD                          |
 | `crsd/`      | `synthetic.crsd`                                     | Synthetic receive signals; complex values and vector/sample axes       |
 | `sentinel1/` | Either `.SAFE/manifest.safe` or its folder           | GRD/SLC measurements and annotations                                   |
-| `nisar/`     | Any `.h5`                                            | RSLC/GSLC complex layers and GCOV power                                |
+| `nisar/`     | Any `.h5`                                            | RSLC/GSLC imagery and real/complex GCOV covariance                     |
 | `geotiff/`   | Either `.tif`                                        | Multiband source values, coordinates, NoData; tiled TIFF and local COG |
 | `envi/`      | `envi/envi-demo.hdr`                                 | Paired multiband data with georeferencing                              |
 | `raster/`    | PNG, JPG, or TIFF                                    | Color raster and unreferenced 16-bit intensity                         |
@@ -63,13 +63,18 @@ without georeferencing. Regenerate with `python examples/data/raster/generate-ra
 ## Synthetic NISAR layouts
 
 `nisar/nisar-demo-rslc.h5`, `nisar/nisar-demo-gslc.h5`, and `nisar/nisar-demo-gcov.h5` demonstrate
-complex imagery and diagonal covariance power. Each has three layers across
-frequencies A/B. The RSLC example uses half-precision complex storage. GSLC/GCOV
+complex imagery and real/complex covariance. RSLC and GSLC have three layers
+across frequencies A/B. Full linear-polarization GCOV has 20 layers: eight
+diagonal powers followed by 12 complex cross-terms across A/B.
+`nisar/nisar-demo-gcov-compact.h5` adds six S-SAR RH/RV covariance layers. The RSLC example uses half-precision complex storage. GSLC/GCOV
 include illustrative EPSG:32630 center coordinates; the upper-left sample is
 NoData. These are synthetic NISAR-layout fixtures, not validated mission products.
 
 Open a file and choose **Scientific Imagery → View → Metadata → NISAR layer**.
-GCOV shows stored power directly. RSLC/GSLC offer complex scaling modes.
+GCOV diagonals show stored power directly; off-diagonal terms offer complex
+scaling, with power defined as squared covariance magnitude. RSLC/GSLC also offer
+complex scaling modes. Legacy layer numbers are retained when cross-terms are
+added to an otherwise unchanged source product.
 
 Regenerate using the Scientific Imagery Python environment:
 
