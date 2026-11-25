@@ -4,6 +4,10 @@
     "name": "Scientific Imagery",
     "main": "index.ts",
     "extensions": [
+        "ann",
+        "slc",
+        "mlc",
+        "grd",
         "cphd",
         "crsd",
         "sicd",

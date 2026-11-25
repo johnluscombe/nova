@@ -57,6 +57,10 @@ def export_image(source, output, scaling, color_scale=None):
         or Path(source).suffix.lower() in NISAR_EXTENSIONS
         or Path(source).suffix.lower()
         in (
+            ".ann",
+            ".slc",
+            ".mlc",
+            ".grd",
             ".hdr",
             ".dat",
             ".img",

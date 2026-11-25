@@ -3,6 +3,9 @@ import { copyFile, open, rename, rm, stat } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
+/** UAVSAR rasters require their annotation; Save exports a display raster. */
+export const uavsarExtensions = new Set([".ann", ".slc", ".mlc", ".grd"]);
+
 const nitfExtensions = new Set([".sidd", ".sicd", ".nitf", ".ntf"]);
 /** ENVI sources require a header and binary payload; Save exports a visual raster. */
 export const enviExtensions = new Set([
@@ -82,6 +85,14 @@ export class ImageSaver {
         ) {
             throw new Error(
                 "ENVI is a header/data pair. Choose a raster format to export the selected band."
+            );
+        }
+        if (
+            uavsarExtensions.has(extension) &&
+            !rasterExportExtensions.includes(targetExtension.slice(1))
+        ) {
+            throw new Error(
+                "UAVSAR is an annotation/raster product. Choose a raster format to export the selected layer."
             );
         }
         if (

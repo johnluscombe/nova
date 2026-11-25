@@ -132,3 +132,16 @@ Nova creates a monochrome ground-plane detected image, up to 16 megapixels. Pixe
 > **Keep in mind**
 >
 > Scientific previews are quick-look displays, bounded to 1600 pixels on their longest edge. They are not a full-resolution tiled viewer or georectified map. Source inspection can still read original samples.
+
+## UAVSAR polarimetric layers
+
+Open a PolSAR `.ann` file with its `.slc`, `.mlc`, and `.grd` files beside it, or
+import the complete set as a ZIP. In Metadata, use **UAVSAR layer** to select a
+polarization or covariance term. Opening an individual raster selects that
+channel using its matching annotation.
+
+SLC and complex cross-products provide complex scaling; diagonal MLC/GRD terms
+retain their stored linear power. SCX grids use annotation-relative meter axes;
+EQA GRD grids use latitude/longitude. Save exports a display raster, and native
+cropping/formation are unavailable. Compressed Stokes, segmented, and InSAR
+products are not supported. Try `examples/data/uavsar/synthetic-polsar.ann`.

@@ -7,6 +7,7 @@ into Nova. Keep paired files and SAFE directories intact.
 
 | Folder       | Open                                                 | Demonstrates                                                           |
 | ------------ | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `uavsar/`    | `synthetic-polsar.ann`                               | Four complex SLC channels and six MLC/GRD covariance terms each        |
 | `capella/`   | `synthetic-capella-slc.tif`                          | Native complex TIFF with embedded metadata                             |
 | `iceye/`     | `.h5` or complex `.tif`                              | Legacy I/Q and explicit complex-band COG layouts                       |
 | `cphd/`      | `point-target.cphd`                                  | Complex phase history with geometry; try Create SICD                   |
@@ -140,3 +141,12 @@ Their metadata includes calibration factors deliberately left unapplied. These
 are minimal fixtures, not vendor-certified products. The ICEYE COG fixture has an
 explicit complex measurement band; it does not demonstrate real-valued encoded
 amplitude/phase layouts. See [native SLC support](../../docs/native-slc.md).
+
+## UAVSAR PolSAR layouts
+
+Open `uavsar/synthetic-polsar.ann` to explore all 16 SLC/MLC/GRD layers.
+At row 2, column 3, SLC HH is `4 + 4j`; MLC HHHH is stored power `6`.
+The first sample in each layer is nonfinite to demonstrate unavailable values.
+SCX layers have illustrative meter axes and GRD layers have degree axes.
+These are synthetic fixtures, not real acquisitions. See
+[UAVSAR support](../../docs/uavsar-plugin.md).

@@ -381,3 +381,8 @@ fixture alone cannot be opened as an image because it contains no signal arrays.
 
 Capella complex TIFF and ICEYE legacy HDF5/explicit-complex TIFF inputs now use
 Scientific Imagery. See [supported layouts and limitations](native-slc.md).
+
+## UAVSAR PolSAR
+
+UAVSAR SLC, MLC, and GRD products can be opened through their annotation or a
+referenced raster. See [UAVSAR supported products and numerical meanings](uavsar-plugin.md).

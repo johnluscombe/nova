@@ -60,6 +60,7 @@ jobs:
                   python tests/unit/python/sentinel1-reader.test.py
                   python tests/unit/python/nisar-reader.test.py
                   python tests/unit/python/native-slc-reader.test.py
+                  python tests/unit/python/uavsar-reader.test.py
                   python tests/unit/python/cphd-reader.test.py
                   python tests/unit/python/crsd-reader.test.py
                   python tests/unit/python/formation.test.py

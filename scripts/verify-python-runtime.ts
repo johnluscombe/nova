@@ -81,6 +81,7 @@ try {
         { env, cwd: temporary, stdio: "inherit" }
     );
     for (const sample of [
+        "uavsar/synthetic-polsar.ann",
         "sicd/point-target.sicd",
         "sidd/point-target.sidd",
         "cphd/point-target.cphd",

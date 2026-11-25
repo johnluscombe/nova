@@ -302,3 +302,37 @@ test("dropped SAFE directories resolve to a stable manifest file", () =>
             path.join(product, "manifest.safe")
         ]);
     }));
+
+test("UAVSAR ZIP retains annotation and polarimetric rasters but opens one product", async () => {
+    await fixture(async directory => {
+        const archive = path.join(directory, "polsar.zip");
+        await writeFile(
+            archive,
+            zipSync({
+                "product/demo.ann": strToU8(
+                    "slcHH = HH.slc ; source\nmlcHHHH = HHHH.mlc\ngrdHHVV = HHVV.grd\n"
+                ),
+                "product/HH.slc": new Uint8Array([1]),
+                "product/HHHH.mlc": new Uint8Array([2]),
+                "product/HHVV.grd": new Uint8Array([3]),
+                "other.png": new Uint8Array([4])
+            })
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["ann", "slc", "mlc", "grd", "png"])
+        );
+        expect(
+            result.entries.map(item => path.basename(item.filePath)).sort()
+        ).toEqual(["demo.ann", "other.png"]);
+        const annotation = result.entries.find(item =>
+            item.filePath.endsWith("demo.ann")
+        )!;
+        expect(
+            await readFile(
+                path.join(path.dirname(annotation.filePath), "HHVV.grd")
+            )
+        ).toEqual(Buffer.from([3]));
+    });
+});

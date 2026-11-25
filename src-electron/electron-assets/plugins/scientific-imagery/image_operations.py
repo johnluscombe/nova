@@ -28,6 +28,10 @@ def render(file_path, scaling="amplitude", color_scale=None):
             and Path(file_path).suffix.lower() not in NISAR_EXTENSIONS
             and Path(file_path).suffix.lower()
             not in (
+                ".ann",
+                ".slc",
+                ".mlc",
+                ".grd",
                 ".hdr",
                 ".dat",
                 ".img",

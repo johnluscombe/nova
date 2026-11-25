@@ -224,3 +224,20 @@ test("color-mapped raster saves encode even when the extension matches and prote
         await rm(directory, { recursive: true, force: true });
     }
 });
+
+test("UAVSAR Save cannot detach a raw raster from its annotation", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "nova-uavsar-save-"));
+    try {
+        for (const extension of ["ann", "slc", "mlc", "grd"]) {
+            const file = path.join(directory, `source.${extension}`);
+            await writeFile(file, "source");
+            await expect(
+                new ImageSaver().save(file, async () =>
+                    path.join(directory, `copy.${extension}`)
+                )
+            ).rejects.toThrow("annotation/raster product");
+        }
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});

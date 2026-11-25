@@ -201,6 +201,10 @@ export class ImagePlugins {
         const preferred =
             nativeTiff ||
             [
+                ".ann",
+                ".slc",
+                ".mlc",
+                ".grd",
                 ".sicd",
                 ".sidd",
                 ".nitf",

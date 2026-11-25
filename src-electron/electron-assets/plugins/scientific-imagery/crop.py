@@ -209,6 +209,10 @@ def crop_image(file_path, directory, selection, open_reader, tiff_guard):
     reader = open_reader(file_path)
 
     try:
+        if type(reader).__name__ == "UavsarReader":
+            raise ValueError(
+                "Native UAVSAR cropping is not supported; export a display raster instead"
+            )
         if reader.reader_type == "NISAR":
             raise ValueError(
                 "Native NISAR cropping is not supported; export a display raster instead"

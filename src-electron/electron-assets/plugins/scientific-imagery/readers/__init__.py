@@ -56,6 +56,15 @@ def tiff_decode_guard():
 def open_image_reader(file_path):
     """Detect the source container, probing SIDD before SICD when NITF embeds both."""
 
+    if Path(file_path).suffix.lower() in (".ann", ".slc", ".mlc", ".grd"):
+        from .uavsar import UavsarReader
+
+        return UavsarReader(
+            file_path,
+            _tiff_band,
+            _tiff_pixel_limit if _tiff_pixel_limit is not None else 1_000_000_000,
+        )
+
     if Path(file_path).suffix.lower() in NISAR_EXTENSIONS:
         from .nisar import NisarReader
         from .native_slc import IceyeHdf5, is_iceye_hdf5
@@ -124,6 +133,10 @@ def open_image_reader(file_path):
 def complex_metadata(reader):
     """Return SICD metadata or a CPHD/CRSD matrix adapter without inventing calibration."""
 
+    if reader.reader_type == "UAVSAR":
+        from .uavsar import complex_metadata
+
+        return complex_metadata(reader)
     if reader.reader_type == "NATIVE_SLC":
         from .native_slc import complex_metadata
 
@@ -146,6 +159,8 @@ def complex_metadata(reader):
 def image_metadata(metadata):
     """Describe formed SICD imagery, CPHD phase history, or CRSD receive signals."""
 
+    if hasattr(metadata, "uavsar"):
+        return metadata.uavsar.metadata()
     if hasattr(metadata, "native_slc"):
         return metadata.native_slc.metadata()
     if hasattr(metadata, "nisar"):
@@ -162,6 +177,8 @@ def image_metadata(metadata):
 def image_axes(metadata):
     """Preserve SICD spatial axes and CPHD/CRSD vector/sample index axes."""
 
+    if hasattr(metadata, "uavsar"):
+        return metadata.uavsar.axes()
     if hasattr(metadata, "native_slc"):
         return metadata.native_slc.axes()
     if hasattr(metadata, "nisar"):

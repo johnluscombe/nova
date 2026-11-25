@@ -33,9 +33,13 @@
                             'NISAR'
                         )
                       ? 'NISAR layer'
-                      : widget.image.metadata?.Format === 'ENVI'
-                        ? 'ENVI band'
-                        : 'GeoTIFF band'
+                      : widget.image.metadata?.Format?.toString().startsWith(
+                              'UAVSAR'
+                          )
+                        ? 'UAVSAR layer'
+                        : widget.image.metadata?.Format === 'ENVI'
+                          ? 'ENVI band'
+                          : 'GeoTIFF band'
             "
             emit-value
             map-options

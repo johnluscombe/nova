@@ -4,7 +4,8 @@ import type { ImageSaveOptions } from "../src/types/image-export";
 import {
     ImageSaver,
     rasterExportExtensions,
-    enviExtensions
+    enviExtensions,
+    uavsarExtensions
 } from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
 import type { SiddSettings } from "../src/types/sidd";
@@ -548,7 +549,8 @@ async function createWindow() {
                         ].includes(extension)
                             ? [...new Set([extension, "nitf", "ntf"])]
                             : extension === "safe" ||
-                                enviExtensions.has(`.${extension}`)
+                                enviExtensions.has(`.${extension}`) ||
+                                uavsarExtensions.has(`.${extension}`)
                               ? []
                               : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
@@ -559,7 +561,8 @@ async function createWindow() {
                                           path.dirname(path.dirname(filePath)),
                                           `${path.basename(path.dirname(filePath), path.extname(path.dirname(filePath)))}.png`
                                       )
-                                    : enviExtensions.has(`.${extension}`)
+                                    : enviExtensions.has(`.${extension}`) ||
+                                        uavsarExtensions.has(`.${extension}`)
                                       ? path.join(
                                             path.dirname(filePath),
                                             `${path.parse(filePath).name}.png`
