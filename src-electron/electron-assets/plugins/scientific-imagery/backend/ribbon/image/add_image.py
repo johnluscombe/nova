@@ -208,20 +208,23 @@ def render_complex(
 
 def render(
     file_path: PathInput,
-    scaling: str = ScalingMode.AMPLITUDE,
+    scaling: str | None = None,
     color_scale: ColorScale | None = None,
 ) -> JsonObject:
     """Render a bounded preview and close the source on success or failure.
 
     Args:
         file_path: Local source product path; the input is never overwritten.
-        scaling: Worker scaling identifier selecting the numerical quantity.
+        scaling: Optional representation; wrapped interferograms default to phase,
+            while other sources default to amplitude.
         color_scale: Optional source-unit clipping limits and ordered RGB palette.
     """
 
     validate_image_source(file_path)
 
     with reader_session(file_path) as reader:
+        if scaling is None:
+            scaling = getattr(reader, "default_scaling", ScalingMode.AMPLITUDE)
         if reader.reader_type in (ReaderType.SIDD, ReaderType.TIFF):
             if scaling != ScalingMode.AMPLITUDE:
                 raise ValueError(ERROR_COMPLEX_SCALING_UNAVAILABLE)

@@ -4,6 +4,8 @@ The bundled Scientific Imagery plugin opens local NISAR `.h5` and `.hdf5`
 products. Use **Add Image**, drag and drop, or import a ZIP containing the HDF5
 file. Nova identifies NISAR from its mission metadata and science hierarchy;
 arbitrary HDF5 arrays and other missions are not treated as NISAR imagery.
+RIFG, RUNW, and GUNW interferometric products are supported in addition to the
+complex imagery and covariance products below.
 
 ## Supported science layers
 
@@ -85,8 +87,8 @@ selected layer using its current display scaling and palette. Display exports
 are visual rasters, not scientific NISAR products. Native cropping, SICD/SIDD
 creation, terrain correction, geocoding, and InSAR processing are unavailable.
 RSLC legacy sample files using a `SLC` group instead of `RSLC`, raw L0 products,
-interferometric/offset products, and Level-3 products are outside this reader's
-scope.
+standalone ROFF/GOFF offset products, and Level-3 products are outside this
+reader's scope. RIFG/RUNW/GUNW support is described below.
 
 Source data is read by windows or bounded sample grids rather than loading whole
 rasters. HDF5 compression may still require decoding complete source chunks.
@@ -117,3 +119,61 @@ remains outstanding.
 References: [ASF's NISAR product overview](https://nisar-docs.asf.alaska.edu/products-overview/),
 [GCOV layer definitions](https://nisar-docs.asf.alaska.edu/gcov/), and
 [ISCE3's RSLC reader](https://github.com/isce-framework/isce3/blob/develop/python/packages/nisar/products/readers/SLC/RSLC.py).
+
+## Interferometric products: RIFG, RUNW, and GUNW
+
+Use the same NISAR layer selector to choose instrument, frequency, polarization,
+science section, and quantity. Only recognized science datasets are exposed;
+arbitrary HDF5 arrays and 3D correction lookup tables are not treated as images.
+
+| Product | Recognized science sections                                                               | Main quantities                                                                                 |
+| ------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| RIFG    | `swaths/frequencyA` or B: `interferogram`, `pixelOffsets`                                 | Complex wrapped interferogram, coherence, offsets and masks                                     |
+| RUNW    | `swaths/frequencyA` or B: `interferogram`, `pixelOffsets`                                 | Real unwrapped phase, coherence, connected components, ionospheric estimates, offsets and masks |
+| GUNW    | `grids/frequencyA` or B: `unwrappedInterferogram`, `wrappedInterferogram`, `pixelOffsets` | Geocoded wrapped/unwrapped quantities on their own grids                                        |
+
+Within these sections, recognized polarization datasets are `wrappedInterferogram`,
+`unwrappedPhase`, `coherenceMagnitude`, `connectedComponents`,
+`ionospherePhaseScreen`, `ionospherePhaseScreenUncertainty`, `validDataMask`,
+`alongTrackOffset`, `slantRangeOffset`, and `correlationSurfacePeak`. Shared
+section-level `mask` rasters are also viewable. Available layers vary by product;
+missing layers are not synthesized.
+
+Wrapped interferograms retain complex samples and default to **Phase (degrees)**.
+Other complex representations remain available; magnitude and squared magnitude
+are properties of the complex interferogram, not calibrated backscatter or
+surface displacement. Unwrapped phase and ionospheric estimates use their stored
+**radians**, without wrapping or squaring. Coherence stays unitless, offsets stay
+in meters, and categories/bit masks retain their integer codes. Incompatible
+explicit physical units are rejected rather than silently relabeled.
+
+Masks are separately viewable and **not automatically applied** to other layers.
+Only each dataset's explicit `_FillValue` and nonfinite samples are excluded from
+readouts/statistics. Zero angles, zero coherence, and zero category codes remain
+stored valid values unless explicitly declared fill. Numeric percentiles of
+category IDs/flags are not continuous physical measurements.
+
+RIFG/RUNW use the selected section's slant-range/time coordinates and time epoch.
+GUNW uses the selected polarization's own center-coordinate vectors and projection.
+Its wrapped, unwrapped, and offset sections can have different dimensions and
+spacing; Nova never substitutes one section's grid for another. Unsupported or
+missing coordinate vectors fall back to source pixels. Existing polygon handling
+clears regions when the selected grid dimensions change.
+
+Scenarios, slices, source inspection, ROI statistics, and color limits retain the
+selected layer/quantity. **Save** with the original HDF5 extension copies the
+complete source file; display exports use the selected quantity and palette.
+Cropping, phase-to-displacement conversion, interferogram formation, unwrapping,
+coherence estimation, and applying atmospheric/ionospheric/tidal corrections are
+not performed. The viewer reads already formed products as supplied.
+
+Examples: `examples/data/nisar/nisar-demo-rifg.h5`, `nisar-demo-runw.h5`, and
+`nisar-demo-gunw.h5`. Regenerate with
+`python examples/data/nisar/generate-nisar-interferometry.py`. These are minimal
+synthetic fixtures, not validated mission acquisitions. Real-acquisition
+validation remains outstanding.
+
+References: [NISAR RIFG](https://nisar-docs.asf.alaska.edu/rifg/),
+[NISAR RUNW](https://nisar-docs.asf.alaska.edu/runw/),
+[NISAR GUNW](https://nisar-docs.asf.alaska.edu/gunw/), and
+[ISCE3 product writers](https://github.com/isce-framework/isce3/tree/develop/python/packages/nisar/products/insar).

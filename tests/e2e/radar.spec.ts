@@ -1809,3 +1809,120 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
     await clickRibbon(page, "Save");
     await expect.poll(() => existsSync(output)).toBe(true);
 });
+
+for (const kind of ["RIFG", "RUNW", "GUNW"]) {
+    test(`NISAR ${kind} interferometric quantities and grid selections restore and export`, async ({
+        application,
+        profile
+    }) => {
+        const source = path.join(profile, `${kind.toLowerCase()}.h5`);
+        await execute(python, [
+            "-B",
+            "-c",
+            "import runpy,sys; runpy.run_path(sys.argv[1])['write_insar'](sys.argv[2],sys.argv[3],width=8,height=4)",
+            path.resolve(
+                "examples/data/nisar/generate-nisar-interferometry.py"
+            ),
+            source,
+            kind
+        ]);
+        const page = await application.firstWindow();
+        const scenario = await createScenario(application, page, profile);
+        await chooseFile(application, source);
+        await clickRibbon(page, "Add Image");
+        const image = page.getByRole("article", {
+            name: path.basename(source),
+            exact: true
+        });
+        const preview = image.getByRole("img", {
+            name: path.basename(source),
+            exact: true
+        });
+        await expect(preview).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText(`NISAR ${kind}`);
+        await expect(image).toContainText(
+            kind === "RIFG" ? "Phase (degrees)" : "Unwrapped phase (radians)"
+        );
+        const first = await page.evaluate(
+            ({ source, scaling }) =>
+                window.images!.pixel(source, "nova.sicd", 2, 3, scaling, 1),
+            {
+                source,
+                scaling: kind === "RIFG" ? ("phase" as const) : undefined
+            }
+        );
+        expect(first.value).toBeCloseTo(
+            kind === "RIFG" ? (0.8 * 180) / Math.PI : -0.25,
+            5
+        );
+        const section =
+            kind === "GUNW" ? "unwrappedInterferogram" : "interferogram";
+        const selector = image.getByRole("combobox", { name: "NISAR layer" });
+        await selector.click();
+        await page
+            .getByRole("option", {
+                name: `LSAR / A / HH / ${section} / coherenceMagnitude (2)`,
+                exact: true
+            })
+            .click();
+        await expect(image).toContainText("Coherence magnitude (unitless)");
+        expect(
+            (
+                await page.evaluate(
+                    source =>
+                        window.images!.pixel(
+                            source,
+                            "nova.sicd",
+                            2,
+                            3,
+                            undefined,
+                            2
+                        ),
+                    source
+                )
+            ).value
+        ).toBeCloseTo(0.4, 6);
+        let label = `LSAR / A / HH / ${section} / ${kind === "RIFG" ? "wrappedInterferogram" : "unwrappedPhase"} (1)`;
+        if (kind === "GUNW") {
+            label =
+                "LSAR / A / HH / wrappedInterferogram / wrappedInterferogram (14)";
+        }
+        await selector.click();
+        await page.getByRole("option", { name: label, exact: true }).click();
+        await expect(image).toContainText(
+            kind === "RUNW" ? "Unwrapped phase (radians)" : "Phase (degrees)"
+        );
+        await clickRibbon(page, "Axes");
+        await expect(
+            image.getByRole("img", {
+                name:
+                    kind === "GUNW"
+                        ? "X axis: Easting (m)"
+                        : "X axis: Slant range (m)",
+                exact: true
+            })
+        ).toBeVisible();
+        for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            await selectRibbonFor(page, action);
+            await expect(
+                page.getByRole("button", { name: action, exact: true })
+            ).toBeDisabled();
+        }
+        await clickRibbon(page, "Close");
+        await chooseFile(application, scenario);
+        await clickRibbon(page, "Open");
+        await expect(preview).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(selector).toHaveValue(label);
+        await expect(image).toContainText(
+            kind === "RUNW" ? "Unwrapped phase (radians)" : "Phase (degrees)"
+        );
+        const output = path.join(profile, "interferogram.png");
+        await application.evaluate(({ dialog }, filePath) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+        }, output);
+        await clickRibbon(page, "Save");
+        await expect.poll(() => existsSync(output)).toBe(true);
+    });
+}

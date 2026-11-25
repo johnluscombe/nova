@@ -1,4 +1,4 @@
-"""Windowed NISAR RSLC/GSLC imagery and GCOV real/complex covariance layers."""
+"""Windowed NISAR complex imagery, covariance, and interferometric products."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 import h5py
 import numpy as np
-from enums import ReaderType
+from enums import ReaderType, ScalingMode
 
 if TYPE_CHECKING:
     from typing import Any
@@ -30,6 +30,8 @@ NISAR_FREQUENCY_PREFIX: Final = "frequency"
 PRODUCT_RSLC: Final = "RSLC"
 PRODUCT_GSLC: Final = "GSLC"
 PRODUCT_GCOV: Final = "GCOV"
+INTERFEROMETRIC_PRODUCTS: Final = ("RIFG", "RUNW", "GUNW")
+RADAR_GRID_PRODUCTS: Final = (PRODUCT_RSLC, "RIFG", "RUNW")
 HDF5_IDENTIFICATION_GROUP: Final = "identification"
 HDF5_SWATHS_GROUP: Final = "swaths"
 HDF5_GRIDS_GROUP: Final = "grids"
@@ -188,7 +190,7 @@ def coordinate(group: h5py.Group, name: str, length: int) -> tuple[float, float]
 
 
 class NisarReader:
-    """Expose a deterministic one-based frequency/polarization image selection."""
+    """Expose a deterministic one-based instrument/frequency/science-layer selection."""
 
     def __init__(self, file_path: PathInput, selection: int = 1) -> None:
         """Identify the mission/product and validate only supported science layers.
@@ -210,7 +212,7 @@ class NisarReader:
             self.products.sort(key=lambda item: item["off_diagonal"])
             if not self.products:
                 raise ValueError(
-                    "Expected a NISAR RSLC, GSLC, or GCOV HDF5 product with supported science layers"
+                    "Expected a NISAR supported imagery/interferometric HDF5 product with science layers"
                 )
 
             if type(selection) is not int or not 1 <= selection <= len(self.products):
@@ -219,14 +221,18 @@ class NisarReader:
             self.selection = selection
             self.product = self.products[selection - 1]
             self.dataset = self.product["data"]
-            is_diagonal_power = (
+            uses_scalar_values = (
                 self.product["kind"] == PRODUCT_GCOV
                 and not self.product["off_diagonal"]
-            )
+            ) or self.product.get("sample_kind") in ("real", "category")
             self.reader_type = (
-                ReaderType.TIFF if is_diagonal_power else ReaderType.NISAR
+                ReaderType.TIFF if uses_scalar_values else ReaderType.NISAR
             )
-            self.value_label = "GCOV backscatter power (stored linear values)"
+            self.value_label = self.product.get(
+                "value_label", "GCOV backscatter power (stored linear values)"
+            )
+            if self.product.get("layer") == "wrappedInterferogram":
+                self.default_scaling = ScalingMode.PHASE
             self._axes = self._grid_axes()
         except Exception:
             self.close()
@@ -312,6 +318,31 @@ class NisarReader:
             "Native crop": "Unavailable; export a display raster instead",
         }
 
+        if "layer" in product:
+            info["Layer"] = product["layer"]
+            info["Polarization"] = product["polarization"]
+            info["Grid group"] = product["section"]
+            info["Values"] = (
+                product["value_label"]
+                + "; stored source values, no displacement conversion"
+            )
+            info["Corrections"] = (
+                "No ionospheric, atmospheric, or tidal corrections applied by Nova"
+            )
+            info["Masking"] = (
+                "Explicit _FillValue and nonfinite samples only; masks are separately viewable, not automatically applied"
+            )
+            if product["sample_kind"] == "category":
+                info["Category interpretation"] = (
+                    "Raw integer codes/labels; numeric percentiles do not represent a continuous physical quantity"
+                )
+            units = self.dataset.attrs.get(HDF5_UNITS_ATTRIBUTE)
+            if units is not None:
+                info["Stored units"] = (
+                    units.decode("utf8", errors="replace")
+                    if isinstance(units, bytes)
+                    else str(units)
+                )[:NISAR_MAX_METADATA_CHARACTERS]
         for key, label in (
             (HDF5_PRODUCT_TYPE_FIELD, "Product type"),
             ("productVersion", "Product version"),
@@ -321,6 +352,10 @@ class NisarReader:
             ("frameNumber", "Frame number"),
             ("orbitPassDirection", "Orbit direction"),
             ("lookDirection", "Look direction"),
+            ("referenceZeroDopplerStartTime", "Reference acquisition start (UTC)"),
+            ("referenceZeroDopplerEndTime", "Reference acquisition end (UTC)"),
+            ("secondaryZeroDopplerStartTime", "Secondary acquisition start (UTC)"),
+            ("secondaryZeroDopplerEndTime", "Secondary acquisition end (UTC)"),
             ("zeroDopplerStartTime", "Acquisition start (UTC)"),
             ("zeroDopplerEndTime", "Acquisition end (UTC)"),
         ):
@@ -328,7 +363,7 @@ class NisarReader:
             if value != UNAVAILABLE:
                 info[label] = value
 
-        if product["kind"] != PRODUCT_RSLC:
+        if product["kind"] not in RADAR_GRID_PRODUCTS:
             info["EPSG"] = scalar(product["group"], HDF5_PROJECTION_FIELD)
         else:
             time = local(product["container"], HDF5_ZERO_DOPPLER_TIME_FIELD)
@@ -393,12 +428,19 @@ class NisarReader:
             return
 
         kind = scalar(identification, HDF5_PRODUCT_TYPE_FIELD)
-        if kind not in (PRODUCT_RSLC, PRODUCT_GSLC, PRODUCT_GCOV):
+        if kind not in (
+            PRODUCT_RSLC,
+            PRODUCT_GSLC,
+            PRODUCT_GCOV,
+            *INTERFEROMETRIC_PRODUCTS,
+        ):
             raise ValueError(
-                f"NISAR {kind} is not supported; choose RSLC, GSLC, or GCOV"
+                f"NISAR {kind} is not supported; choose RSLC, GSLC, GCOV, RIFG, RUNW, or GUNW"
             )
 
-        storage_group = HDF5_SWATHS_GROUP if kind == PRODUCT_RSLC else HDF5_GRIDS_GROUP
+        storage_group = (
+            HDF5_SWATHS_GROUP if kind in RADAR_GRID_PRODUCTS else HDF5_GRIDS_GROUP
+        )
         container = local(root, f"{kind}/{storage_group}")
         if not isinstance(container, h5py.Group):
             raise ValueError("NISAR product is missing its science raster group")
@@ -416,7 +458,7 @@ class NisarReader:
         container: h5py.Group,
         identification: h5py.Group,
     ) -> None:
-        """Validate one frequency grid and append its available covariance or SLC layers.
+        """Validate one frequency and append its supported science layers.
 
         Args:
             instrument: NISAR instrument group identifier (LSAR or SSAR).
@@ -429,6 +471,14 @@ class NisarReader:
 
         group = local(container, f"{NISAR_FREQUENCY_PREFIX}{frequency}")
         if not isinstance(group, h5py.Group):
+            return
+
+        if kind in INTERFEROMETRIC_PRODUCTS:
+            from .nisar_insar import discover_layers
+
+            self.products.extend(
+                discover_layers(group, kind, instrument, frequency, identification)
+            )
             return
 
         polarizations = sorted(POLARIZATIONS)
@@ -496,7 +546,7 @@ class NisarReader:
         product = self.product
         height, width = self.dataset.shape
         group = product["group"]
-        if product["kind"] == PRODUCT_RSLC:
+        if product["kind"] in RADAR_GRID_PRODUCTS:
             x = coordinate(group, HDF5_SLANT_RANGE_FIELD, width)
             y = coordinate(product["container"], HDF5_ZERO_DOPPLER_TIME_FIELD, height)
             if not x or not y:
@@ -549,7 +599,7 @@ class NisarReader:
 
 
 def complex_metadata(reader: Reader) -> ScientificMetadata:
-    """Adapt SLC dimensions and axes without inventing SICD calibration geometry.
+    """Adapt complex source dimensions without inventing SICD calibration geometry.
 
     Args:
         reader: Opened source reader; ownership remains with the caller unless stated

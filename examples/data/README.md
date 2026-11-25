@@ -15,7 +15,7 @@ into Nova. Keep paired files and SAFE directories intact.
 | `sidd/`      | `point-target.sidd`                                  | Detected NITF product generated from the SICD                          |
 | `crsd/`      | `synthetic.crsd`                                     | Synthetic receive signals; complex values and vector/sample axes       |
 | `sentinel1/` | Either `.SAFE/manifest.safe` or its folder           | GRD/SLC measurements and annotations                                   |
-| `nisar/`     | Any `.h5`                                            | RSLC/GSLC imagery and real/complex GCOV covariance                     |
+| `nisar/`     | Any `.h5`                                            | RSLC/GSLC, GCOV, and interferometric science layers                    |
 | `geotiff/`   | Either `.tif`                                        | Multiband source values, coordinates, NoData; tiled TIFF and local COG |
 | `envi/`      | `envi/envi-demo.hdr`                                 | Paired multiband data with georeferencing                              |
 | `raster/`    | PNG, JPG, or TIFF                                    | Color raster and unreferenced 16-bit intensity                         |
@@ -155,3 +155,20 @@ The first sample in each layer is nonfinite to demonstrate unavailable values.
 SCX layers have illustrative meter axes and GRD layers have degree axes.
 These are synthetic fixtures, not real acquisitions. See
 [UAVSAR support](../../docs/uavsar-plugin.md).
+
+## NISAR interferometric layouts
+
+`nisar/nisar-demo-rifg.h5`, `nisar/nisar-demo-runw.h5`, and
+`nisar/nisar-demo-gunw.h5` demonstrate wrapped interferograms, unwrapped phase,
+coherence, masks, ionospheric estimates, and offset layers. Open a file and use
+**Metadata → NISAR layer**. Wrapped interferograms default to phase in degrees;
+unwrapped phase remains a real-valued raster in radians.
+
+At source row 2, column 3, unwrapped phase is `-0.25` radians. The complex wrapped
+sample has phase `0.8` radians (about `45.84` degrees). GUNW's wrapped, unwrapped,
+and offset sections have deliberately different grids to exercise layer switching.
+The first sample is explicit fill; zeros elsewhere remain valid. These are
+synthetic fixtures, not real interferometric acquisitions.
+
+Regenerate with `python examples/data/nisar/generate-nisar-interferometry.py` or
+the top-level `generate.py`. See [supported quantities and limitations](../../docs/nisar-plugin.md#interferometric-products-rifg-runw-and-gunw).

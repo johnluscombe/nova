@@ -84,7 +84,7 @@ Supported source coordinate vectors provide radar range/time or map axes.
 
 Save with the original HDF5 extension to copy the complete product; choose a
 raster format to export the displayed layer. Native cropping and additional
-processing are unavailable. Raw products and interferometric/Level-3 products
+processing are unavailable. Raw products, standalone offset products, and Level-3 products
 are not supported. GCOV cross-terms expose stored complex covariance; Amplitude
 means covariance magnitude, and Power means its squared magnitude, not channel
 backscatter. Cross-terms are appended after legacy layers to retain saved
@@ -149,3 +149,21 @@ retain their stored linear power. SCX grids use annotation-relative meter axes;
 EQA GRD grids use latitude/longitude. Save exports a display raster, and native
 cropping/formation are unavailable. Compressed Stokes, segmented, and InSAR
 products are not supported. Try `examples/data/uavsar/synthetic-polsar.ann`.
+
+## NISAR interferometric imagery
+
+Open RIFG, RUNW, or GUNW HDF5 products through Add Image, drag and drop, or ZIP.
+In Metadata, use **NISAR layer** to choose the interferogram, polarization, and
+quantity. Wrapped interferograms default to phase in degrees; unwrapped phase
+and ionospheric estimates retain their stored radians. Coherence is unitless,
+offsets are in meters, and masks show raw category/bit codes.
+
+The selected layer supplies its own coordinate grid. GUNW wrapped/unwrapped and
+offset grids may have different dimensions, so switching between them can clear a
+polygon. Masks are separately viewable but are not automatically applied. Fill
+values and nonfinite samples appear as unavailable values.
+
+Nova reads existing products; it does not unwrap phase, estimate coherence,
+apply phase corrections, or convert phase to displacement. Save can preserve the
+complete HDF5 source or export the current display as a raster. Try the synthetic
+`examples/data/nisar/nisar-demo-gunw.h5` example.
