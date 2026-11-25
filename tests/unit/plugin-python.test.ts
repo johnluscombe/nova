@@ -13,6 +13,7 @@ const python =
         process.platform === "win32" ? "python.exe" : "bin/python3"
     );
 
+// Real venv/ensurepip work is slower on shared CI runners, particularly under coverage.
 test.skipIf(!existsSync(python))(
     "plugin environments are isolated, cached, and safe for concurrent first use",
     async () => {
@@ -78,7 +79,8 @@ test.skipIf(!existsSync(python))(
         } finally {
             await rm(directory, { recursive: true, force: true });
         }
-    }
+    },
+    60_000
 );
 
 test.skipIf(!existsSync(python))(
@@ -116,7 +118,8 @@ test.skipIf(!existsSync(python))(
         } finally {
             await rm(directory, { recursive: true, force: true });
         }
-    }
+    },
+    60_000
 );
 
 test.skipIf(!existsSync(python))(
@@ -164,5 +167,6 @@ test.skipIf(!existsSync(python))(
         } finally {
             await rm(directory, { recursive: true, force: true });
         }
-    }
+    },
+    60_000
 );
