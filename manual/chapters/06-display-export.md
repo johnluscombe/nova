@@ -132,3 +132,20 @@ For standard images, the ribbon separates **History** (Undo/Redo), **Transform**
 open menus for their two directions. Resize and Erase open their editor controls
 directly; Adjust contains brightness, contrast, recoloring, effects, transparency,
 and background removal. Scientific imagery retains its Edit and Analysis groups.
+
+## Adjustment preview navigation
+
+Image adjustment dialogs open with the entire image centered and fitted to the
+available preview area, including tall or wide images. Small images stay at
+their native size. The settings column scrolls independently of the canvas.
+
+Use **Zoom In**, **Zoom Out**, or the mouse wheel to inspect details. **Fit**
+returns to the complete image; **Actual Size** shows output pixels at native
+CSS-pixel size. The percentage is relative to the fitted view. Enable **Pan** to
+drag around a zoomed image, or drag with the middle mouse button. Turn Pan off
+to resume drawing, erasing, or sampling background colors. Keyboard **+**/**−**
+zooms, **Home**/**0** fits, and arrow keys pan a zoomed preview.
+
+Preview navigation is independent of image resizing and edit history. Drawings
+and erase strokes remain anchored to source pixels at every zoom level, and
+Apply exports the configured output dimensions rather than the visible viewport.

@@ -189,25 +189,53 @@
                         {{ outputWidth }} × {{ outputHeight }} pixels
                     </p>
                 </div>
-                <div class="editor-preview">
-                    <q-spinner
-                        v-if="loading || (!previewReady && !!decoded)"
-                        size="32px"
-                        aria-label="Loading editor image" />
-                    <canvas
-                        v-show="!loading && previewReady"
-                        ref="preview"
+                <div class="editor-preview-pane">
+                    <ImagePreviewControls
+                        :zoom="previewNavigation.zoom.value"
+                        :disabled="loading || !previewReady || saving"
+                        :pan="previewNavigation.panMode.value"
+                        @zoom="previewNavigation.changeZoom($event)"
+                        @fit="previewNavigation.fit()"
+                        @actual-size="previewNavigation.actualSize()"
+                        @toggle-pan="
+                            previewNavigation.panMode.value =
+                                !previewNavigation.panMode.value
+                        " />
+                    <div
+                        ref="previewViewport"
+                        class="editor-preview"
+                        :class="{ panning: previewNavigation.panMode.value }"
+                        role="region"
+                        aria-label="Image preview viewport"
                         tabindex="0"
-                        aria-label="Image editing preview"
-                        :class="{
-                            erasing: tool === 'erase' || tool === 'draw',
-                            sampling: tool === 'background'
-                        }"
-                        @pointerdown="startStroke"
-                        @pointermove="moveStroke"
-                        @pointerup="endStroke"
-                        @pointercancel="cancelStroke"
-                        @lostpointercapture="activeStroke = undefined" />
+                        @wheel="previewNavigation.wheel"
+                        @keydown="previewNavigation.keyboard"
+                        @pointerdown.capture="previewNavigation.startPan"
+                        @pointermove.capture="previewNavigation.movePan"
+                        @pointerup.capture="previewNavigation.endPan"
+                        @pointercancel.capture="previewNavigation.endPan"
+                        @lostpointercapture="previewNavigation.cancelPan">
+                        <q-spinner
+                            v-if="loading || (!previewReady && !!decoded)"
+                            class="editor-preview-spinner"
+                            size="32px"
+                            aria-label="Loading editor image" />
+                        <canvas
+                            v-show="!loading && previewReady"
+                            ref="preview"
+                            tabindex="0"
+                            :style="previewNavigation.canvasStyle.value"
+                            aria-label="Image editing preview"
+                            :class="{
+                                erasing: tool === 'erase' || tool === 'draw',
+                                sampling: tool === 'background'
+                            }"
+                            @pointerdown="startStroke"
+                            @pointermove="moveStroke"
+                            @pointerup="endStroke"
+                            @pointercancel="cancelStroke"
+                            @lostpointercapture="activeStroke = undefined" />
+                    </div>
                 </div>
             </q-card-section>
             <q-card-section
@@ -263,6 +291,8 @@
 </template>
 
 <script setup lang="ts">
+import ImagePreviewControls from "@/components/image/ImagePreviewControls.vue";
+import { useEditorPreview } from "@/composables/useEditorPreview";
 import { EditHistory, undoShortcut } from "@/utils/edit-history";
 import ImageDrawingControls from "@/components/image/ImageDrawingControls.vue";
 import {
@@ -289,6 +319,7 @@ const emit = defineEmits<{ close: []; apply: [png: string] }>();
 const tool = ref(props.initialTool);
 const adjustments = ref(defaultAdjustments());
 const preview = ref<HTMLCanvasElement>();
+const previewViewport = ref<HTMLDivElement>();
 const loading = ref(true);
 const previewReady = ref(false);
 const error = ref("");
@@ -315,6 +346,14 @@ let pointerId: number | undefined;
 let decoded: HTMLImageElement | undefined;
 let frame: number | undefined;
 let disposed = false;
+
+const previewNavigation = useEditorPreview(
+    previewViewport,
+    outputWidth,
+    outputHeight,
+    () => loading.value || props.saving || !!activeStroke
+);
+watch(previewNavigation.renderScale, schedulePreview);
 
 /** One dialog state excludes UI selection but includes all image-affecting edits. */
 interface EditorSnapshot {
@@ -449,11 +488,10 @@ function schedulePreview() {
         if (!preview.value || !decoded || !sizeValid.value) {
             return;
         }
-        const scale = Math.min(
-            1,
-            850 / outputWidth.value,
-            560 / outputHeight.value
-        );
+        const scale = previewNavigation.renderScale.value;
+        if (!scale) {
+            return;
+        }
         try {
             render(
                 preview.value,
@@ -792,17 +830,23 @@ onBeforeUnmount(() => {
 .editor-card {
     width: 1150px;
     max-width: 96vw;
+    height: min(780px, calc(100dvh - 48px));
+    display: flex;
+    flex-direction: column;
 }
 
 .editor-body {
     display: flex;
+    flex: 1;
+    min-height: 0;
     gap: 20px;
-    max-height: 72vh;
-    overflow: auto;
+    overflow: hidden;
 }
 
 .editor-options {
     flex: 0 0 260px;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -820,21 +864,40 @@ onBeforeUnmount(() => {
     gap: 8px;
 }
 
-.editor-preview {
+.editor-preview-pane {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    min-height: 0;
+}
+
+.editor-preview {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
     background: repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0 / 20px
         20px;
 }
 
 .editor-preview canvas {
-    max-width: 100%;
-    max-height: 560px;
-    object-fit: contain;
+    position: absolute;
+    max-width: none;
+    max-height: none;
     touch-action: none;
+}
+
+.editor-preview-spinner {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.editor-preview.panning,
+.editor-preview.panning canvas {
+    cursor: grab;
 }
 
 .erasing,
@@ -849,6 +912,7 @@ onBeforeUnmount(() => {
 
     .editor-options {
         flex-basis: auto;
+        max-height: 180px;
     }
 }
 </style>
