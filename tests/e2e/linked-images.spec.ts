@@ -54,19 +54,47 @@ test("selected image windows link zoom, pan and cursor, and retain membership in
         exact: true
     });
     await first
+        .locator(".widget-titlebar")
+        .click({ position: { x: 70, y: 12 } });
+    await clickRibbon(page, "Zoom In");
+    await expect(first.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1.25"
+    );
+    await expect(second.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1"
+    );
+    await expect(first.getByLabel("Zoom level")).toHaveText("125%");
+    await expect(second.getByLabel("Zoom level")).toHaveText("100%");
+    await expect(third.getByLabel("Zoom level")).toHaveText("100%");
+    await clickRibbon(page, "Zoom Out");
+    await expect(first.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1"
+    );
+    await first
         .getByRole("button", { name: "Link window linked-1.svg", exact: true })
         .click();
     await second
         .getByRole("button", { name: "Link window linked-2.svg", exact: true })
         .click();
-    await first.getByRole("button", { name: "Zoom in", exact: true }).click();
-    await expect(first.getByLabel("Linked image navigation")).toContainText(
-        "1.25×"
+    await first
+        .locator(".widget-titlebar")
+        .click({ position: { x: 70, y: 12 } });
+    await clickRibbon(page, "Zoom In");
+    await expect(first.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1.25"
     );
-    await expect(second.getByLabel("Linked image navigation")).toContainText(
-        "1.25×"
+    await expect(second.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1.25"
     );
-    await expect(third.getByLabel("Linked image navigation")).toHaveCount(0);
+    await expect(third.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1"
+    );
     const viewport = (await first.locator(".slice-viewport").boundingBox())!;
     await page.mouse.move(
         viewport.x + viewport.width / 2,
@@ -112,13 +140,16 @@ test("selected image windows link zoom, pan and cursor, and retain membership in
         })
         .click();
     await first
-        .getByRole("button", { name: "Fit linked images", exact: true })
-        .click();
-    await expect(first.getByLabel("Linked image navigation")).toContainText(
-        "1×"
+        .locator(".widget-titlebar")
+        .click({ position: { x: 70, y: 12 } });
+    await clickRibbon(page, "Fit");
+    await expect(first.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1"
     );
-    await expect(second.getByLabel("Linked image navigation")).toContainText(
-        "1.25×"
+    await expect(second.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1.25"
     );
     await clickRibbon(page, "Close");
     await chooseFile(application, scenario);
@@ -135,7 +166,56 @@ test("selected image windows link zoom, pan and cursor, and retain membership in
             exact: true
         })
     ).toBeVisible();
-    await expect(second.getByLabel("Linked image navigation")).toContainText(
-        "1.25×"
+    await expect(second.locator(".slice-viewport")).toHaveAttribute(
+        "data-zoom",
+        "1.25"
     );
+});
+
+test.describe("scientific image navigation", () => {
+    test.use({
+        pluginFiles: {
+            "zoom/plugin.json": JSON.stringify({
+                apiVersion: 1,
+                id: "test.zoom",
+                name: "Test Radar",
+                main: "index.ts",
+                extensions: ["zoom"],
+                imageTab: "Test Radar"
+            }),
+            "zoom/index.ts": `export default { open() { return { width: 100, height: 50, previewDataUrl: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="blue"/></svg>').toString('base64') }; } };`
+        }
+    });
+
+    test("ribbon and wheel zoom work without linking a scientific image", async ({
+        application,
+        profile
+    }) => {
+        const page = await application.firstWindow();
+        await createScenario(application, page, profile);
+        const file = path.join(profile, "radar.zoom");
+        await writeFile(file, "fixture");
+        await chooseFile(application, file);
+        await clickRibbon(page, "Add Image");
+        const viewport = page.locator(".slice-viewport");
+        await clickRibbon(page, "Zoom In");
+        await expect(viewport).toHaveAttribute("data-zoom", "1.25");
+        await viewport.hover();
+        await page.mouse.wheel(0, -80);
+        await expect
+            .poll(async () => Number(await viewport.getAttribute("data-zoom")))
+            .toBeGreaterThan(1.25);
+        await clickRibbon(page, "Fit");
+        await expect(viewport).toHaveAttribute("data-zoom", "1");
+        await expect(page.getByLabel("Zoom level")).toHaveText("100%");
+        await expect(
+            page.getByRole("button", { name: "Zoom Out", exact: true })
+        ).toBeDisabled();
+        await expect(
+            page.getByRole("button", {
+                name: "Link window radar.zoom",
+                exact: true
+            })
+        ).toHaveAttribute("aria-pressed", "false");
+    });
 });

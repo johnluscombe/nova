@@ -24,7 +24,7 @@ Focus an image titlebar and use the arrow keys to move the window. Focus a resiz
 
 Click the link icon in each image window’s title bar to join the workspace’s
 linked group. Linked windows share zoom, pan, and a hover crosshair. Use the
-mouse wheel or zoom buttons to zoom, drag the image to pan, and choose **Fit**
+mouse wheel or **Image → Zoom → Zoom In/Zoom Out** to zoom, drag the image to pan, and choose **Fit**
 to restore the full image. Keyboard controls include **+**, **−**, arrow keys,
 and **Home** or **0** to fit. Polygon and crop modes keep their drawing controls.
 
@@ -33,3 +33,6 @@ geographically register different products. Unlinking keeps the window’s curre
 view and lets you navigate independently. Link membership and views are saved
 with the scenario; hover crosshairs are temporary. Graphs and intermediate
 diagnostic previews cannot join the group.
+
+Zoom controls are available for ordinary and scientific images, even when no
+windows are linked. Each image window shows its zoom relative to fit in a bottom-right status readout.

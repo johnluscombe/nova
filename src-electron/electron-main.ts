@@ -1,3 +1,7 @@
+import { decodeStandardImage } from "./electron-assets/standard-image";
+import { standardImageFormat } from "../src/types/image-edit";
+import { transformImage } from "./image-transform";
+import type { ImageTransform } from "../src/types/image-edit";
 import { colorizePixels } from "../src/utils/color-scale";
 import type { ColorScale } from "../src/types/color-scale";
 import type { ImageSaveOptions } from "../src/types/image-export";
@@ -623,9 +627,13 @@ async function createWindow() {
                                 ? nativeImage.createFromDataURL(
                                       options.svgRaster
                                   )
-                                : standard
-                                  ? nativeImage.createFromPath(source)
-                                  : undefined;
+                                : standard &&
+                                    standardImageFormat(source) &&
+                                    !vector
+                                  ? await decodeStandardImage(source)
+                                  : standard
+                                    ? nativeImage.createFromPath(source)
+                                    : undefined;
 
                         if (
                             raster &&
@@ -705,6 +713,103 @@ async function createWindow() {
                     !!options.colorScale
                 )
             )
+    );
+    mainWindow.webContents.ipc.handle(
+        "image:editor-source",
+        async (_event, filePath: string) => {
+            const extension = path.extname(filePath).toLowerCase();
+            if (!standardImageFormat(filePath) || extension === ".svg") {
+                throw new Error("Unsupported eyedropper source.");
+            }
+            if ([".png", ".jpg", ".jpeg"].includes(extension)) {
+                return `data:image/${extension === ".png" ? "png" : "jpeg"};base64,${(await readFile(filePath)).toString("base64")}`;
+            }
+            return (await decodeStandardImage(filePath)).toDataURL();
+        }
+    );
+    mainWindow.webContents.ipc.handle(
+        "image:edit",
+        (_event, filePath: string, png: string) =>
+            documentAction(async () => {
+                if (!scenario.current) {
+                    throw new Error("Open a scenario before editing images.");
+                }
+                if (
+                    !standardImageFormat(filePath) ||
+                    typeof png !== "string" ||
+                    !png.startsWith("data:image/png;base64,") ||
+                    png.length > 360_000_000
+                ) {
+                    throw new Error("Invalid edited image.");
+                }
+                const bytes = Buffer.from(
+                    png.slice("data:image/png;base64,".length),
+                    "base64"
+                );
+                // Validate the PNG header and dimensions before asking the native decoder to allocate it.
+                if (
+                    bytes.length < 33 ||
+                    bytes.subarray(0, 8).toString("hex") !==
+                        "89504e470d0a1a0a" ||
+                    bytes.toString("ascii", 12, 16) !== "IHDR"
+                ) {
+                    throw new Error("Invalid PNG image.");
+                }
+                const width = bytes.readUInt32BE(16),
+                    height = bytes.readUInt32BE(20);
+                if (
+                    !width ||
+                    !height ||
+                    width > 16384 ||
+                    height > 16384 ||
+                    width * height > 64_000_000 ||
+                    nativeImage.createFromBuffer(bytes).isEmpty()
+                ) {
+                    throw new Error("Invalid or oversized edited image.");
+                }
+                const directory = path.join(
+                    app.getPath("userData"),
+                    "edited-images",
+                    randomUUID()
+                );
+                await mkdir(directory, { recursive: true });
+                const output = path.join(
+                    directory,
+                    `${path.parse(filePath).name}.png`
+                );
+                await writeFile(output, bytes, { flag: "wx" });
+                return imagePlugins.open(output);
+            })
+    );
+    mainWindow.webContents.ipc.handle(
+        "image:transform",
+        (
+            _event,
+            filePath: string,
+            operation: ImageTransform,
+            width: number,
+            height: number
+        ) =>
+            documentAction(async () => {
+                if (!scenario.current) {
+                    throw new Error("Open a scenario before editing images.");
+                }
+                const directory = path.join(
+                    app.getPath("userData"),
+                    "edited-images",
+                    randomUUID()
+                );
+                await mkdir(directory, { recursive: true });
+                return imagePlugins.open(
+                    await transformImage(
+                        filePath,
+                        directory,
+                        operation,
+                        width,
+                        height
+                    )
+                );
+            })
     );
     mainWindow.webContents.ipc.handle(
         "image:crop",

@@ -169,7 +169,9 @@ test("discovers plugins, isolates failures, invokes plugin-owned file I/O, and r
         const file = path.join(directory, "image.TEST");
 
         await writeFile(file, "8");
-        assert.deepEqual(await host.open(file), {
+        const { metadata, ...opened } = await host.open(file);
+        assert.equal(metadata?.["File size"], "1 byte");
+        assert.deepEqual(opened, {
             name: "image.TEST",
             path: file,
             pluginId: "c-working",
@@ -305,10 +307,21 @@ test("vector plugin reads SVG and host accepts a vector preview", () =>
         const host = new ImagePlugins(directory);
 
         await host.reload();
+        const opened = await host.open(file);
+        assert.equal(opened.previewDataUrl, result.previewDataUrl);
+        assert.equal(opened.metadata?.Format, "SVG");
         assert.equal(
-            (await host.open(file)).previewDataUrl,
-            result.previewDataUrl
+            opened.metadata?.["File size"],
+            `${Buffer.byteLength(svg)} bytes`
         );
+        assert.equal(opened.metadata?.["MIME type"], "image/svg+xml");
+        assert.ok(
+            Number.isFinite(
+                Date.parse(String(opened.metadata?.["Last modified (UTC)"]))
+            )
+        );
+        assert.ok(opened.metadata?.["File created (UTC)"]);
+
         await writeFile(file, "not an SVG");
         await assert.rejects(vector.open(file), /does not contain an SVG/);
     }));
@@ -1333,4 +1346,27 @@ test("exact native filenames route product.xml without claiming unrelated XML", 
         const state = await host.reload();
         assert.equal(state.plugins.length, 1);
         assert.match(state.errors.join(" "), /Invalid image plugin manifest/);
+    }));
+
+test("scientific imagery keeps reader metadata and gains readable source-file details", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "scientific",
+            `export default { open() { return { metadata: { Format: 'Test radar', Acquisition: 'Original collection' } }; } };`,
+            { imageTab: "Radar" }
+        );
+        const file = path.join(directory, "radar.test");
+        await writeFile(file, Buffer.alloc(2500));
+        await host.reload();
+        const image = await host.open(file);
+        assert.equal(image.metadata?.Format, "Test radar");
+        assert.equal(image.metadata?.Acquisition, "Original collection");
+        assert.equal(image.metadata?.["File size"], "2.5 kB");
+        assert.ok(
+            Number.isFinite(
+                Date.parse(String(image.metadata?.["Last modified (UTC)"]))
+            )
+        );
+        assert.ok(image.metadata?.["File created (UTC)"]);
     }));

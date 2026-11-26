@@ -1,5 +1,31 @@
+import { isStandardImage } from "../types/image-edit";
 import type { ImageInfo } from "../types/image";
 import type { PixelData } from "../types/pixel";
+
+let cachedPath = "";
+let cachedImage: Promise<HTMLImageElement> | undefined;
+
+/** Decode one cached original for precise eyedropper sampling without repeated IPC. */
+function originalImage(image: ImageInfo): Promise<HTMLImageElement> {
+    if (cachedPath !== image.path || !cachedImage) {
+        cachedPath = image.path;
+        cachedImage = (async () => {
+            const decoded = new Image();
+            decoded.src =
+                /\.svg$/i.test(image.path) || !window.images?.editorSource
+                    ? image.previewDataUrl!
+                    : await window.images.editorSource(image.path);
+            await decoded.decode();
+            return decoded;
+        })();
+        cachedImage.catch(() => {
+            if (cachedPath === image.path) {
+                cachedImage = undefined;
+            }
+        });
+    }
+    return cachedImage;
+}
 
 /**
  * Sample the displayed preview, without allocating a full-resolution canvas.
@@ -13,10 +39,12 @@ export async function previewPixel(
         throw new Error("This image has no preview.");
     }
 
-    const decoded = new Image();
-
-    decoded.src = image.previewDataUrl;
-    await decoded.decode();
+    const standard = isStandardImage(image);
+    const decoded = standard ? await originalImage(image) : new Image();
+    if (!standard) {
+        decoded.src = image.previewDataUrl;
+        await decoded.decode();
+    }
 
     const width = image.width ?? decoded.naturalWidth;
     const height = image.height ?? decoded.naturalHeight;
@@ -60,6 +88,22 @@ export async function previewPixel(
             alpha === 0
                 ? null
                 : 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!,
-        valueLabel: "Preview luminance (0–255)"
+        valueLabel: "Preview luminance (0–255)",
+        ...(standard
+            ? {
+                  rgba: [red!, green!, blue!, alpha!] as [
+                      number,
+                      number,
+                      number,
+                      number
+                  ],
+                  hex:
+                      "#" +
+                      [red!, green!, blue!]
+                          .map(value => value.toString(16).padStart(2, "0"))
+                          .join("")
+                          .toUpperCase()
+              }
+            : {})
     };
 }

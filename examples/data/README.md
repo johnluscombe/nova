@@ -22,7 +22,7 @@ into Nova. Keep paired files and SAFE directories intact.
 | `nisar/`        | Any `.h5`                                                      | RSLC/GSLC, GCOV, interferometric science layers, and ROFF/GOFF multi-layer offsets         |
 | `geotiff/`      | Either `.tif`                                                  | Multiband source values, coordinates, NoData; tiled TIFF and local COG                     |
 | `envi/`         | `envi/envi-demo.hdr`                                           | Paired multiband data with georeferencing                                                  |
-| `raster/`       | PNG, JPG, or TIFF                                              | Color raster and unreferenced 16-bit intensity                                             |
+| `raster/`       | PNG, JPG, WebP, GIF, BMP, AVIF, ICO, or TIFF                   | Standard images, an animated GIF still-frame example, and 16-bit intensity                 |
 | `vector/`       | `pattern.svg`                                                  | Vector rendering                                                                           |
 | `metadata/`     | Attach `color-pattern.json` to a color-pattern image           | External JSON metadata                                                                     |
 

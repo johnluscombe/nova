@@ -9,6 +9,9 @@ import type { WindowRect } from "@/utils/window-geometry";
  * SavedImageWindow.
  */
 export interface ImageWindow {
+    /** Original display name retained by in-window edits. */
+    displayName?: string;
+
     /** Membership in the shared relative-position navigation group. */
     linked?: boolean;
 

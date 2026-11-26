@@ -1,3 +1,4 @@
+import { isStandardImage, standardImageFormat } from "../src/types/image-edit";
 import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
 import { validateCrop, type ImageCrop } from "../src/types/crop";
@@ -21,7 +22,7 @@ import {
     type RibbonActionContext,
     type RibbonActionResult
 } from "../src/types/ribbon.ts";
-import { mkdir, readdir, readFile, realpath } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type {
@@ -1358,6 +1359,38 @@ export class ImagePlugins {
                         : {})
                 };
 
+                if (isStandardImage(info)) {
+                    const format = standardImageFormat(filePath)!;
+                    info.metadata = {
+                        ...info.metadata,
+                        Format: format.name,
+                        "Image type":
+                            format.name === "SVG" ? "Vector" : "Raster",
+                        "MIME type": format.mime,
+                        ...(["GIF", "WebP", "AVIF", "ICO"].includes(format.name)
+                            ? {
+                                  "Frame selection":
+                                      "First frame / default image (still)"
+                              }
+                            : {})
+                    };
+                }
+
+                // These describe the opened file, including manifest files for multi-file products.
+                const file = await stat(filePath).catch(() => undefined);
+                if (file?.isFile()) {
+                    info.metadata = {
+                        ...info.metadata,
+                        "File size": formatFileSize(file.size),
+                        "Last modified (UTC)": file.mtime.toISOString(),
+                        // Filesystem birth time is distinct from scientific acquisition time.
+                        "File created (UTC)":
+                            file.birthtimeMs > 0
+                                ? file.birthtime.toISOString()
+                                : "Not available"
+                    };
+                }
+
                 const sourceState = {
                     ...(info.rasterBandCount !== undefined
                         ? { rasterBandCount: info.rasterBandCount }
@@ -1407,4 +1440,17 @@ export class ImagePlugins {
                 : "No installed image plugin can open this file."
         );
     }
+}
+
+/** Format decimal SI units consistently with kB/MB/GB labels (1 kB = 1,000 bytes). */
+function formatFileSize(bytes: number): string {
+    if (bytes < 1000) {
+        return `${bytes} ${bytes === 1 ? "byte" : "bytes"}`;
+    }
+    const units = ["kB", "MB", "GB", "TB", "PB"];
+    const index = Math.min(
+        units.length - 1,
+        Math.floor(Math.log10(bytes) / 3) - 1
+    );
+    return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(bytes / 1000 ** (index + 1))} ${units[index]}`;
 }

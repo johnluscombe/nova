@@ -35,6 +35,10 @@
             @attach-metadata="workspace?.attachMetadata()"
             @form-sicd="formSicd"
             @create-sidd="createSidd"
+            @zoom="workspace?.zoomImage($event)"
+            @edit-history="workspace?.moveEditHistory($event)"
+            @edit-image="workspace?.editImage($event)"
+            @transform="workspace?.transformImage($event)"
             @scaling="workspace?.setScaling($event)" />
         <SettingsDialog v-model="settingsOpen" :plugin-status="pluginStatus" />
         <AboutDialog v-model="aboutOpen" />

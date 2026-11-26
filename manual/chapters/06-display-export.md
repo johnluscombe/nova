@@ -18,7 +18,7 @@ For preview luminance, limits use 0–255. For source-capable readers they use t
 
 A crop creates a separate file and keeps the original source intact. Source-capable readers crop original pixels; scientific crops retain the supported product metadata. Crop availability depends on the reader.
 
-1. Activate a supported image and choose Edit → Crop.
+1. Activate a supported image and choose Transform → Crop for standard images, or Edit → Crop for scientific imagery.
 2. Drag a rectangle over the image. Adjust the selection before confirming it.
 3. Confirm the crop to create another image window, or cancel to leave the source as it was.
 
@@ -29,3 +29,106 @@ Available formats depend on the source and reader. Visual raster exports apply t
 1. Activate the image to export.
 2. Choose Home → Image → Save.
 3. Choose an offered output format and destination. Confirm any overwrite prompt.
+
+## Ordinary image editing
+
+PNG, JPEG, WebP, GIF, BMP, AVIF, ICO, and SVG images use editor controls in the **Image** tab. **Eyedropper**
+shows a swatch, HEX, and RGBA (0–255) values. Click the image to pin a color, use
+**Copy HEX** to copy it, and click again to resume sampling. Raster samples
+come from the original pixels; SVG colors are sampled at the intrinsic rendered
+size. Axes and Slice are reserved for scientific/numerical imagery.
+
+**Transform → Rotate → Rotate Left/Right** turns an image 90 degrees; **Transform → Flip → Flip Horizontal/Vertical**
+reflects it. Each edit updates the current window and leaves the original file intact.
+Raster edits use full-resolution pixels and produce lossless PNGs; SVG edits
+remain vector SVGs. Edited images persist with the scenario and can be exported
+using **Home → Image → Save**. Crop is also available. Statistics, Color Scale, Attach Metadata, and polygon tools are reserved for scientific/numerical imagery.
+
+The Metadata panel includes format, image type, MIME type, file size, and dimensions
+for standard images. All image families also show readable file sizes (kB, MB, GB,
+etc., using 1 kB = 1,000 bytes) and filesystem creation/modification timestamps
+in UTC. For multi-file scientific products, these describe the opened file or
+manifest, rather than the total product size.
+Creation time is the local file’s creation date, not a photograph’s capture date;
+it is unavailable when the filesystem does not provide it. After an edit, file
+details describe the edited working file.
+
+## Image adjustments
+
+For standard raster images and SVGs, choose **Tools → Adjust**, **Tools → Erase**,
+or **Transform → Resize** to open the corresponding editing controls:
+
+- **Remove Background:** pick a color (or click the preview) and set tolerance.
+  Matching colors anywhere in the image become transparent; this is color-based
+  removal rather than automatic subject segmentation.
+- **Erase:** drag a source-pixel-sized brush to erase to transparency. Undo Stroke
+  removes the latest stroke; Clear Erasing removes the entire mask.
+- **Brightness** and **Contrast:** adjust each from −100% to +100%.
+- **Recoloring:** choose a tint and strength, retaining luminance detail.
+- **Artistic Effects:** Grayscale, Sepia, Invert, or Posterize.
+- **Transparency:** set opacity; existing transparent pixels stay transparent.
+- **Resize:** set pixel dimensions with an optional aspect-ratio lock, use 0.5×,
+  2×, or 4× presets, and choose smooth or nearest-neighbor resampling. Upscaling
+  increases dimensions without reconstructing lost detail.
+
+You can switch tools and combine adjustments in one session. The checkerboard
+shows transparency. **Reset All** restores the current source; **Cancel** leaves
+the image unchanged. **Apply** updates the same window and keeps its display name,
+zoom, and link membership. The original file remains untouched. Applied changes
+persist with the scenario and export through **Home → Image → Save**.
+
+Adjustments produce a lossless PNG, including when the source is JPEG or SVG.
+SVGs rasterize at their intrinsic rendered size (or the chosen resized dimensions);
+rotation and flip alone still preserve SVG vectors. Transparent output is best
+saved as PNG; JPEG does not support alpha transparency. The adjustment editor
+supports sources and outputs up to 64 megapixels and 16,384 pixels per side.
+
+WebP, GIF, BMP, AVIF, and ICO also use the standard editor without Python setup.
+Animated inputs open as a still first frame; ICO uses its default selected image.
+Editing freezes the result as PNG. Saving an unedited source with its original
+extension preserves its source bytes, including animation. WebM videos are not
+supported. New-format imports are limited to 128 MB, 64 megapixels, and 16,384 pixels per side.
+
+## Drawing
+
+Choose **Image → Tools → Draw** for **Freehand**, **Line**,
+**Rectangle**, and **Ellipse** tools. Drag on the preview to draw. Set stroke width
+in source pixels and choose an outline color. Rectangles and ellipses also have
+independent **Shape outline** and **Shape fill** switches and a fill color. Settings
+affect new marks; existing marks keep their colors and widths.
+
+**Undo Drawing** removes the most recent painted stroke or shape. **Clear Drawing**
+removes all drawing in the current session. Erasing removes earlier drawing as
+well as source pixels; drawing after erasing paints over those transparent areas.
+Undo and clear controls for erasing remain separate. Resize scales drawings with
+the image, and Transparency applies to both the image and drawing.
+
+**Cancel** discards the session and **Reset All** clears all unapplied edits.
+**Apply** flattens drawing into the edited PNG in the same window, preserving the
+original file and display name. Applied shapes are pixels, not independently
+editable vector objects.
+
+## Undo and redo
+
+Standard-image windows have **Undo** and **Redo** buttons in **Image → History**.
+They restore applied rotation/flip and adjustment edits (including drawing,
+erasing, resizing, and background removal) in the same window, preserving its
+zoom and link state. Each window has its own history.
+
+Use **Ctrl+Z** on Windows/Linux or **Cmd+Z** on macOS to undo. Redo with
+**Ctrl+Shift+Z**, **Cmd+Shift+Z**, or **Ctrl+Y**. In an open editing dialog, the
+shortcuts and dialog Undo/Redo buttons affect only that session’s drawing and
+adjustments; they do not change the underlying image until Apply. Continuous
+slider changes are grouped into one edit, and each drag creates one drawing or
+erasing action. Text inputs keep their normal native text undo/redo behavior.
+
+A new edit after undo clears the redo branch. History retains up to 50 actions
+per window or dialog and lasts for the current session; reopening a scenario
+restores its final image state, without the undo stack. Scientific processing
+and crops that open new product windows retain their existing behavior.
+
+For standard images, the ribbon separates **History** (Undo/Redo), **Transform**
+(Crop, Resize, Rotate, Flip), and **Tools** (Draw, Erase, Adjust). Rotate and Flip
+open menus for their two directions. Resize and Erase open their editor controls
+directly; Adjust contains brightness, contrast, recoloring, effects, transparency,
+and background removal. Scientific imagery retains its Edit and Analysis groups.

@@ -146,6 +146,7 @@
                             flat
                             stack
                             no-caps
+                            v-if="!imageContext.standard"
                             icon="square_foot"
                             label="Axes"
                             :disable="!hasSliceImage"
@@ -156,8 +157,16 @@
                             flat
                             stack
                             no-caps
-                            icon="my_location"
-                            label="Pixel Values"
+                            :icon="
+                                imageContext.standard
+                                    ? 'colorize'
+                                    : 'my_location'
+                            "
+                            :label="
+                                imageContext.standard
+                                    ? 'Eyedropper'
+                                    : 'Pixel Values'
+                            "
                             :disable="!hasSliceImage"
                             :aria-pressed="pixelValuesActive"
                             :color="pixelValuesActive ? 'primary' : undefined"
@@ -166,6 +175,7 @@
                             flat
                             stack
                             no-caps
+                            v-if="!imageContext.standard"
                             icon="bar_chart"
                             label="Statistics"
                             :disable="!hasActiveStatistics"
@@ -178,12 +188,54 @@
                 <div
                     class="ribbon-group"
                     role="group"
+                    aria-labelledby="zoom-group-label">
+                    <div class="ribbon-actions">
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="zoom_in"
+                            label="Zoom In"
+                            :disable="
+                                !imageContext.canZoom ||
+                                (imageContext.zoom ?? 1) >= 32
+                            "
+                            @click="$emit('zoom', 'in')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="zoom_out"
+                            label="Zoom Out"
+                            :disable="
+                                !imageContext.canZoom ||
+                                (imageContext.zoom ?? 1) <= 1
+                            "
+                            @click="$emit('zoom', 'out')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="fit_screen"
+                            label="Fit"
+                            :disable="!imageContext.canZoom"
+                            @click="$emit('zoom', 'fit')" />
+                    </div>
+                    <div id="zoom-group-label" class="ribbon-group-label">
+                        Zoom
+                    </div>
+                </div>
+                <div
+                    v-if="!imageContext.standard"
+                    class="ribbon-group"
+                    role="group"
                     aria-labelledby="edit-group-label">
                     <div class="ribbon-actions">
                         <q-btn
                             flat
                             stack
                             no-caps
+                            v-if="!imageContext.standard"
                             icon="tune"
                             label="Scaling"
                             :disable="
@@ -230,6 +282,7 @@
                             flat
                             stack
                             no-caps
+                            v-if="!imageContext.standard"
                             icon="palette"
                             label="Color Scale"
                             :disable="busy || !hasSliceImage"
@@ -249,7 +302,168 @@
                         Edit
                     </div>
                 </div>
+                <template v-if="imageContext.standard">
+                    <div
+                        class="ribbon-group"
+                        role="group"
+                        aria-labelledby="history-group-label">
+                        <div class="ribbon-actions">
+                            <q-btn
+                                flat
+                                stack
+                                no-caps
+                                icon="undo"
+                                label="Undo"
+                                title="Undo (Ctrl/Cmd+Z)"
+                                :disable="
+                                    busy ||
+                                    !imageContext.canSave ||
+                                    !imageContext.canUndo
+                                "
+                                @click="$emit('editHistory', 'undo')" />
+                            <q-btn
+                                flat
+                                stack
+                                no-caps
+                                icon="redo"
+                                label="Redo"
+                                title="Redo (Ctrl/Cmd+Shift+Z or Ctrl+Y)"
+                                :disable="
+                                    busy ||
+                                    !imageContext.canSave ||
+                                    !imageContext.canRedo
+                                "
+                                @click="$emit('editHistory', 'redo')" />
+                        </div>
+                        <div
+                            id="history-group-label"
+                            class="ribbon-group-label">
+                            History
+                        </div>
+                    </div>
+                    <div
+                        class="ribbon-group"
+                        role="group"
+                        aria-labelledby="transform-group-label">
+                        <div class="ribbon-actions">
+                            <q-btn
+                                flat
+                                stack
+                                no-caps
+                                icon="crop"
+                                label="Crop"
+                                :disable="busy || !cropState.available"
+                                :aria-pressed="cropState.active"
+                                :color="
+                                    cropState.active ? 'primary' : undefined
+                                "
+                                @click="$emit('crop')" />
+                            <q-btn
+                                flat
+                                stack
+                                no-caps
+                                icon="photo_size_select_large"
+                                label="Resize"
+                                :disable="busy || !imageContext.canSave"
+                                @click="$emit('editImage', 'resize')" />
+                            <q-btn
+                                v-for="group in editorTransformGroups"
+                                :key="group.label"
+                                flat
+                                stack
+                                no-caps
+                                :icon="group.icon"
+                                :label="group.label"
+                                :disable="busy || !imageContext.canSave">
+                                <q-menu>
+                                    <q-list
+                                        dense
+                                        :aria-label="`${group.label} image`">
+                                        <q-item
+                                            v-for="tool in group.options"
+                                            :key="tool.value"
+                                            clickable
+                                            v-close-popup
+                                            role="menuitem"
+                                            @click="
+                                                $emit('transform', tool.value)
+                                            ">
+                                            <q-item-section avatar>
+                                                <q-icon :name="tool.icon" />
+                                            </q-item-section>
+                                            <q-item-section>
+                                                {{ tool.label }}
+                                            </q-item-section>
+                                        </q-item>
+                                    </q-list>
+                                </q-menu>
+                            </q-btn>
+                        </div>
+                        <div
+                            id="transform-group-label"
+                            class="ribbon-group-label">
+                            Transform
+                        </div>
+                    </div>
+                    <div
+                        class="ribbon-group"
+                        role="group"
+                        aria-labelledby="tools-group-label">
+                        <div class="ribbon-actions">
+                            <q-btn
+                                flat
+                                stack
+                                no-caps
+                                icon="brush"
+                                label="Draw"
+                                :disable="busy || !imageContext.canSave"
+                                @click="$emit('editImage', 'draw')" />
+                            <q-btn
+                                flat
+                                stack
+                                no-caps
+                                :icon="mdiEraser"
+                                label="Erase"
+                                :disable="busy || !imageContext.canSave"
+                                @click="$emit('editImage', 'erase')" />
+                            <q-btn
+                                flat
+                                stack
+                                no-caps
+                                icon="tune"
+                                label="Adjust"
+                                :disable="busy || !imageContext.canSave">
+                                <q-menu>
+                                    <q-list
+                                        dense
+                                        aria-label="Image adjustments">
+                                        <q-item
+                                            v-for="tool in adjustmentTools"
+                                            :key="tool.value"
+                                            clickable
+                                            v-close-popup
+                                            role="menuitem"
+                                            @click="
+                                                $emit('editImage', tool.value)
+                                            ">
+                                            <q-item-section avatar>
+                                                <q-icon :name="tool.icon" />
+                                            </q-item-section>
+                                            <q-item-section>
+                                                {{ tool.label }}
+                                            </q-item-section>
+                                        </q-item>
+                                    </q-list>
+                                </q-menu>
+                            </q-btn>
+                        </div>
+                        <div id="tools-group-label" class="ribbon-group-label">
+                            Tools
+                        </div>
+                    </div>
+                </template>
                 <div
+                    v-if="!imageContext.standard"
                     class="ribbon-group"
                     role="group"
                     aria-labelledby="data-group-label">
@@ -268,6 +482,7 @@
                     </div>
                 </div>
                 <div
+                    v-if="!imageContext.standard"
                     class="ribbon-group"
                     role="group"
                     aria-labelledby="analysis-group-label">
@@ -297,6 +512,7 @@
                             flat
                             stack
                             no-caps
+                            v-if="!imageContext.standard"
                             icon="content_cut"
                             label="Slice"
                             :disable="!hasSliceImage"
@@ -340,6 +556,7 @@
                 </div>
             </template>
             <div
+                v-if="activeTab === 'home'"
                 class="ribbon-group"
                 role="group"
                 aria-labelledby="settings-group-label">
@@ -357,6 +574,7 @@
                 </div>
             </div>
             <div
+                v-if="activeTab === 'home'"
                 class="ribbon-group"
                 role="group"
                 aria-labelledby="help-group-label">
@@ -407,6 +625,8 @@
 </template>
 
 <script setup lang="ts">
+import { mdiEraser } from "@quasar/extras/mdi-v7";
+import { imageEditorTools, type ImageEditorTool } from "@/types/image-edit";
 import { computed, ref, toRefs, watch } from "vue";
 import type { ImagePluginStatus } from "@/types/image";
 import type { ImageContext } from "@/types/workspace";
@@ -493,8 +713,50 @@ defineEmits<{
 
     createSidd: [];
 
+    editHistory: [direction: "undo" | "redo"];
+
+    editImage: [tool: ImageEditorTool];
+
+    zoom: [action: "in" | "out" | "fit"];
+
     scaling: [value: Scaling];
+
+    transform: [value: import("@/types/image-edit").ImageTransform];
 }>();
+
+const adjustmentTools = imageEditorTools.filter(
+    tool => !["draw", "erase", "resize"].includes(tool.value)
+);
+const editorTransformGroups = [
+    {
+        label: "Rotate",
+        icon: "rotate_right",
+        options: [
+            { value: "rotate-left", label: "Rotate Left", icon: "rotate_left" },
+            {
+                value: "rotate-right",
+                label: "Rotate Right",
+                icon: "rotate_right"
+            }
+        ]
+    },
+    {
+        label: "Flip",
+        icon: "flip",
+        options: [
+            {
+                value: "flip-horizontal",
+                label: "Flip Horizontal",
+                icon: "flip"
+            },
+            {
+                value: "flip-vertical",
+                label: "Flip Vertical",
+                icon: "swap_vert"
+            }
+        ]
+    }
+] as const;
 
 const activeTab = ref("home");
 

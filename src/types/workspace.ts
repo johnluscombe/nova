@@ -9,6 +9,9 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
+    /** Original display name retained by in-window edits. */
+    displayName?: string;
+
     /** Persist link membership and normalized source view, never the hover cursor. */
     linked?: boolean;
 
@@ -86,6 +89,10 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
     for (const item of value) {
         if (
             !item ||
+            (item.displayName !== undefined &&
+                (typeof item.displayName !== "string" ||
+                    !item.displayName.length ||
+                    item.displayName.length > 1024)) ||
             (item.linked !== undefined && typeof item.linked !== "boolean") ||
             (item.navigation !== undefined &&
                 !isImageLinkView(item.navigation)) ||
@@ -263,6 +270,20 @@ export interface ImageWorkspaceAPI {
      * preserving failures for display.
      */
     setScaling(scaling: Scaling): Promise<void>;
+
+    /** Zoom the active image and any linked peers, or reset their views to fit. */
+    zoomImage(action: "in" | "out" | "fit"): void;
+
+    /** Undo or redo an applied standard-image edit in the current session. */
+    moveEditHistory(direction: "undo" | "redo"): Promise<void>;
+
+    /** Preview and apply standard image editing tools in the active window. */
+    editImage(tool: import("./image-edit").ImageEditorTool): void;
+
+    /** Rotate or reflect the active ordinary image in its current window. */
+    transformImage(
+        operation: import("./image-edit").ImageTransform
+    ): Promise<void>;
 }
 
 /**
@@ -270,6 +291,19 @@ export interface ImageWorkspaceAPI {
  * enable product creation.
  */
 export interface ImageContext {
+    /** Session-local applied editing history availability. */
+    canUndo?: boolean;
+
+    canRedo?: boolean;
+
+    /** Whether the active image can be navigated; zoom is relative to fit. */
+    canZoom?: boolean;
+
+    zoom?: number;
+
+    /** Standard display image with editor and eyedropper controls. */
+    standard?: boolean;
+
     /** Whether the active widget has a ready source file that can be saved. */
     canSave?: boolean;
 

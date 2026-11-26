@@ -31,10 +31,12 @@
         <div
             ref="viewport"
             class="slice-viewport"
-            :class="{ inspecting: inspect || drawing || cropping }"
-            :tabindex="
-                drawing || cropping || linked || navigation ? 0 : undefined
-            "
+            :class="{
+                inspecting: inspect || drawing || cropping,
+                eyedropper: inspect && standardImage
+            }"
+            tabindex="0"
+            :data-zoom="view.zoom"
             @wheel="zoomWheel"
             @lostpointercapture="pan = undefined"
             @pointerdown="
@@ -49,7 +51,10 @@
                 pan = undefined;
                 cropOverlay?.cancelCropDrag();
             "
-            @click="regionOverlay?.polygonClick($event)"
+            @click="
+                pinColor($event);
+                regionOverlay?.polygonClick($event);
+            "
             @dblclick.prevent="regionOverlay?.finishPolygon()"
             @keydown="
                 navigationKey($event);
@@ -89,32 +94,6 @@
                     left: rect.left + linkedCursor.x * rect.width + 'px',
                     top: rect.top + linkedCursor.y * rect.height + 'px'
                 }"></div>
-            <div
-                v-if="linked || navigation"
-                class="linked-navigation"
-                aria-label="Linked image navigation"
-                @pointerdown.stop
-                @click.stop>
-                <button
-                    type="button"
-                    aria-label="Zoom in"
-                    @click="changeZoom(view.zoom * 1.25)">
-                    +
-                </button>
-                <button
-                    type="button"
-                    aria-label="Zoom out"
-                    @click="changeZoom(view.zoom / 1.25)">
-                    −
-                </button>
-                <button
-                    type="button"
-                    aria-label="Fit linked images"
-                    @click="emit('navigation', { ...DEFAULT_IMAGE_VIEW })">
-                    Fit
-                </button>
-                <span>{{ Number(view.zoom.toFixed(2)) }}×</span>
-            </div>
             <ImageCropOverlay
                 ref="cropOverlay"
                 :cropping="!!cropping"
@@ -156,43 +135,74 @@
                 }}
             </span>
             <div
-                v-if="inspect && pixelPosition"
+                v-if="inspect && (pixelPosition || pinnedColor)"
                 class="pixel-readout"
                 role="status"
                 aria-live="polite">
-                <div>
-                    Row {{ pixelPosition.row }} · Column
-                    {{ pixelPosition.column }} (zero-based)
-                </div>
-                <div v-if="axes && image.axes">
-                    {{ imageAxes.row.label }}:
-                    {{
-                        coordinate(
-                            axisCoordinate(imageAxes.row, pixelPosition.row)
-                        )
-                    }}
-                    {{ imageAxes.row.unit }} · {{ imageAxes.column.label }}:
-                    {{
-                        coordinate(
-                            axisCoordinate(
-                                imageAxes.column,
-                                pixelPosition.column
+                <template v-if="standardImage">
+                    <div v-if="sampledColor" class="eyedropper-color">
+                        <span
+                            class="eyedropper-swatch"
+                            :style="{
+                                background: `rgba(${sampledColor.rgba[0]}, ${sampledColor.rgba[1]}, ${sampledColor.rgba[2]}, ${sampledColor.rgba[3]! / 255})`
+                            }"></span>
+                        <strong>{{ sampledColor.hex }}</strong>
+                        <span>RGBA {{ sampledColor.rgba.join(", ") }}</span>
+                        <button type="button" @click.stop="copyColor">
+                            {{ copiedColor ? "Copied" : "Copy HEX" }}
+                        </button>
+                    </div>
+                    <div v-else>{{ pixelError || "Sampling color…" }}</div>
+                    <div>
+                        {{
+                            pinnedColor
+                                ? "Color pinned · click image to resume"
+                                : "Click image to pin color"
+                        }}
+                    </div>
+                </template>
+                <template v-else>
+                    <div v-if="pixelPosition">
+                        Row {{ pixelPosition.row }} · Column
+                        {{ pixelPosition.column }} (zero-based)
+                    </div>
+                    <div v-if="axes && image.axes && pixelPosition">
+                        {{ imageAxes.row.label }}:
+                        {{
+                            coordinate(
+                                axisCoordinate(imageAxes.row, pixelPosition.row)
                             )
-                        )
-                    }}
-                    {{ imageAxes.column.unit }}
-                </div>
-                <div v-if="pixelError">{{ pixelError }}</div>
-                <div v-else-if="pixelData">
-                    {{ pixelData.valueLabel }}:
-                    {{
-                        pixelData.value === null
-                            ? "Not available"
-                            : Number(pixelData.value.toPrecision(7))
-                    }}
-                </div>
-                <div v-else>Reading pixel…</div>
+                        }}
+                        {{ imageAxes.row.unit }} · {{ imageAxes.column.label }}:
+                        {{
+                            coordinate(
+                                axisCoordinate(
+                                    imageAxes.column,
+                                    pixelPosition.column
+                                )
+                            )
+                        }}
+                        {{ imageAxes.column.unit }}
+                    </div>
+                    <div v-if="pixelError">{{ pixelError }}</div>
+                    <div v-else-if="pixelData">
+                        {{ pixelData.valueLabel }}:
+                        {{
+                            pixelData.value === null
+                                ? "Not available"
+                                : Number(pixelData.value.toPrecision(7))
+                        }}
+                    </div>
+                    <div v-else>Reading pixel…</div>
+                </template>
             </div>
+            <span
+                class="image-zoom-status"
+                :class="{ 'is-faded': !zoomStatusVisible }"
+                aria-label="Zoom level"
+                title="Zoom relative to fit">
+                {{ Number((view.zoom * 100).toFixed(1)) }}%
+            </span>
         </div>
         <button
             v-if="enabled"
@@ -220,6 +230,7 @@
 </template>
 
 <script setup lang="ts">
+import { isStandardImage } from "@/types/image-edit";
 import {
     DEFAULT_IMAGE_VIEW,
     type ImageLinkView,
@@ -264,6 +275,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    dimensions: [size: { width: number; height: number }];
+
     navigation: [view: ImageLinkView];
 
     linkCursor: [point: ImageLinkPoint | undefined];
@@ -290,6 +303,68 @@ const naturalWidth = ref(0);
 const naturalHeight = ref(0);
 
 const selection = ref<SliceSelection>();
+
+const standardImage = computed(() => isStandardImage(props.image));
+const pinnedColor = ref<{ hex: string; rgba: number[] }>();
+const sampledColor = computed(
+    () =>
+        pinnedColor.value ??
+        (pixelData.value?.rgba && pixelData.value.hex
+            ? { hex: pixelData.value.hex, rgba: pixelData.value.rgba }
+            : undefined)
+);
+const copiedColor = ref(false);
+
+/** Sample the clicked pixel exactly; a second click resumes live sampling. */
+async function pinColor(event: MouseEvent) {
+    if (
+        !standardImage.value ||
+        !props.inspect ||
+        props.drawing ||
+        props.cropping
+    ) {
+        return;
+    }
+    copiedColor.value = false;
+    if (pinnedColor.value) {
+        pinnedColor.value = undefined;
+        return;
+    }
+    const point = imagePoint(event);
+    if (!point) {
+        return;
+    }
+    try {
+        const color = await previewPixel(
+            props.image,
+            Math.min(sourceHeight.value - 1, Math.floor(point.row)),
+            Math.min(sourceWidth.value - 1, Math.floor(point.column))
+        );
+        if (props.inspect && color.hex && color.rgba) {
+            pinnedColor.value = { hex: color.hex, rgba: color.rgba };
+        }
+    } catch (cause) {
+        pixelError.value =
+            cause instanceof Error ? cause.message : "Unable to sample color.";
+    }
+}
+
+/** Copy the selected display RGB color for use in other editing tools. */
+async function copyColor() {
+    if (!sampledColor.value) {
+        return;
+    }
+    await navigator.clipboard.writeText(sampledColor.value.hex);
+    copiedColor.value = true;
+}
+
+watch(
+    () => [props.inspect, props.image],
+    () => {
+        pinnedColor.value = undefined;
+        copiedColor.value = false;
+    }
+);
 
 const pixelPosition = ref<PixelPosition>();
 const pixelData = ref<PixelData>();
@@ -336,6 +411,22 @@ const imageAxes = computed(
 );
 
 const view = computed(() => props.navigation ?? DEFAULT_IMAGE_VIEW);
+const zoomStatusVisible = ref(view.value.zoom !== 1);
+let zoomStatusTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Briefly reveal fit status; magnified views keep their zoom level visible. */
+function showZoomStatus() {
+    clearTimeout(zoomStatusTimer);
+    zoomStatusVisible.value = true;
+    if (view.value.zoom === 1) {
+        zoomStatusTimer = setTimeout(() => {
+            zoomStatusVisible.value = false;
+        }, 1500);
+    }
+}
+
+watch(() => view.value.zoom, showZoomStatus);
+
 let linkPointer: Pick<MouseEvent, "clientX" | "clientY"> | undefined;
 
 watch(
@@ -383,7 +474,6 @@ function changeZoom(zoom: number) {
 /** Wheel zoom anchors the source location underneath the pointer. */
 function zoomWheel(event: WheelEvent) {
     if (
-        !(props.linked || props.navigation) ||
         props.drawing ||
         props.cropping ||
         !viewport.value ||
@@ -417,9 +507,9 @@ function zoomWheel(event: WheelEvent) {
 /** Pan only image content; drawing and crop gestures keep their existing controls. */
 function startPan(event: PointerEvent) {
     if (
-        !(props.linked || props.navigation) ||
         props.drawing ||
         props.cropping ||
+        (props.inspect && standardImage.value) ||
         event.button !== 0 ||
         !rect.value.width
     ) {
@@ -467,13 +557,9 @@ function hoverLink(event: Pick<MouseEvent, "clientX" | "clientY">) {
     );
 }
 
-/** Offer keyboard equivalents for linked navigation and fitting. */
+/** Offer keyboard equivalents for image navigation and fitting. */
 function navigationKey(event: KeyboardEvent) {
-    if (
-        !(props.linked || props.navigation) ||
-        props.drawing ||
-        props.cropping
-    ) {
+    if (props.drawing || props.cropping) {
         return;
     }
     if (event.key === "+" || event.key === "=") {
@@ -739,6 +825,12 @@ function loaded(event: Event) {
 
     naturalWidth.value = image.naturalWidth;
     naturalHeight.value = image.naturalHeight;
+    if (standardImage.value && (!props.image.width || !props.image.height)) {
+        emit("dimensions", {
+            width: image.naturalWidth,
+            height: image.naturalHeight
+        });
+    }
     refreshPixel();
 }
 
@@ -851,6 +943,7 @@ onMounted(() => {
     }
 });
 onBeforeUnmount(() => {
+    clearTimeout(zoomStatusTimer);
     emit("linkCursor", undefined);
     leavePixel();
     observer?.disconnect();
@@ -886,24 +979,6 @@ onBeforeUnmount(() => {
     left: 9px;
 }
 
-.linked-navigation {
-    position: absolute;
-    bottom: 5px;
-    right: 5px;
-    z-index: 5;
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    background: var(--nova-surface);
-    padding: 3px;
-    border-radius: 4px;
-    font-size: 11px;
-}
-
-.linked-navigation button {
-    cursor: pointer;
-}
-
 .slice-image {
     display: grid;
     --axis-width: 0px;
@@ -934,6 +1009,31 @@ onBeforeUnmount(() => {
     min-height: 0;
     min-width: 0;
     overflow: hidden;
+}
+
+.image-zoom-status {
+    opacity: 1;
+    transition: opacity 300ms ease;
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    padding: 3px 6px;
+    border-radius: 3px;
+    background: var(--nova-surface);
+    color: var(--nova-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.image-zoom-status.is-faded {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .image-zoom-status {
+        transition: none;
+    }
 }
 
 .slice-viewport img {
@@ -1006,6 +1106,29 @@ onBeforeUnmount(() => {
 
 .slice-viewport.inspecting {
     cursor: crosshair;
+}
+
+.slice-viewport.eyedropper {
+    cursor: crosshair;
+}
+
+.eyedropper-color {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.eyedropper-swatch {
+    width: 24px;
+    height: 24px;
+    border: 1px solid currentColor;
+    display: inline-block;
+}
+
+.eyedropper-color button {
+    pointer-events: auto;
+    cursor: pointer;
 }
 
 .pixel-readout {

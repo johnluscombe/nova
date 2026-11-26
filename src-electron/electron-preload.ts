@@ -106,6 +106,17 @@ contextBridge.exposeInMainWorld("images", {
             band
         ),
     pathForFile: (file: File) => webUtils.getPathForFile(file),
+    edit: (filePath, png) => ipcRenderer.invoke("image:edit", filePath, png),
+    editorSource: filePath =>
+        ipcRenderer.invoke("image:editor-source", filePath),
+    transform: (filePath, operation, width, height) =>
+        ipcRenderer.invoke(
+            "image:transform",
+            filePath,
+            operation,
+            width,
+            height
+        ),
     crop: (filePath, pluginId, selection, band) =>
         ipcRenderer.invoke("image:crop", filePath, pluginId, selection, band),
     createSidd: (filePath, pluginId, settings) =>

@@ -11,8 +11,8 @@ import type { Scaling } from "../../../../src/types/scaling.ts";
 import type { ColorScale } from "../../../../src/types/color-scale.ts";
 import path from "node:path";
 import type { ImagePlugin } from "../../../image-plugins.ts";
-import { readFile, writeFile } from "node:fs/promises";
-import { nativeImage } from "electron";
+import { writeFile } from "node:fs/promises";
+import { decodeStandardImage } from "../../standard-image.ts";
 
 const PREVIEW_MAX_WIDTH = 1600;
 
@@ -35,7 +35,7 @@ const NUMERICAL_RASTER_EXTENSIONS: readonly string[] = [
     ".envi"
 ];
 
-/** Numerical rasters use the shared worker; PNG and JPEG use Electron's decoder. */
+/** Numerical rasters use the shared worker; standard images use a shared cross-platform decoder. */
 function isNumericalRaster(filePath: string): boolean {
     return NUMERICAL_RASTER_EXTENSIONS.includes(
         path.extname(filePath).toLowerCase()
@@ -101,7 +101,7 @@ export default {
             return cropImage(filePath, directory, selection, parameters);
         }
 
-        const image = nativeImage.createFromBuffer(await readFile(filePath));
+        const image = await decodeStandardImage(filePath);
 
         if (image.isEmpty()) {
             throw new Error("Unable to decode the source image.");
@@ -121,7 +121,7 @@ export default {
     },
 
     /**
-     * Decode a PNG or JPEG and return source dimensions plus a bounded PNG
+     * Decode a standard still image and return source dimensions plus a bounded PNG
      * preview.
      */
     async open(
@@ -140,10 +140,10 @@ export default {
             );
         }
 
-        const image = nativeImage.createFromBuffer(await readFile(filePath));
+        const image = await decodeStandardImage(filePath);
 
         if (image.isEmpty()) {
-            throw new Error("Unable to decode this JPG/PNG image.");
+            throw new Error("Unable to decode this image.");
         }
 
         const { width, height } = image.getSize();

@@ -7,6 +7,11 @@ export interface PixelData {
     value: number | null;
 
     valueLabel: string;
+
+    /** Display color for ordinary-image eyedroppers (alpha is 0–255). */
+    rgba?: [number, number, number, number];
+
+    hex?: string;
 }
 
 /**

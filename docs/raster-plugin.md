@@ -1,6 +1,6 @@
 # Raster plugin
 
-The bundled `nova.raster` plugin owns JPG/JPEG, PNG, ordinary TIFF (`.tif`/`.tiff`), and ENVI.
+The bundled `nova.raster` plugin owns JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, ordinary TIFF (`.tif`/`.tiff`), and ENVI.
 Recognized native Capella/ICEYE SLC TIFFs use [Scientific Imagery](native-slc.md).
 Its Python readers live in `src-electron/electron-assets/plugins/raster/backend/readers/`:
 `tiff.py` handles ordinary TIFF, `geotiff.py` handles georeferenced TIFF, and
@@ -11,8 +11,21 @@ Shared Python format names and labels live in `raster/backend/constants.py`; the
 TypeScript entry point's numerical format extensions live in `raster/index.ts`.
 
 These images use the **Image** ribbon tab. Controls follow image capabilities:
-TIFF provides original numerical samples, while PNG/JPEG use preview-based
-inspection, slicing, and statistics. PNG/JPEG decoding requires no Python.
+TIFF and ENVI provide numerical source samples and scientific analysis controls.
+Standard images use the ordinary editor: eyedropper, zoom, crop, rotate/flip, and
+Adjust. Standard-image import, inspection, crop, rotation, adjustments, and PNG/JPEG
+export require no Python. GIF and animated WebP/AVIF inputs open as a still image
+from the first frame; ICO opens its default selected image. Frame/animation editing
+is not supported. Original-format Save copies the source bytes, preserving an
+unedited animation; edited images are lossless PNGs.
+
+PNG/JPEG use Electron's native decoder. WebP, GIF, BMP, AVIF, and ICO use Chromium
+in an isolated hidden decoder window so their import does not depend on operating
+system image codecs. Previews and analysis use a frozen PNG, keeping the eyedropper
+and editing tools consistent. New-format sources are limited to 128 MB, 64
+megapixels, and 16,384 pixels per side. The decoder is closed after each operation.
+These are display images, not HDR or scientific-value-preserving imports. HEIC/HEIF,
+RAW-camera files, and WebM video are not supported by this reader.
 
 ## TIFF setup
 

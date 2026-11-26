@@ -42,6 +42,22 @@ export async function chooseFile(
 /** Select the tab that owns a built-in ribbon control. */
 export async function selectRibbonFor(page: Page, label: string) {
     const imageTools = [
+        "Zoom In",
+        "Zoom Out",
+        "Fit",
+        "Undo",
+        "Redo",
+        "Draw",
+        "Resize",
+        "Erase",
+        "Adjust",
+        "Rotate",
+        "Flip",
+        "Eyedropper",
+        "Rotate Left",
+        "Rotate Right",
+        "Flip Horizontal",
+        "Flip Vertical",
         "Attach Metadata",
         "Metadata",
         "Axes",
@@ -75,5 +91,22 @@ export async function selectRibbonFor(page: Page, label: string) {
  */
 export async function clickRibbon(page: Page, label: string) {
     await selectRibbonFor(page, label);
-    await page.getByRole("button", { name: label, exact: true }).click();
+    if (
+        [
+            "Rotate Left",
+            "Rotate Right",
+            "Flip Horizontal",
+            "Flip Vertical"
+        ].includes(label)
+    ) {
+        await page
+            .getByRole("button", {
+                name: label.startsWith("Rotate") ? "Rotate" : "Flip",
+                exact: true
+            })
+            .click();
+        await page.getByRole("menuitem", { name: label, exact: true }).click();
+    } else {
+        await page.getByRole("button", { name: label, exact: true }).click();
+    }
 }

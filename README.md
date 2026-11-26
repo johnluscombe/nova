@@ -127,7 +127,7 @@ Drag a `.scenario` file into Nova to open it, or drop images into an open scenar
 to create image widgets. Multiple images can be dropped together. When dropping
 a scenario and images together, Nova opens the scenario first.
 
-Bundled plugins support JPG/PNG, SVG, TIFF (`.tif`/`.tiff`), and SICD/SIDD-in-NITF radar imagery, CPHD phase history, and CRSD 1.0 receive signals.
+Bundled plugins support JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, SVG, TIFF (`.tif`/`.tiff`), and SICD/SIDD-in-NITF radar imagery, CPHD phase history, and CRSD 1.0 receive signals.
 See [image plugins](docs/image-plugins.md), [Raster/TIFF setup](docs/raster-plugin.md),
 and [Scientific Imagery setup](docs/scientific-imagery-plugin.md).
 The Settings dialog configures the percentiles displayed in Statistics.
@@ -157,7 +157,17 @@ Use **Image → Edit → Scaling** on SICD images or their slice graphs to selec
 complex components, phase, power, or calibrated radar quantities when available.
 Image scaling is saved with the scenario. See [SICD scaling](docs/scientific-imagery-plugin.md#scaling).
 
-Enable **View → Pixel Values** to see pixel coordinates and values while hovering
+For standard raster images and SVGs, **Image → View → Eyedropper** shows HEX/RGBA
+colors and lets you pin and copy samples. **History** contains Undo/Redo;
+**Transform** contains Crop, Resize, and Rotate/Flip menus; **Tools** contains
+Draw, Erase, and Adjust. Draw supports freehand strokes, lines, rectangles, and
+ellipses with outline/fill colors. Adjust provides background removal, brightness,
+contrast, recoloring, artistic effects, and transparency. Editing dialogs offer
+preview and Apply/Cancel controls. Undo/Redo supports Ctrl/Cmd+Z and
+Ctrl/Cmd+Shift+Z (Ctrl+Y also redoes). Edits update the current window; raster
+transforms produce full-resolution PNGs and SVG rotation/flip retain vectors.
+
+For scientific imagery, enable **View → Pixel Values** to see pixel coordinates and values while hovering
 over an image. SICD reads exact source values in the selected scaling mode;
 SIDD and TIFF read source intensity or RGB luminance. Other formats report preview luminance.
 
@@ -182,8 +192,9 @@ with regional percentiles; **Clear Region** restores whole-image statistics.
 Selections follow scaling changes and are saved in scenarios. See
 [polygon regions](docs/regions.md).
 
-PNG/JPG/SVG images provide whole-image preview-luminance percentiles automatically,
-so Statistics is available immediately without a polygon selection.
+Standard display formats use editor tools rather than scientific axes, slicing,
+statistics, or metadata attachment. Animated GIF/WebP/AVIF imports use the first
+frame; edited output is a still PNG. See [Raster formats](docs/raster-plugin.md).
 
 CRSD support initially covers the first receive channel of uncompressed CRSD 1.0
 SAR/receive products: complex scaling, source inspection, statistics, slicing,

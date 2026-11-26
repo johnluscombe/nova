@@ -214,14 +214,23 @@ export interface ImageAPI {
      */
     save(filePath: string, options?: ImageSaveOptions): Promise<string | null>;
 
+    /** Read the original ordinary image for full-resolution color sampling. */
+    editorSource(filePath: string): Promise<string>;
+
+    /** Persist an edited ordinary image as lossless PNG data. */
+    edit(filePath: string, png: string): Promise<ImageInfo>;
+
+    /** Create a persistent rotated or reflected ordinary image. */
+    transform(
+        filePath: string,
+        operation: import("./image-edit").ImageTransform,
+        width: number,
+        height: number
+    ): Promise<ImageInfo>;
+
     /**
-     * Create a persistent source-pixel crop and return its decoded image
-     * information.
-     *
-     * @param selection - Integer pixel edges and dimensions in the original
-     * source grid.
-     * @returns The new image; the caller controls widget creation and
-     * loading state.
+     * Create a persistent source-pixel crop and return its decoded image.
+     * @param selection - Integer edges and dimensions in the original source grid.
      */
     crop(
         filePath: string,

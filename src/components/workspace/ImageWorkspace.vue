@@ -1,5 +1,13 @@
 <template>
     <section class="image-workspace" aria-label="Image workspace">
+        <ImageEditorDialog
+            v-if="editorSession"
+            :image="editorSession.image"
+            :initial-tool="editorSession.tool"
+            :saving="editorSaving"
+            :save-error="editorError"
+            @close="editorSession = undefined"
+            @apply="applyEditor" />
         <div class="workspace-stage">
             <FormationNavigator
                 v-if="
@@ -87,6 +95,9 @@
                             <ImageSliceView
                                 v-else-if="widget.image.previewDataUrl"
                                 :image="widget.image"
+                                @dimensions="
+                                    Object.assign(widget.image, $event)
+                                "
                                 :linked="!!widget.linked"
                                 :navigation="widget.navigation"
                                 :linked-cursor="
@@ -96,20 +107,31 @@
                                 @link-cursor="updateCursor(widget, $event)"
                                 :preview-url="widget.colorPreviewDataUrl"
                                 :enabled="
-                                    !!widget.sliceEnabled && !widget.cropping
+                                    !!widget.sliceEnabled &&
+                                    !isStandardImage(widget.image) &&
+                                    !widget.cropping
                                 "
                                 :inspect="
                                     !!widget.pixelValuesEnabled &&
                                     !widget.cropping
                                 "
-                                :axes="!!widget.axesEnabled"
+                                :axes="
+                                    !!widget.axesEnabled &&
+                                    !isStandardImage(widget.image)
+                                "
                                 :drawing="
-                                    !!widget.polygonDrawing && !widget.cropping
+                                    !!widget.polygonDrawing &&
+                                    !widget.cropping &&
+                                    !isStandardImage(widget.image)
                                 "
                                 :cropping="!!widget.cropping"
                                 @crop="cropImage(widget, $event)"
                                 @cancel-crop="widget.cropping = false"
-                                :polygon="widget.region"
+                                :polygon="
+                                    isStandardImage(widget.image)
+                                        ? undefined
+                                        : widget.region
+                                "
                                 @region="selectRegion(widget, $event)"
                                 @cancel-region="widget.polygonDrawing = false"
                                 @slice="
@@ -125,6 +147,7 @@
                         <ImageStatisticsPanel
                             v-if="
                                 widget.statisticsOpen &&
+                                !isStandardImage(widget.image) &&
                                 !diagnosticProduct(widget)
                             "
                             :widget="widget"
@@ -163,8 +186,21 @@
 </template>
 
 <script setup lang="ts">
+import { useImageEditHistory } from "@/composables/useImageEditHistory";
+import { undoShortcut } from "@/utils/edit-history";
+import ImageEditorDialog from "@/components/image/ImageEditorDialog.vue";
+import type { ImageEditorTool } from "@/types/image-edit";
+import { DEFAULT_IMAGE_VIEW } from "@/types/image-link";
+import { isStandardImage, type ImageTransform } from "@/types/image-edit";
 import { useLinkedImages } from "@/composables/useLinkedImages";
-import { ref, reactive, watch, computed } from "vue";
+import {
+    ref,
+    reactive,
+    watch,
+    computed,
+    onMounted,
+    onBeforeUnmount
+} from "vue";
 import { widgetWindowSize } from "@/composables/useSettings";
 import type {
     ImageContext,
@@ -488,7 +524,11 @@ const canSlice = computed(
  * Toggle the interactive slice selectors on the active image.
  */
 function toggleSlice() {
-    if (canSlice.value && activeWidget.value) {
+    if (
+        canSlice.value &&
+        activeWidget.value &&
+        !isStandardImage(activeWidget.value.image)
+    ) {
         activeWidget.value.sliceEnabled = !activeWidget.value.sliceEnabled;
     }
 }
@@ -581,7 +621,11 @@ async function clearRegion() {
  * Toggle physical or pixel-coordinate axes on the active image.
  */
 function toggleAxes() {
-    if (canSlice.value && activeWidget.value) {
+    if (
+        canSlice.value &&
+        activeWidget.value &&
+        !isStandardImage(activeWidget.value.image)
+    ) {
         activeWidget.value.axesEnabled = !activeWidget.value.axesEnabled;
     }
 }
@@ -595,6 +639,171 @@ function togglePixelValues() {
         activeWidget.value.pixelValuesEnabled =
             !activeWidget.value.pixelValuesEnabled;
     }
+}
+
+const editHistory = useImageEditHistory(windows, (widget, image, name) =>
+    replaceEditedImage(widget, image, name, false)
+);
+
+/** Undo or redo the active standard image without changing its view or window identity. */
+async function moveEditHistory(direction: "undo" | "redo") {
+    const widget = activeWidget.value;
+    if (
+        !widget ||
+        widget.graph ||
+        editorSession.value ||
+        !isStandardImage(widget.image)
+    ) {
+        return;
+    }
+    await editHistory.move(widget, direction);
+}
+
+/** Route editing shortcuts to the active image only when no dialog or text input owns them. */
+function editHistoryKey(event: KeyboardEvent) {
+    if (editorSession.value || document.querySelector(".q-dialog")) {
+        return;
+    }
+    const direction = undoShortcut(event);
+    if (
+        !direction ||
+        !activeWidget.value ||
+        !isStandardImage(activeWidget.value.image)
+    ) {
+        return;
+    }
+    event.preventDefault();
+    void moveEditHistory(direction);
+}
+
+onMounted(() => window.addEventListener("keydown", editHistoryKey));
+onBeforeUnmount(() => window.removeEventListener("keydown", editHistoryKey));
+
+const editorSession = ref<{
+    widget: ImageWindow;
+    image: ImageInfo;
+    tool: ImageEditorTool;
+}>();
+const editorSaving = ref(false);
+const editorError = ref("");
+
+/** Open a preview session for the active standard image without changing the workspace. */
+function editImage(tool: ImageEditorTool) {
+    const widget = activeWidget.value;
+    if (
+        !widget ||
+        widget.loading ||
+        widget.graph ||
+        !isStandardImage(widget.image)
+    ) {
+        return;
+    }
+    editorError.value = "";
+    editorSession.value = { widget, image: widget.image, tool };
+}
+
+/** Persist a dialog result and replace only the original editing target, keeping its identity. */
+async function applyEditor(png: string) {
+    const session = editorSession.value;
+    if (!session || editorSaving.value) {
+        return;
+    }
+    editorSaving.value = true;
+    editorError.value = "";
+    try {
+        const image = await window.images!.edit(session.image.path, png);
+        if (
+            windows.value.includes(session.widget) &&
+            session.widget.image === session.image
+        ) {
+            replaceEditedImage(session.widget, image, session.image.name);
+        }
+        editorSession.value = undefined;
+    } catch (cause) {
+        editorError.value =
+            cause instanceof Error ? cause.message : String(cause);
+    } finally {
+        editorSaving.value = false;
+    }
+}
+
+/** Clear source-grid selections and display caches before installing edited pixels in place. */
+function replaceEditedImage(
+    widget: ImageWindow,
+    image: ImageInfo,
+    name: string,
+    record = true
+) {
+    if (record) {
+        editHistory.record(widget, image, name);
+    }
+    delete widget.region;
+    delete widget.regionResult;
+    delete widget.previewWholeStatistics;
+    delete widget.colorScale;
+    delete widget.colorPreviewDataUrl;
+    widget.polygonDrawing = false;
+    widget.cropping = false;
+    widget.displayName = name;
+    complete(widget.id, image);
+}
+
+/** Replace the current window with a persistent edit while preserving the source file. */
+async function transformImage(operation: ImageTransform) {
+    const widget = activeWidget.value;
+    if (
+        !widget ||
+        widget.graph ||
+        widget.loading ||
+        !isStandardImage(widget.image)
+    ) {
+        return;
+    }
+    const source = widget.image;
+    widget.loading = true;
+    delete widget.error;
+    try {
+        const decoded = new Image();
+        decoded.src = source.previewDataUrl!;
+        await decoded.decode();
+        const image = await window.images!.transform(
+            source.path,
+            operation,
+            source.width ?? decoded.naturalWidth,
+            source.height ?? decoded.naturalHeight
+        );
+        if (!windows.value.includes(widget)) {
+            return;
+        }
+        replaceEditedImage(widget, image, source.name);
+    } catch (cause) {
+        if (windows.value.includes(widget)) {
+            widget.error =
+                cause instanceof Error ? cause.message : String(cause);
+        }
+    } finally {
+        widget.loading = false;
+    }
+}
+
+/** Apply ribbon zoom to the active image, broadcasting only when it is linked. */
+function zoomImage(action: "in" | "out" | "fit") {
+    const widget = activeWidget.value;
+    if (!widget || !canSlice.value) {
+        return;
+    }
+    const view = widget.navigation ?? DEFAULT_IMAGE_VIEW;
+    const zoom =
+        action === "fit"
+            ? 1
+            : Math.max(
+                  1,
+                  Math.min(32, view.zoom * (action === "in" ? 1.25 : 0.8))
+              );
+    updateView(
+        widget,
+        zoom === 1 ? { ...DEFAULT_IMAGE_VIEW } : { ...view, zoom }
+    );
 }
 
 let sequence = 0;
@@ -659,6 +868,10 @@ function complete(id: number, image: ImageInfo) {
         widget.formationProductId
     );
 
+    if (widget.displayName) {
+        widget.image.name = widget.displayName;
+    }
+
     if (!formationSource.value || widget.id === activeId.value) {
         pinFormationSource(image);
 
@@ -702,6 +915,7 @@ function snapshot(): SavedImageWindow[] {
         .filter(widget => widget.image.pluginId && !widget.graph)
         .map(widget => ({
             id: widget.id,
+            ...(widget.displayName ? { displayName: widget.displayName } : {}),
             ...(widget.linked ? { linked: true } : {}),
             ...(widget.navigation
                 ? { navigation: { ...widget.navigation } }
@@ -748,14 +962,21 @@ function snapshot(): SavedImageWindow[] {
  * and formation navigation.
  */
 function hydrate(saved: RestoredImageWindow[]) {
+    editHistory.clear();
     formationSource.value = undefined;
     windows.value = saved.map(widget => ({
         id: widget.id,
+        ...(widget.displayName ? { displayName: widget.displayName } : {}),
         ...(widget.linked ? { linked: true } : {}),
         ...(widget.navigation ? { navigation: { ...widget.navigation } } : {}),
         ...(widget.colorScale ? { colorScale: widget.colorScale } : {}),
         image: productWindowImage(
-            resolveMetadataAxes(widget.image, widget.metadataAxesSource),
+            resolveMetadataAxes(
+                widget.displayName
+                    ? { ...widget.image, name: widget.displayName }
+                    : widget.image,
+                widget.metadataAxesSource
+            ),
             widget.formationProductId
         ),
         ...(widget.formationProductId
@@ -866,7 +1087,11 @@ watch(
                 !!widget.image.path &&
                 !savingImage.value,
             available: !!widget,
+            ...editHistory.state(widget),
+            canZoom: canSlice.value,
+            zoom: widget?.navigation?.zoom ?? 1,
             scientific: !!source?.imageTab,
+            standard: !!source && !widget?.graph && isStandardImage(source),
             tabLabel: source?.imageTab ?? source?.pluginName ?? "Processing",
             canCreateSidd:
                 !!widget &&
@@ -961,6 +1186,10 @@ defineExpose({
     hydrate,
     snapshot,
     toggleMetadata,
+    zoomImage,
+    transformImage,
+    editImage,
+    moveEditHistory,
     attachMetadata,
     toggleStatistics,
     toggleSlice,
