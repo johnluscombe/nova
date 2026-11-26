@@ -13,7 +13,9 @@ def main():
     x, y = (columns - 128) / 80, (rows - 96) / 60
     elevation = 100 + 350 * np.exp(-(x * x + y * y)) + 20 * np.sin(x * 5)
     backscatter = (
-        -30 + 22 * np.exp(-((x - 0.5) ** 2 + (y + 0.3) ** 2)) + 3 * np.cos(y * 8)
+        -30
+        + 22 * np.exp(-((x - 0.5) ** 2 + (y + 0.3) ** 2))
+        + 3 * np.cos(y * 8)
     )
     values = np.stack([elevation, backscatter]).astype("float32")
     missing = (rows < 40) & (columns < 55)
@@ -46,7 +48,10 @@ def main():
     from rasterio.shutil import copy
 
     copy(
-        output, output.with_name("synthetic-cog.tif"), driver="COG", compress="DEFLATE"
+        output,
+        output.with_name("synthetic-cog.tif"),
+        driver="COG",
+        compress="DEFLATE",
     )
     print(output)
 

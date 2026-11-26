@@ -61,7 +61,16 @@ NISAR_COORDINATE_ROUNDING_ULPS: Final = 4
 
 POLARIZATIONS = ("HH", "HV", "VH", "VV", "LH", "LV", "RH", "RV")
 # Products store upper-triangle terms; do not invent their missing conjugates.
-GCOV_CROSS_TERMS = ("HHHV", "HHVH", "HHVV", "HVVH", "HVVV", "VHVV", "LHLV", "RHRV")
+GCOV_CROSS_TERMS = (
+    "HHHV",
+    "HHVH",
+    "HHVV",
+    "HVVH",
+    "HVVV",
+    "VHVV",
+    "LHLV",
+    "RHRV",
+)
 
 
 def local(root: h5py.Group, path: str) -> h5py.Group | h5py.Dataset | None:
@@ -79,12 +88,16 @@ def local(root: h5py.Group, path: str) -> h5py.Group | h5py.Dataset | None:
             return None
 
         if not isinstance(value.get(part, getlink=True), h5py.HardLink):
-            raise ValueError("NISAR external and soft HDF5 links are not supported")
+            raise ValueError(
+                "NISAR external and soft HDF5 links are not supported"
+            )
 
         value = value[part]
 
     if isinstance(value, h5py.Dataset) and (value.is_virtual or value.external):
-        raise ValueError("NISAR datasets must be stored inside the product file")
+        raise ValueError(
+            "NISAR datasets must be stored inside the product file"
+        )
 
     return value
 
@@ -139,13 +152,19 @@ def decode(values: Samples) -> Samples:
 
     if values.dtype.names == HDF5_COMPLEX_COMPONENT_FIELDS:
         real_values = values[HDF5_COMPLEX_REAL_FIELD].astype(np.float64)
-        imaginary_values = values[HDF5_COMPLEX_IMAGINARY_FIELD].astype(np.float64)
+        imaginary_values = values[HDF5_COMPLEX_IMAGINARY_FIELD].astype(
+            np.float64
+        )
         return real_values + 1j * imaginary_values
 
-    return values.astype(np.complex128 if values.dtype.kind == "c" else np.float64)
+    return values.astype(
+        np.complex128 if values.dtype.kind == "c" else np.float64
+    )
 
 
-def coordinate(group: h5py.Group, name: str, length: int) -> tuple[float, float] | None:
+def coordinate(
+    group: h5py.Group, name: str, length: int
+) -> tuple[float, float] | None:
     """Validate a full uniform center-coordinate vector in bounded blocks.
 
     Args:
@@ -179,7 +198,9 @@ def coordinate(group: h5py.Group, name: str, length: int) -> tuple[float, float]
     )
 
     for start in range(0, length, NISAR_COORDINATE_BLOCK_SAMPLES):
-        values = data[start : start + NISAR_COORDINATE_BLOCK_SAMPLES].astype(np.float64)
+        values = data[start : start + NISAR_COORDINATE_BLOCK_SAMPLES].astype(
+            np.float64
+        )
         expected = first + np.arange(start, start + len(values)) * step
         if not np.all(np.isfinite(values)) or not np.allclose(
             values,
@@ -218,8 +239,12 @@ class NisarReader:
                     "Expected a NISAR supported imagery/interferometric HDF5 product with science layers"
                 )
 
-            if type(selection) is not int or not 1 <= selection <= len(self.products):
-                raise ValueError("NISAR layer selection is outside the available range")
+            if type(selection) is not int or not 1 <= selection <= len(
+                self.products
+            ):
+                raise ValueError(
+                    "NISAR layer selection is outside the available range"
+                )
 
             self.selection = selection
             self.product = self.products[selection - 1]
@@ -356,9 +381,15 @@ class NisarReader:
             ("frameNumber", "Frame number"),
             ("orbitPassDirection", "Orbit direction"),
             ("lookDirection", "Look direction"),
-            ("referenceZeroDopplerStartTime", "Reference acquisition start (UTC)"),
+            (
+                "referenceZeroDopplerStartTime",
+                "Reference acquisition start (UTC)",
+            ),
             ("referenceZeroDopplerEndTime", "Reference acquisition end (UTC)"),
-            ("secondaryZeroDopplerStartTime", "Secondary acquisition start (UTC)"),
+            (
+                "secondaryZeroDopplerStartTime",
+                "Secondary acquisition start (UTC)",
+            ),
             ("secondaryZeroDopplerEndTime", "Secondary acquisition end (UTC)"),
             ("zeroDopplerStartTime", "Acquisition start (UTC)"),
             ("zeroDopplerEndTime", "Acquisition end (UTC)"),
@@ -380,7 +411,9 @@ class NisarReader:
                 else:
                     time_reference = str(units)
 
-                info["Time reference"] = time_reference[:NISAR_MAX_METADATA_CHARACTERS]
+                info["Time reference"] = time_reference[
+                    :NISAR_MAX_METADATA_CHARACTERS
+                ]
 
         if product["kind"] == PRODUCT_GCOV:
             info["Layer scope"] = (
@@ -443,11 +476,15 @@ class NisarReader:
             )
 
         storage_group = (
-            HDF5_SWATHS_GROUP if kind in RADAR_GRID_PRODUCTS else HDF5_GRIDS_GROUP
+            HDF5_SWATHS_GROUP
+            if kind in RADAR_GRID_PRODUCTS
+            else HDF5_GRIDS_GROUP
         )
         container = local(root, f"{kind}/{storage_group}")
         if not isinstance(container, h5py.Group):
-            raise ValueError("NISAR product is missing its science raster group")
+            raise ValueError(
+                "NISAR product is missing its science raster group"
+            )
 
         for frequency in NISAR_FREQUENCIES:
             self._collect_frequency(
@@ -481,13 +518,17 @@ class NisarReader:
             from .nisar_insar import discover_layers
 
             self.products.extend(
-                discover_layers(group, kind, instrument, frequency, identification)
+                discover_layers(
+                    group, kind, instrument, frequency, identification
+                )
             )
             return
 
         polarizations = sorted(POLARIZATIONS)
         if kind == PRODUCT_GCOV:
-            diagonal_terms = [polarization * 2 for polarization in polarizations]
+            diagonal_terms = [
+                polarization * 2 for polarization in polarizations
+            ]
             terms = diagonal_terms + list(GCOV_CROSS_TERMS)
         else:
             terms = polarizations
@@ -551,7 +592,9 @@ class NisarReader:
         height, width = self.dataset.shape
         group = product["group"]
         if product["kind"] in RADAR_GRID_PRODUCTS:
-            column_coordinates = coordinate(group, HDF5_SLANT_RANGE_FIELD, width)
+            column_coordinates = coordinate(
+                group, HDF5_SLANT_RANGE_FIELD, width
+            )
             row_coordinates = coordinate(
                 product["container"], HDF5_ZERO_DOPPLER_TIME_FIELD, height
             )

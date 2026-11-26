@@ -89,7 +89,9 @@ class SiddReaderTests(unittest.TestCase):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", DeprecationWarning)
 
-                with SIDDWriter(str(file), metadata, check_existence=False) as writer:
+                with SIDDWriter(
+                    str(file), metadata, check_existence=False
+                ) as writer:
                     writer.write_chip(data)
         finally:
             logging.disable(previous)
@@ -102,12 +104,22 @@ class SiddReaderTests(unittest.TestCase):
                     data = np.arange(32, dtype="uint8").reshape(4, 8)
                     self.fixture(file, data, version=version)
                     result = reader.render(str(file))
-                    self.assertEqual((result["width"], result["height"]), (8, 4))
-                    self.assertEqual(result["metadata"]["Format"], "SIDD / NITF")
-                    self.assertEqual(result["metadata"]["Product"], "Synthetic SIDD")
+                    self.assertEqual(
+                        (result["width"], result["height"]), (8, 4)
+                    )
+                    self.assertEqual(
+                        result["metadata"]["Format"], "SIDD / NITF"
+                    )
+                    self.assertEqual(
+                        result["metadata"]["Product"], "Synthetic SIDD"
+                    )
                     self.assertNotIn("scalingOptions", result)
-                    self.assertEqual(result["statistics"]["100th percentile"], 31)
-                    png = base64.b64decode(result["previewDataUrl"].split(",")[1])
+                    self.assertEqual(
+                        result["statistics"]["100th percentile"], 31
+                    )
+                    png = base64.b64decode(
+                        result["previewDataUrl"].split(",")[1]
+                    )
                     self.assertEqual(struct.unpack(">II", png[16:24]), (8, 4))
                     self.assertEqual(png[25], 0)
                     length = struct.unpack(">I", png[33:37])[0]
@@ -115,7 +127,9 @@ class SiddReaderTests(unittest.TestCase):
                         zlib.decompress(png[41 : 41 + length])[:9],
                         b"\x00" + data[0].tobytes(),
                     )
-                    self.assertEqual(reader.pixel_image(str(file), 2, 3)["value"], 19)
+                    self.assertEqual(
+                        reader.pixel_image(str(file), 2, 3)["value"], 19
+                    )
 
     def test_mono16_rgb_source_slices_and_pixels(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -125,7 +139,9 @@ class SiddReaderTests(unittest.TestCase):
                     data = (
                         np.arange(32, dtype="uint16").reshape(4, 8) * 1000
                         if encoding == "MONO16I"
-                        else np.tile(np.array([255, 0, 0], dtype="uint8"), (4, 8, 1))
+                        else np.tile(
+                            np.array([255, 0, 0], dtype="uint8"), (4, 8, 1)
+                        )
                     )
                     self.fixture(file, data, encoding)
                     result = reader.render(str(file))
@@ -133,7 +149,9 @@ class SiddReaderTests(unittest.TestCase):
                     self.assertAlmostEqual(
                         result["statistics"]["100th percentile"], expected
                     )
-                    png = base64.b64decode(result["previewDataUrl"].split(",")[1])
+                    png = base64.b64decode(
+                        result["previewDataUrl"].split(",")[1]
+                    )
                     self.assertEqual(png[25], 0 if encoding == "MONO16I" else 2)
 
                     if encoding == "RGB24I":
@@ -149,7 +167,8 @@ class SiddReaderTests(unittest.TestCase):
                     self.assertEqual(len(row["points"]), 8)
                     self.assertEqual(len(col["points"]), 4)
                     self.assertAlmostEqual(
-                        pixel["value"], 19000 if encoding == "MONO16I" else 54.213
+                        pixel["value"],
+                        19000 if encoding == "MONO16I" else 54.213,
                     )
                     self.assertEqual(pixel["valueLabel"], row["valueLabel"])
                     self.assertEqual(pixel["value"], row["points"][3]["value"])
@@ -168,7 +187,9 @@ class SiddReaderTests(unittest.TestCase):
 
                     for operation in (
                         lambda: reader.render(str(file), "real"),
-                        lambda: reader.slice_image(str(file), "horizontal", 0, "power"),
+                        lambda: reader.slice_image(
+                            str(file), "horizontal", 0, "power"
+                        ),
                         lambda: reader.pixel_image(str(file), 0, 0, "rcs"),
                         lambda: reader.slice_image(str(file), "vertical", 8),
                         lambda: reader.pixel_image(str(file), -1, 0),

@@ -76,7 +76,9 @@ def data_path(file_path: PathInput) -> Path:
 class EnviReader(GeoTiffReader):
     """Reuse source operations for real-valued ENVI bands, preserving stored values."""
 
-    def __init__(self, file_path: PathInput, max_pixels: int, band: int = 1) -> None:
+    def __init__(
+        self, file_path: PathInput, max_pixels: int, band: int = 1
+    ) -> None:
         """Open only the ENVI driver, rejecting unrelated .img/.dat containers.
 
         Args:
@@ -85,7 +87,9 @@ class EnviReader(GeoTiffReader):
             band: One-based source band index.
         """
 
-        super().__init__(data_path(file_path), max_pixels, band, driver=FORMAT_ENVI)
+        super().__init__(
+            data_path(file_path), max_pixels, band, driver=FORMAT_ENVI
+        )
 
     def metadata(self) -> Metadata:
         """Describe ENVI storage and selected-band spectral metadata alongside CRS."""
@@ -129,7 +133,8 @@ class EnviReader(GeoTiffReader):
             "rasterBand": self.band,
             "rasterBandCount": self.dataset.count,
             "rasterBandNames": [
-                (name or f"Band {index}")[:MAX_BAND_NAME_CHARACTERS] + f" ({index})"
+                (name or f"Band {index}")[:MAX_BAND_NAME_CHARACTERS]
+                + f" ({index})"
                 for index, name in enumerate(self.dataset.descriptions, 1)
             ],
         }
@@ -174,7 +179,9 @@ class EnviReader(GeoTiffReader):
 
             for band in range(1, data.count + 1):
                 if data.descriptions[band - 1]:
-                    target.set_band_description(band, data.descriptions[band - 1])
+                    target.set_band_description(
+                        band, data.descriptions[band - 1]
+                    )
 
                 target.update_tags(band, **data.tags(band))
 
@@ -193,7 +200,9 @@ class EnviReader(GeoTiffReader):
                         target.write(
                             data.read(
                                 band,
-                                window=Window(left + column, top + row, columns, rows),
+                                window=Window(
+                                    left + column, top + row, columns, rows
+                                ),
                             ),
                             band,
                             window=Window(column, row, columns, rows),

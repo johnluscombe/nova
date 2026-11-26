@@ -13,7 +13,10 @@ import numpy as np
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
-    0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
+    0,
+    str(
+        ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    ),
 )
 
 from enums import ReaderType
@@ -82,7 +85,9 @@ class ReaderSessionTests(unittest.TestCase):
         self.assertIs(raised.exception, failure)
         self.assertEqual(reader.close_count, 1)
 
-    def test_failed_open_can_be_retried_without_closing_an_unowned_handle(self) -> None:
+    def test_failed_open_can_be_retried_without_closing_an_unowned_handle(
+        self,
+    ) -> None:
         reader = FakeReader()
         opener = Mock(side_effect=[OSError("missing source"), reader])
         session = ReaderSession("source", opener)
@@ -108,7 +113,9 @@ class ReaderSessionTests(unittest.TestCase):
         opener.assert_called_once()
         self.assertEqual(reader.close_count, 1)
 
-    def test_region_analysis_borrows_source_and_preserves_result_schema(self) -> None:
+    def test_region_analysis_borrows_source_and_preserves_result_schema(
+        self,
+    ) -> None:
         reader = FakeReader()
         vertices = [
             dict(row=0, column=0),
@@ -123,14 +130,18 @@ class ReaderSessionTests(unittest.TestCase):
                 (grid.top, grid.bottom, grid.left, grid.right, grid.step),
                 (0, 2, 0, 3, 1),
             )
-            result = RegionAnalysis(source, vertices, grid, "amplitude", 0).statistics()
+            result = RegionAnalysis(
+                source, vertices, grid, "amplitude", 0
+            ).statistics()
             self.assertEqual(result["sampleCount"], 6)
             self.assertFalse(result["sampled"])
             self.assertEqual(result["statistics"]["100th percentile"], 6)
             self.assertEqual(reader.close_count, 0)
         self.assertEqual(reader.close_count, 1)
 
-    def test_region_validation_failure_still_closes_the_factory_reader(self) -> None:
+    def test_region_validation_failure_still_closes_the_factory_reader(
+        self,
+    ) -> None:
         reader = FakeReader()
         with patch("readers.open_image_reader", return_value=reader):
             with self.assertRaisesRegex(ValueError, "vertices"):
@@ -139,7 +150,11 @@ class ReaderSessionTests(unittest.TestCase):
 
     def test_region_read_failure_still_closes_the_factory_reader(self) -> None:
         reader = FakeReader()
-        vertices = [dict(row=0, column=0), dict(row=0, column=3), dict(row=2, column=0)]
+        vertices = [
+            dict(row=0, column=0),
+            dict(row=0, column=3),
+            dict(row=2, column=0),
+        ]
         with (
             patch("readers.open_image_reader", return_value=reader),
             patch.object(reader, "read", side_effect=OSError("decode failed")),

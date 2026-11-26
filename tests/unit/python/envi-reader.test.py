@@ -90,13 +90,17 @@ class EnviTests(unittest.TestCase):
                     try:
                         actual = reader.read(slice(0, 4, 2), slice(0, 6, 2))
                         self.assertTrue(np.isnan(actual[0, 0]))
-                        np.testing.assert_array_equal(actual[1], values[0, 2, ::2])
+                        np.testing.assert_array_equal(
+                            actual[1], values[0, 2, ::2]
+                        )
                     finally:
                         reader.close()
                     set_tiff_band(2)
                     selected = render(str(file))
                     self.assertEqual(selected["rasterBand"], 2)
-                    self.assertEqual(selected["metadata"]["Good band flag"], "0")
+                    self.assertEqual(
+                        selected["metadata"]["Good band flag"], "0"
+                    )
                     reader = open_image_reader(str(file))
                     try:
                         np.testing.assert_array_equal(
@@ -116,7 +120,8 @@ class EnviTests(unittest.TestCase):
             )
             result = slice_image(str(file), "horizontal", 2)
             self.assertEqual(
-                [point["value"] for point in result["points"]], values[1, 2].tolist()
+                [point["value"] for point in result["points"]],
+                values[1, 2].tolist(),
             )
             region = region_image(
                 str(file),
@@ -132,7 +137,11 @@ class EnviTests(unittest.TestCase):
                 left=1, top=1, width=3, height=2, sourceWidth=6, sourceHeight=4
             )
             cropped = crop_image(
-                str(file), folder, selection, open_image_reader, tiff_decode_guard
+                str(file),
+                folder,
+                selection,
+                open_image_reader,
+                tiff_decode_guard,
             )
             with rasterio.open(cropped["path"]) as data:
                 self.assertEqual(data.driver, "GTiff")

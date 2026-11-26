@@ -5,7 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from constants import ERROR_COMPLEX_SCALING_UNAVAILABLE, ERROR_SCALING_UNAVAILABLE
+from constants import (
+    ERROR_COMPLEX_SCALING_UNAVAILABLE,
+    ERROR_SCALING_UNAVAILABLE,
+)
 from enums import ReaderType, ScalingMode
 from readers import complex_metadata
 from ribbon.edit.scaling import scaling_options

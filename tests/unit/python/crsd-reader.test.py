@@ -16,9 +16,13 @@ from lxml import etree
 import sarkit.crsd as skcrsd
 
 ROOT = Path(__file__).resolve().parents[3]
-PLUGIN = ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+PLUGIN = (
+    ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+)
 sys.path.insert(0, str(PLUGIN))
-spec = importlib.util.spec_from_file_location("crsd_worker", PLUGIN / "reader.py")
+spec = importlib.util.spec_from_file_location(
+    "crsd_worker", PLUGIN / "reader.py"
+)
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
 
@@ -40,7 +44,9 @@ class CrsdReaderTests(unittest.TestCase):
         and per-vector amplitude factors are test data, not a physical collection.
         """
 
-        xml = etree.parse(str(ROOT / "tests/fixtures/crsd/example-crsd-1.0.xml"))
+        xml = etree.parse(
+            str(ROOT / "tests/fixtures/crsd/example-crsd-1.0.xml")
+        )
         if variant == "rcv":
             namespace = etree.QName(xml.getroot()).namespace
             xml.getroot().tag = f"{{{namespace}}}CRSDrcv"
@@ -60,12 +66,17 @@ class CrsdReaderTests(unittest.TestCase):
                 "ReferenceGeometry/TxParameters",
                 "PVP/TxPulseIndex",
             ):
-                element = xml.find("/".join("{*}" + part for part in path.split("/")))
+                element = xml.find(
+                    "/".join("{*}" + part for part in path.split("/"))
+                )
                 if element is not None:
                     element.getparent().remove(element)
             removed = set()
             for element in list(xml.find("{*}SupportArray")):
-                if etree.QName(element).localname in ("FxResponseArray", "XMArray"):
+                if etree.QName(element).localname in (
+                    "FxResponseArray",
+                    "XMArray",
+                ):
                     removed.add(element.findtext("{*}Identifier"))
                     element.getparent().remove(element)
             support = xml.find("{*}Data/{*}Support")
@@ -158,23 +169,38 @@ class CrsdReaderTests(unittest.TestCase):
                     file = Path(directory) / f"signal-{encoding}.crsd"
                     self.fixture(file, data, encoding, [1, 2, 3, 4])
                     result = reader.render(str(file), "real")
-                    self.assertEqual((result["height"], result["width"]), (4, 8))
+                    self.assertEqual(
+                        (result["height"], result["width"]), (4, 8)
+                    )
                     self.assertEqual(result["metadata"]["Format"], "CRSD")
-                    self.assertEqual(result["metadata"]["Product type"], "CRSDsar")
+                    self.assertEqual(
+                        result["metadata"]["Product type"], "CRSDsar"
+                    )
                     self.assertEqual(result["axes"]["row"]["label"], "Vector")
                     self.assertEqual(len(result["scalingOptions"]), 7)
                     self.assertEqual(
                         reader.pixel_image(str(file), 2, 3, "real")["value"], 27
                     )
                     self.assertEqual(
-                        reader.pixel_image(str(file), 2, 3, "imaginary")["value"], 6
+                        reader.pixel_image(str(file), 2, 3, "imaginary")[
+                            "value"
+                        ],
+                        6,
                     )
-                    horizontal = reader.slice_image(str(file), "horizontal", 2, "real")
+                    horizontal = reader.slice_image(
+                        str(file), "horizontal", 2, "real"
+                    )
                     self.assertEqual(horizontal["points"][3]["value"], 27)
-                    self.assertEqual(horizontal["positionLabel"], "Sample (pixel)")
-                    vertical = reader.slice_image(str(file), "vertical", 3, "real")
+                    self.assertEqual(
+                        horizontal["positionLabel"], "Sample (pixel)"
+                    )
+                    vertical = reader.slice_image(
+                        str(file), "vertical", 3, "real"
+                    )
                     self.assertEqual(vertical["points"][2]["value"], 27)
-                    self.assertEqual(vertical["positionLabel"], "Vector (pixel)")
+                    self.assertEqual(
+                        vertical["positionLabel"], "Vector (pixel)"
+                    )
                     polygon = [
                         {"row": 2, "column": 3},
                         {"row": 2, "column": 4},
@@ -183,8 +209,12 @@ class CrsdReaderTests(unittest.TestCase):
                     ]
                     region = reader.region_image(str(file), polygon, "real")
                     self.assertEqual(region["sampleCount"], 1)
-                    self.assertEqual(region["statistics"]["50th percentile"], 27)
-                    with self.assertRaisesRegex(ValueError, "Scaling is unavailable"):
+                    self.assertEqual(
+                        region["statistics"]["50th percentile"], 27
+                    )
+                    with self.assertRaisesRegex(
+                        ValueError, "Scaling is unavailable"
+                    ):
                         reader.render(str(file), "rcs")
 
     def test_bounded_reads_and_nonzero_array_offsets(self):
@@ -200,7 +230,9 @@ class CrsdReaderTests(unittest.TestCase):
                 side_effect=AssertionError("Full-channel read"),
             ):
                 result = reader.render(str(file))
-                self.assertEqual((result["height"], result["width"]), data.shape)
+                self.assertEqual(
+                    (result["height"], result["width"]), data.shape
+                )
                 self.assertEqual(
                     reader.pixel_image(str(file), 2, 8193, "real")["value"],
                     float(data[2, 8193].real),
@@ -220,7 +252,9 @@ class CrsdReaderTests(unittest.TestCase):
             result = reader.render(str(file))
             self.assertEqual(result["metadata"]["Product type"], "CRSDrcv")
             self.assertEqual(reader.pixel_image(str(file), 0, 0)["value"], 5)
-            self.fixture(file, np.ones((4, 8), dtype=np.complex64), compressed=True)
+            self.fixture(
+                file, np.ones((4, 8), dtype=np.complex64), compressed=True
+            )
             with self.assertRaisesRegex(ValueError, "Compressed CRSD"):
                 reader.render(str(file))
 
@@ -233,7 +267,11 @@ class CrsdReaderTests(unittest.TestCase):
             file = Path(directory) / "source.crsd"
             output = Path(directory) / "colored.png"
             self.fixture(file, np.arange(32).reshape(4, 8).astype(np.complex64))
-            scale = {"minimum": 0, "maximum": 31, "colors": ["#0000ff", "#ff0000"]}
+            scale = {
+                "minimum": 0,
+                "maximum": 31,
+                "colors": ["#0000ff", "#ff0000"],
+            }
             for arguments in (
                 ["--display", "real", json.dumps(scale)],
                 ["--export", str(output), "real", json.dumps(scale)],
@@ -263,7 +301,9 @@ class CrsdReaderTests(unittest.TestCase):
             file = Path(directory) / "source.crsd"
             for header in (b"CRSD/1.0.0\n", b"CRSDtx/1.0\n", b"CRSDsar/2.0\n"):
                 file.write_bytes(header)
-                with self.assertRaisesRegex(ValueError, "Supported CRSD inputs"):
+                with self.assertRaisesRegex(
+                    ValueError, "Supported CRSD inputs"
+                ):
                     reader.render(str(file))
             self.fixture(file, np.ones((4, 8), dtype=np.complex64))
             file.write_bytes(file.read_bytes()[:-8])

@@ -7,7 +7,13 @@ from typing import TYPE_CHECKING
 from enums import ReaderType
 
 if TYPE_CHECKING:
-    from contracts import ImageAxes, Metadata, PathInput, Reader, ScientificMetadata
+    from contracts import (
+        ImageAxes,
+        Metadata,
+        PathInput,
+        Reader,
+        ScientificMetadata,
+    )
 
 
 def cphd_metadata(metadata: ScientificMetadata) -> Metadata:

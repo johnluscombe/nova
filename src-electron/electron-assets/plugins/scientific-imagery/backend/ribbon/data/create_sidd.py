@@ -107,7 +107,10 @@ def source_statistics(reader: Reader) -> tuple[float, float, float]:
     for row in range(0, height, step):
         values = np.abs(
             reader.read(
-                slice(row, row + 1), slice(0, width, step), index=0, squeeze=False
+                slice(row, row + 1),
+                slice(0, width, step),
+                index=0,
+                squeeze=False,
             ).astype(np.complex128)
         )
         finite = values[np.isfinite(values)]
@@ -221,7 +224,9 @@ def create_sidd(
     except (SarpyIOError, ValueError):
         pass
     else:
-        raise ValueError("Create SIDD requires a SICD source, not a SIDD product")
+        raise ValueError(
+            "Create SIDD requires a SICD source, not a SIDD product"
+        )
 
     with tempfile.TemporaryDirectory(
         prefix=".nova-sidd-", dir=output.parent
@@ -255,7 +260,10 @@ def create_sidd(
                     else BivariateSplineMethod
                 )
                 orthorectification = projection_method(
-                    reader, index=0, proj_helper=projection, complex_valued=False
+                    reader,
+                    index=0,
+                    proj_helper=projection,
+                    complex_valued=False,
                 )
             except (AttributeError, ValueError, TypeError) as error:
                 raise ValueError(
@@ -266,13 +274,19 @@ def create_sidd(
             mean_amplitude, minimum, maximum = source_statistics(reader)
 
             if settings.contrast is SiddContrast.DENSITY:
-                remap = Density(bit_depth=settings.bit_depth, data_mean=mean_amplitude)
+                remap = Density(
+                    bit_depth=settings.bit_depth, data_mean=mean_amplitude
+                )
             else:
                 remap_type = (
-                    Linear if settings.contrast is SiddContrast.LINEAR else Logarithmic
+                    Linear
+                    if settings.contrast is SiddContrast.LINEAR
+                    else Logarithmic
                 )
                 remap = remap_type(
-                    bit_depth=settings.bit_depth, min_value=minimum, max_value=maximum
+                    bit_depth=settings.bit_depth,
+                    min_value=minimum,
+                    max_value=maximum,
                 )
 
             temporary_output = Path(temporary) / "detected.sidd"
@@ -290,8 +304,12 @@ def create_sidd(
             sidd = product.sidd_meta[0]
             urn = SIDD_SCHEMA_URN_TEMPLATE.format(version=settings.version)
 
-            if not validate_xml_from_string(sidd.to_xml_bytes(), get_schema_path(urn)):
-                raise ValueError("Generated SIDD metadata failed XML schema validation")
+            if not validate_xml_from_string(
+                sidd.to_xml_bytes(), get_schema_path(urn)
+            ):
+                raise ValueError(
+                    "Generated SIDD metadata failed XML schema validation"
+                )
 
         os.link(temporary_output, output)
 

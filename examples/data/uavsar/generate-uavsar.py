@@ -24,7 +24,11 @@ def write_uavsar(directory, width=32, height=24):
     ):
         for index, term in enumerate(terms, 1):
             file = f"synthetic_{term}.{kind}"
-            complex_values = kind == "slc" or term not in ("HHHH", "HVHV", "VVVV")
+            complex_values = kind == "slc" or term not in (
+                "HHHH",
+                "HVHV",
+                "VVVV",
+            )
             values = (
                 index * ((columns + 1) + 1j * (rows + 2))
                 if complex_values

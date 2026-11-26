@@ -13,7 +13,13 @@ from .cosar import CosarSamples
 from .xml_sources import read_xml, referenced_file
 
 if TYPE_CHECKING:
-    from contracts import ImageAxes, JsonObject, Metadata, PathInput, ScientificMetadata
+    from contracts import (
+        ImageAxes,
+        JsonObject,
+        Metadata,
+        PathInput,
+        ScientificMetadata,
+    )
 
 
 COSAR_EXTENSIONS: Final = (".cos", ".cosar")
@@ -97,7 +103,10 @@ def _measurement_layer(
     measurement = referenced_file(
         product_directory.resolve(), relative_path, format_name="TerraSAR-X"
     )
-    if measurement.suffix.lower() not in COSAR_EXTENSIONS or not measurement.is_file():
+    if (
+        measurement.suffix.lower() not in COSAR_EXTENSIONS
+        or not measurement.is_file()
+    ):
         raise ValueError("Missing TerraSAR-X SSC COSAR companion measurement")
 
     beam = value(component, "beamID")
@@ -138,13 +147,17 @@ def product_layers(
     root = tree.getroot()
     mission = value(root, "productInfo/missionInfo/mission")
 
-    if etree.QName(root).localname != "level1Product" or mission.upper() not in (
+    if etree.QName(
+        root
+    ).localname != "level1Product" or mission.upper() not in (
         "TSX-1",
         "TDX-1",
         "TERRASAR-X",
         "TANDEM-X",
     ):
-        raise ValueError("Expected a TerraSAR-X or TanDEM-X Level 1 SSC product XML")
+        raise ValueError(
+            "Expected a TerraSAR-X or TanDEM-X Level 1 SSC product XML"
+        )
     if (
         value(root, "productInfo/productVariantInfo/productType") != "SSC"
         or value(root, "productInfo/imageDataInfo/imageDataFormat") != "COSAR"
@@ -179,7 +192,9 @@ class TerraSarReader(CosarSamples):
 
     reader_type = ReaderType.TERRASAR
 
-    def __init__(self, file_path: PathInput, band: int, max_pixels: int) -> None:
+    def __init__(
+        self, file_path: PathInput, band: int, max_pixels: int
+    ) -> None:
         """Open product-referenced COSAR data or one standalone measurement.
 
         Args:
@@ -198,13 +213,18 @@ class TerraSarReader(CosarSamples):
             self.layers = [(entry.name, entry)]
 
         if type(band) is not int or not 1 <= band <= len(self.layers):
-            raise ValueError("TerraSAR-X SSC layer is outside the available range")
+            raise ValueError(
+                "TerraSAR-X SSC layer is outside the available range"
+            )
 
         self.selected = band
         label, measurement = self.layers[band - 1]
         super().__init__(measurement, max_pixels)
 
-        if declared_shape is not None and declared_shape != (self.height, self.width):
+        if declared_shape is not None and declared_shape != (
+            self.height,
+            self.width,
+        ):
             self.close()
             raise ValueError(
                 "TerraSAR-X XML dimensions do not match COSAR source samples"
@@ -233,7 +253,9 @@ class TerraSarReader(CosarSamples):
         format_name = (
             "TerraSAR-X SSC" if self.info else "TerraSAR-X COSAR (unannotated)"
         )
-        pixel_type = "Signed int16 I/Q" if self.version == 1 else "IEEE float16 I/Q"
+        pixel_type = (
+            "Signed int16 I/Q" if self.version == 1 else "IEEE float16 I/Q"
+        )
 
         return {
             **self.info,

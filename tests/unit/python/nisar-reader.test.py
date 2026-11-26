@@ -13,11 +13,13 @@ from PIL import Image
 
 sys.dont_write_bytecode = True
 root = pathlib.Path(__file__).resolve().parents[3]
-plugin = root / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+plugin = (
+    root / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+)
 sys.path.insert(0, str(plugin))
-write_nisar = runpy.run_path(str(root / "examples/data/nisar/generate-nisar.py"))[
-    "write_nisar"
-]
+write_nisar = runpy.run_path(
+    str(root / "examples/data/nisar/generate-nisar.py")
+)["write_nisar"]
 from ribbon.image.add_image import render
 from ribbon.view.pixel_values import pixel_image
 from ribbon.analysis.slice import slice_image
@@ -36,39 +38,57 @@ class NisarTests(unittest.TestCase):
 
     def test_rslc_complex32_and_native_complex_scaling(self):
         for half in (False, True):
-            with self.subTest(half=half), tempfile.TemporaryDirectory() as folder:
+            with (
+                self.subTest(half=half),
+                tempfile.TemporaryDirectory() as folder,
+            ):
                 file = write_nisar(
-                    pathlib.Path(folder) / "rslc.h5", half=half, width=8, height=4
+                    pathlib.Path(folder) / "rslc.h5",
+                    half=half,
+                    width=8,
+                    height=4,
                 )
                 image = render(str(file))
                 self.assertEqual(image["metadata"]["Format"], "NISAR RSLC")
                 self.assertFalse(image["supportsCrop"])
                 self.assertEqual(
                     image["rasterBandNames"],
-                    ["LSAR / A / HH (1)", "LSAR / A / HV (2)", "LSAR / B / HH (3)"],
+                    [
+                        "LSAR / A / HH (1)",
+                        "LSAR / A / HV (2)",
+                        "LSAR / B / HH (3)",
+                    ],
                 )
                 self.assertIn("phase", image["scalingOptions"])
                 self.assertNotIn("sigma-zero", image["scalingOptions"])
                 self.assertEqual(
                     image["axes"]["column"],
-                    dict(label="Slant range", unit="m", origin=800000, spacing=5),
+                    dict(
+                        label="Slant range", unit="m", origin=800000, spacing=5
+                    ),
                 )
                 self.assertEqual(image["axes"]["row"]["spacing"], 0.01)
                 self.assertIsNone(pixel_image(str(file), 0, 0)["value"])
-                self.assertEqual(pixel_image(str(file), 2, 3, "real")["value"], 20)
-                self.assertEqual(pixel_image(str(file), 2, 3, "imaginary")["value"], 40)
+                self.assertEqual(
+                    pixel_image(str(file), 2, 3, "real")["value"], 20
+                )
+                self.assertEqual(
+                    pixel_image(str(file), 2, 3, "imaginary")["value"], 40
+                )
                 self.assertAlmostEqual(
                     pixel_image(str(file), 2, 3, "phase")["value"],
                     np.degrees(np.arctan2(40, 20)),
                 )
                 self.assertEqual(
-                    slice_image(str(file), "horizontal", 2, "real")["points"][3][
-                        "value"
-                    ],
+                    slice_image(str(file), "horizontal", 2, "real")["points"][
+                        3
+                    ]["value"],
                     20,
                 )
                 set_tiff_band(2)
-                self.assertEqual(pixel_image(str(file), 2, 3, "real")["value"], 40)
+                self.assertEqual(
+                    pixel_image(str(file), 2, 3, "real")["value"], 40
+                )
                 set_tiff_band(3)
                 self.assertEqual(render(str(file))["width"], 6)
                 set_tiff_band(1)
@@ -76,7 +96,11 @@ class NisarTests(unittest.TestCase):
     def test_gslc_geocoded_axes_in_both_instruments(self):
         with tempfile.TemporaryDirectory() as folder:
             file = write_nisar(
-                pathlib.Path(folder) / "gslc.hdf5", "GSLC", "SSAR", width=8, height=4
+                pathlib.Path(folder) / "gslc.hdf5",
+                "GSLC",
+                "SSAR",
+                width=8,
+                height=4,
             )
             image = render(str(file))
             self.assertEqual(image["metadata"]["EPSG"], "32630")
@@ -87,10 +111,14 @@ class NisarTests(unittest.TestCase):
             self.assertEqual((selected["width"], selected["height"]), (6, 3))
             self.assertIn("SSAR / B / HH", selected["rasterBandNames"][2])
             with h5py.File(file, "a") as product:
-                product["science/SSAR/GSLC/grids/frequencyB/xCoordinates"][2] += 2
+                product["science/SSAR/GSLC/grids/frequencyB/xCoordinates"][
+                    2
+                ] += 2
             self.assertNotIn("axes", render(str(file)))
 
-    def test_gcov_diagonal_power_is_preserved_and_cross_terms_are_available(self):
+    def test_gcov_diagonal_power_is_preserved_and_cross_terms_are_available(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as folder:
             file = write_nisar(
                 pathlib.Path(folder) / "gcov.h5", "GCOV", width=8, height=4
@@ -114,7 +142,9 @@ class NisarTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "complex scaling"):
                 render(str(file), "power")
 
-    def test_full_gcov_terms_keep_legacy_indices_and_complex_source_values(self):
+    def test_full_gcov_terms_keep_legacy_indices_and_complex_source_values(
+        self,
+    ):
         """All linear covariance terms share source axes, with cross-terms appended after diagonals."""
         with tempfile.TemporaryDirectory() as folder:
             file = write_nisar(
@@ -133,18 +163,28 @@ class NisarTests(unittest.TestCase):
                 set_tiff_band(selection)
                 cross = render(str(file), "real")
                 self.assertEqual(len(cross["scalingOptions"]), 7)
-                self.assertIn("cross-covariance", cross["metadata"]["Complex quantity"])
+                self.assertIn(
+                    "cross-covariance", cross["metadata"]["Complex quantity"]
+                )
                 self.assertEqual(cross["axes"]["column"]["origin"], 500000)
                 self.assertNotIn("rcs", cross["scalingOptions"])
             set_tiff_band(9)
-            self.assertAlmostEqual(pixel_image(str(file), 2, 3, "real")["value"], 20)
+            self.assertAlmostEqual(
+                pixel_image(str(file), 2, 3, "real")["value"], 20
+            )
             self.assertAlmostEqual(
                 pixel_image(str(file), 2, 3, "imaginary")["value"], -20
             )
-            self.assertAlmostEqual(pixel_image(str(file), 2, 3, "phase")["value"], -45)
-            self.assertAlmostEqual(pixel_image(str(file), 2, 3, "power")["value"], 800)
             self.assertAlmostEqual(
-                slice_image(str(file), "horizontal", 2, "real")["points"][3]["value"],
+                pixel_image(str(file), 2, 3, "phase")["value"], -45
+            )
+            self.assertAlmostEqual(
+                pixel_image(str(file), 2, 3, "power")["value"], 800
+            )
+            self.assertAlmostEqual(
+                slice_image(str(file), "horizontal", 2, "real")["points"][3][
+                    "value"
+                ],
                 20,
             )
             polygon = [
@@ -185,15 +225,25 @@ class NisarTests(unittest.TestCase):
                     values[0, 0] = (0, 0)
                     values[1, 1] = (99, 98)
                     data = group.create_dataset("RHRV", data=values)
-                    data.attrs["_FillValue"] = np.array((99, 98), dtype=dtype)[()]
+                    data.attrs["_FillValue"] = np.array((99, 98), dtype=dtype)[
+                        ()
+                    ]
                 set_tiff_band(1)
                 image = render(str(file))
                 self.assertEqual(image["rasterBandCount"], 6)
                 set_tiff_band(5)
-                self.assertEqual(pixel_image(str(file), 2, 3, "real")["value"], 3)
-                self.assertEqual(pixel_image(str(file), 2, 3, "imaginary")["value"], -4)
-                self.assertEqual(pixel_image(str(file), 0, 0, "real")["value"], 0)
-                self.assertIsNone(pixel_image(str(file), 0, 0, "phase")["value"])
+                self.assertEqual(
+                    pixel_image(str(file), 2, 3, "real")["value"], 3
+                )
+                self.assertEqual(
+                    pixel_image(str(file), 2, 3, "imaginary")["value"], -4
+                )
+                self.assertEqual(
+                    pixel_image(str(file), 0, 0, "real")["value"], 0
+                )
+                self.assertIsNone(
+                    pixel_image(str(file), 0, 0, "phase")["value"]
+                )
                 self.assertIsNone(pixel_image(str(file), 1, 1, "real")["value"])
                 with h5py.File(file, "a") as product:
                     group = product["science/SSAR/GCOV/grids/frequencyA"]
@@ -204,7 +254,10 @@ class NisarTests(unittest.TestCase):
                     ):
                         group.move(old, new)
                 self.assertIn(
-                    "LHLV", render(str(file), "real")["metadata"]["Polarization / term"]
+                    "LHLV",
+                    render(str(file), "real")["metadata"][
+                        "Polarization / term"
+                    ],
                 )
 
     def test_gcov_cross_terms_validate_grid_encoding_and_hdf5_links(self):
@@ -212,7 +265,10 @@ class NisarTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             for invalid in ("shape", "type", "external", "soft"):
                 file = write_nisar(
-                    pathlib.Path(folder) / "invalid.h5", "GCOV", width=8, height=4
+                    pathlib.Path(folder) / "invalid.h5",
+                    "GCOV",
+                    width=8,
+                    height=4,
                 )
                 with h5py.File(file, "a") as product:
                     group = product["science/LSAR/GCOV/grids/frequencyA"]
@@ -225,7 +281,10 @@ class NisarTests(unittest.TestCase):
                         group["HHHV"] = h5py.ExternalLink("other.h5", "/data")
                     else:
                         group["HHHV"] = h5py.SoftLink("HHHH")
-                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                with (
+                    self.subTest(invalid=invalid),
+                    self.assertRaises(ValueError),
+                ):
                     open_image_reader(str(file))
 
     def test_zero_fill_mask_and_selected_source_export(self):
@@ -269,7 +328,9 @@ class NisarTests(unittest.TestCase):
 
     def test_non_nisar_unsupported_products_invalid_types_and_selection(self):
         with tempfile.TemporaryDirectory() as folder:
-            file = write_nisar(pathlib.Path(folder) / "product.h5", width=8, height=4)
+            file = write_nisar(
+                pathlib.Path(folder) / "product.h5", width=8, height=4
+            )
             set_tiff_band(4)
             with self.assertRaisesRegex(ValueError, "selection"):
                 render(str(file))
@@ -295,7 +356,10 @@ class NisarTests(unittest.TestCase):
 
     def test_external_soft_virtual_and_external_storage_are_rejected(self):
         for mode in ("external", "soft", "virtual", "storage"):
-            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+            with (
+                self.subTest(mode=mode),
+                tempfile.TemporaryDirectory() as folder,
+            ):
                 file = write_nisar(
                     pathlib.Path(folder) / "product.h5", width=8, height=4
                 )
@@ -307,7 +371,9 @@ class NisarTests(unittest.TestCase):
                     elif mode == "soft":
                         group["HH"] = h5py.SoftLink(group["HV"].name)
                     elif mode == "virtual":
-                        layout = h5py.VirtualLayout(shape=(4, 8), dtype="complex64")
+                        layout = h5py.VirtualLayout(
+                            shape=(4, 8), dtype="complex64"
+                        )
                         layout[:] = h5py.VirtualSource(
                             "missing.h5", "/secret", shape=(4, 8)
                         )
@@ -319,19 +385,31 @@ class NisarTests(unittest.TestCase):
                             dtype="complex64",
                             external=[("pixels.bin", 0, 256)],
                         )
-                with self.assertRaisesRegex(ValueError, "NISAR.*(links|stored)"):
+                with self.assertRaisesRegex(
+                    ValueError, "NISAR.*(links|stored)"
+                ):
                     render(str(file))
 
     def test_native_crops_reject_without_discarding_metadata(self):
         for kind in ("RSLC", "GSLC", "GCOV"):
-            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as folder:
+            with (
+                self.subTest(kind=kind),
+                tempfile.TemporaryDirectory() as folder,
+            ):
                 file = write_nisar(
                     pathlib.Path(folder) / "product.h5", kind, width=8, height=4
                 )
                 selection = dict(
-                    left=0, top=0, width=2, height=2, sourceWidth=8, sourceHeight=4
+                    left=0,
+                    top=0,
+                    width=2,
+                    height=2,
+                    sourceWidth=8,
+                    sourceHeight=4,
                 )
-                with self.assertRaisesRegex(ValueError, "Native NISAR cropping"):
+                with self.assertRaisesRegex(
+                    ValueError, "Native NISAR cropping"
+                ):
                     crop_image(
                         str(file),
                         folder,
@@ -344,9 +422,13 @@ class NisarTests(unittest.TestCase):
                     ["product.h5"],
                 )
 
-    def test_long_coordinate_vectors_retain_precision_and_check_later_blocks(self):
+    def test_long_coordinate_vectors_retain_precision_and_check_later_blocks(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as folder:
-            with h5py.File(pathlib.Path(folder) / "coordinates.h5", "w") as product:
+            with h5py.File(
+                pathlib.Path(folder) / "coordinates.h5", "w"
+            ) as product:
                 values = 30_000_000 + np.arange(100003) * 0.001
                 data = product.create_dataset("time", data=values)
                 origin, step = coordinate(product, "time", len(values))

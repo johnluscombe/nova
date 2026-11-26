@@ -38,7 +38,8 @@ def validate_image_source(file_path: PathInput) -> None:
             or is_palsar_path(file_path)
             or Path(file_path).name.lower() == SAFE_MANIFEST_NAME
             or Path(file_path).suffix.lower() in NISAR_EXTENSIONS
-            or Path(file_path).suffix.lower() in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)
+            or Path(file_path).suffix.lower()
+            in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)
         )
 
         if (
@@ -51,4 +52,6 @@ def validate_image_source(file_path: PathInput) -> None:
                 CRSD_SIGNATURE,
             )
         ):
-            raise ValueError("Expected a SICD/SIDD NITF 2.1, CPHD, CRSD, or TIFF file")
+            raise ValueError(
+                "Expected a SICD/SIDD NITF 2.1, CPHD, CRSD, or TIFF file"
+            )

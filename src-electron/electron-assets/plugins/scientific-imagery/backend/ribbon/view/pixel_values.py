@@ -52,7 +52,10 @@ def pixel_image(
             raise ValueError("Pixel is outside the image")
 
         samples = reader.read(
-            slice(row, row + 1), slice(column, column + 1), index=0, squeeze=False
+            slice(row, row + 1),
+            slice(column, column + 1),
+            index=0,
+            squeeze=False,
         )
 
         if scaling == ScalingMode.RELATIVE_POWER:

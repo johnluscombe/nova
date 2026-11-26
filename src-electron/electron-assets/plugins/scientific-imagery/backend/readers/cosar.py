@@ -35,7 +35,10 @@ def valid_spans(first: np.ndarray, last: np.ndarray, size: int) -> np.ndarray:
     """
 
     empty = (
-        (first == 0) | (last == 0) | (first == COSAR_FILLER) | (last == COSAR_FILLER)
+        (first == 0)
+        | (last == 0)
+        | (first == COSAR_FILLER)
+        | (last == COSAR_FILLER)
     )
     malformed = ~empty & ((first < 1) | (last > size) | (first > last))
     if np.any(malformed):
@@ -77,7 +80,9 @@ class CosarSamples:
             ) = COSAR_HEADER.unpack(header)
 
             if magic != b"CSAR" or self.version not in (1, 2):
-                raise ValueError("Expected COSAR version 1 or 2 complex samples")
+                raise ValueError(
+                    "Expected COSAR version 1 or 2 complex samples"
+                )
 
             minimum_record_size = max(
                 COSAR_HEADER.size, (self.width + 2) * COSAR_ITEM_BYTES
@@ -86,7 +91,9 @@ class CosarSamples:
                 min(self.width, self.height) <= 0
                 or self.record_size < minimum_record_size
             ):
-                raise ValueError("Invalid COSAR dimensions or single-burst layout")
+                raise ValueError(
+                    "Invalid COSAR dimensions or single-burst layout"
+                )
 
             # BIB can be filler for Stripmap products. RTNB × TNL describes the file.
             expected_lines = self.height + COSAR_ANNOTATION_LINES
@@ -119,7 +126,9 @@ class CosarSamples:
         """
 
         self.source.seek(
-            line * self.record_size + COSAR_RANGE_PREFIX_BYTES + left * COSAR_ITEM_BYTES
+            line * self.record_size
+            + COSAR_RANGE_PREFIX_BYTES
+            + left * COSAR_ITEM_BYTES
         )
         byte_count = (right - left) * COSAR_ITEM_BYTES
         raw = self.source.read(byte_count)
@@ -160,7 +169,8 @@ class CosarSamples:
             right = min(column_stop, left + COSAR_BLOCK_COLUMNS)
             first_column = (
                 column_start
-                + ((left - column_start + column_step - 1) // column_step) * column_step
+                + ((left - column_start + column_step - 1) // column_step)
+                * column_step
             )
             if first_column >= right:
                 continue
@@ -180,7 +190,9 @@ class CosarSamples:
             output_column = (first_column - column_start) // column_step
 
             for output_row, source_row in enumerate(source_rows):
-                line_offset = (source_row + COSAR_ANNOTATION_LINES) * self.record_size
+                line_offset = (
+                    source_row + COSAR_ANNOTATION_LINES
+                ) * self.record_size
                 first_valid_range, last_valid_range, range_span_valid = (
                     self._range_validity(line_offset)
                 )
@@ -195,9 +207,9 @@ class CosarSamples:
                     & (source_row + 1 >= first_valid_azimuth)
                     & (source_row + 1 <= last_valid_azimuth)
                 )
-                result[output_row, output_column : output_column + len(values)] = (
-                    np.where(valid, values, invalid_sample)
-                )
+                result[
+                    output_row, output_column : output_column + len(values)
+                ] = np.where(valid, values, invalid_sample)
 
         return result
 

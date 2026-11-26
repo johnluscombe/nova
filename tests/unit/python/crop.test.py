@@ -106,16 +106,21 @@ class CropTests(unittest.TestCase):
                 # Detach expected pixels from the source memmap before closing
                 # its reader, so Windows can remove the temporary source file.
                 pixels = np.array(
-                    original.read(slice(3, 13), slice(2, 14), squeeze=False), copy=True
+                    original.read(slice(3, 13), slice(2, 14), squeeze=False),
+                    copy=True,
                 )
                 plane = original.sidd_meta[0].Measurement.PlaneProjection
                 point = plane.ReferencePoint.Point.get_array().copy()
                 time = plane.TimeCOAPoly(3, 2)
 
-            output = execute(detected, root, selection(2, 3, 12, 10, width, height))
+            output = execute(
+                detected, root, selection(2, 3, 12, 10, width, height)
+            )
 
             with SIDDReader(str(output)) as cropped:
-                np.testing.assert_array_equal(cropped.read(squeeze=False), pixels)
+                np.testing.assert_array_equal(
+                    cropped.read(squeeze=False), pixels
+                )
                 plane = cropped.sidd_meta[0].Measurement.PlaneProjection
                 np.testing.assert_array_equal(
                     plane.ReferencePoint.Point.get_array(), point - [3, 2]

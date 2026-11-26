@@ -47,7 +47,9 @@ def slice_image(
         metadata = source.metadata
         height, width = source.height, source.width
         is_horizontal = orientation == "horizontal"
-        line_count, sample_count = (height, width) if is_horizontal else (width, height)
+        line_count, sample_count = (
+            (height, width) if is_horizontal else (width, height)
+        )
 
         if index < 0 or index >= line_count:
             raise ValueError("Slice index is outside the image")
@@ -68,11 +70,18 @@ def slice_image(
             scaling,
         ).reshape(-1)
 
-        is_signal_matrix = reader.reader_type in (ReaderType.CPHD, ReaderType.CRSD)
+        is_signal_matrix = reader.reader_type in (
+            ReaderType.CPHD,
+            ReaderType.CRSD,
+        )
         if is_signal_matrix:
-            position_label = "Sample (pixel)" if is_horizontal else "Vector (pixel)"
+            position_label = (
+                "Sample (pixel)" if is_horizontal else "Vector (pixel)"
+            )
         else:
-            position_label = "Column (pixel)" if is_horizontal else "Row (pixel)"
+            position_label = (
+                "Column (pixel)" if is_horizontal else "Row (pixel)"
+            )
 
         return {
             "points": [

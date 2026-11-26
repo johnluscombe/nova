@@ -11,7 +11,10 @@ from PIL import Image
 sys.dont_write_bytecode = True
 root = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(
-    0, str(root / "src-electron/electron-assets/plugins/scientific-imagery/backend")
+    0,
+    str(
+        root / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    ),
 )
 write_safe = runpy.run_path(
     str(root / "examples/data/sentinel1/generate-sentinel1.py")
@@ -32,13 +35,17 @@ class SentinelTests(unittest.TestCase):
 
     def test_grd_metadata_measurements_and_exact_dn_values(self):
         with tempfile.TemporaryDirectory() as folder:
-            file = write_safe(pathlib.Path(folder) / "product.SAFE", "GRD", 8, 4)
+            file = write_safe(
+                pathlib.Path(folder) / "product.SAFE", "GRD", 8, 4
+            )
             first = render(str(file))
             self.assertEqual(first["metadata"]["Format"], "Sentinel-1 GRD")
             self.assertEqual(first["metadata"]["Polarization"], "VH")
             self.assertIn("Uncalibrated", first["metadata"]["Calibration"])
             self.assertEqual(first["rasterBandCount"], 2)
-            self.assertEqual(first["rasterBandNames"], ["IW / VH (1)", "IW / VV (2)"])
+            self.assertEqual(
+                first["rasterBandNames"], ["IW / VH (1)", "IW / VV (2)"]
+            )
             self.assertFalse(first["supportsCrop"])
             self.assertNotIn("axes", first)
             self.assertEqual(pixel_image(str(file), 2, 3)["value"], 20)
@@ -47,7 +54,8 @@ class SentinelTests(unittest.TestCase):
             self.assertEqual(second["metadata"]["Polarization"], "VV")
             self.assertEqual(pixel_image(str(file), 2, 3)["value"], 40)
             self.assertEqual(
-                slice_image(str(file), "horizontal", 2)["points"][3]["value"], 40
+                slice_image(str(file), "horizontal", 2)["points"][3]["value"],
+                40,
             )
             polygon = [
                 dict(row=0, column=0),
@@ -62,21 +70,33 @@ class SentinelTests(unittest.TestCase):
 
     def test_slc_complex_scaling_and_distinct_burst_masks(self):
         with tempfile.TemporaryDirectory() as folder:
-            file = write_safe(pathlib.Path(folder) / "product.SAFE", "SLC", 8, 4)
+            file = write_safe(
+                pathlib.Path(folder) / "product.SAFE", "SLC", 8, 4
+            )
             image = render(str(file))
             self.assertEqual(image["metadata"]["Format"], "Sentinel-1 SLC")
             self.assertIn("phase", image["scalingOptions"])
             self.assertNotIn("sigma-zero", image["scalingOptions"])
             self.assertEqual(pixel_image(str(file), 1, 3, "real")["value"], 12)
-            self.assertEqual(pixel_image(str(file), 1, 3, "imaginary")["value"], 24)
+            self.assertEqual(
+                pixel_image(str(file), 1, 3, "imaginary")["value"], 24
+            )
             self.assertAlmostEqual(
                 pixel_image(str(file), 1, 3, "phase")["value"],
                 np.degrees(np.arctan2(24, 12)),
             )
-            self.assertIsNone(pixel_image(str(file), 0, 3, "amplitude")["value"])
-            self.assertIsNone(pixel_image(str(file), 3, 1, "amplitude")["value"])
-            self.assertIsNotNone(pixel_image(str(file), 1, 1, "amplitude")["value"])
-            self.assertIsNotNone(pixel_image(str(file), 3, 2, "amplitude")["value"])
+            self.assertIsNone(
+                pixel_image(str(file), 0, 3, "amplitude")["value"]
+            )
+            self.assertIsNone(
+                pixel_image(str(file), 3, 1, "amplitude")["value"]
+            )
+            self.assertIsNotNone(
+                pixel_image(str(file), 1, 1, "amplitude")["value"]
+            )
+            self.assertIsNotNone(
+                pixel_image(str(file), 3, 2, "amplitude")["value"]
+            )
             with self.assertRaisesRegex(ValueError, "Scaling"):
                 render(str(file), "sigma-zero")
 
@@ -84,7 +104,9 @@ class SentinelTests(unittest.TestCase):
         self,
     ):
         with tempfile.TemporaryDirectory() as folder:
-            file = write_safe(pathlib.Path(folder) / "product.SAFE", "GRD", 8, 4)
+            file = write_safe(
+                pathlib.Path(folder) / "product.SAFE", "GRD", 8, 4
+            )
             annotation = sorted((file.parent / "annotation").glob("*.xml"))[0]
             original = annotation.read_text()
             annotation.write_text(
@@ -120,7 +142,9 @@ class SentinelTests(unittest.TestCase):
                 render(str(file))
             file.write_text(
                 content.replace(
-                    "?>", '?><!DOCTYPE XFDU [<!ENTITY x SYSTEM "file:///secret">]>', 1
+                    "?>",
+                    '?><!DOCTYPE XFDU [<!ENTITY x SYSTEM "file:///secret">]>',
+                    1,
                 )
             )
             with self.assertRaisesRegex(ValueError, "document type"):
@@ -128,7 +152,9 @@ class SentinelTests(unittest.TestCase):
 
     def test_export_renders_selected_measurement_and_crop_is_disabled(self):
         with tempfile.TemporaryDirectory() as folder:
-            file = write_safe(pathlib.Path(folder) / "product.SAFE", "GRD", 8, 4)
+            file = write_safe(
+                pathlib.Path(folder) / "product.SAFE", "GRD", 8, 4
+            )
             set_tiff_band(2)
             output = pathlib.Path(folder) / "display.png"
             export_image(

@@ -56,7 +56,9 @@ def png_preview(pixels: PixelArray) -> bytes:
             struct.pack(PNG_UINT32_LAYOUT, len(payload))
             + kind
             + payload
-            + struct.pack(PNG_UINT32_LAYOUT, zlib.crc32(kind + payload) & CRC32_MASK)
+            + struct.pack(
+                PNG_UINT32_LAYOUT, zlib.crc32(kind + payload) & CRC32_MASK
+            )
         )
 
     scanlines = b"".join(b"\x00" + row.tobytes() for row in pixels)

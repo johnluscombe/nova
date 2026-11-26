@@ -90,7 +90,9 @@ def stretch_complex_preview(values: Samples, scaling: str) -> PixelArray:
 
         if high > low:
             stretched = np.where(finite, (display - low) / (high - low), 0)
-            pixels = np.clip(stretched * UINT8_MAX, 0, UINT8_MAX).astype(np.uint8)
+            pixels = np.clip(stretched * UINT8_MAX, 0, UINT8_MAX).astype(
+                np.uint8
+            )
         else:
             pixels[finite] = FLAT_PREVIEW_LEVEL
 
@@ -128,13 +130,19 @@ def complex_preview_result(
     info = image_metadata(metadata)
     info["Scaling"] = SCALING_LABELS[scaling]
     info["Preview"] = (
-        "Log amplitude" if scaling == ScalingMode.AMPLITUDE else SCALING_LABELS[scaling]
+        "Log amplitude"
+        if scaling == ScalingMode.AMPLITUDE
+        else SCALING_LABELS[scaling]
     ) + ", 1st–99th percentile stretch"
     if color_scale is not None:
         info["Preview"] = (
             "Custom color scale, "
             + SCALING_LABELS[scaling]
-            + (" (logarithmic display)" if scaling == ScalingMode.AMPLITUDE else "")
+            + (
+                " (logarithmic display)"
+                if scaling == ScalingMode.AMPLITUDE
+                else ""
+            )
         )
 
     power = np.abs(complex_samples.astype(np.complex128)) ** 2

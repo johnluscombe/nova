@@ -45,13 +45,23 @@ def write_nisar(
                 "zeroDopplerTime", data=np.arange(height) * 0.01
             )
             time.attrs["units"] = "seconds since 2026-01-01T00:00:00Z"
-        container.create_dataset("listOfFrequencies", data=np.array([b"A", b"B"]))
+        container.create_dataset(
+            "listOfFrequencies", data=np.array([b"A", b"B"])
+        )
         for number, frequency in enumerate(("A", "B"), 1):
             group = container.create_group(f"frequency{frequency}")
             columns = width if frequency == "A" else max(2, width - 2)
-            rows = height if kind == "RSLC" or frequency == "A" else max(2, height - 1)
+            rows = (
+                height
+                if kind == "RSLC" or frequency == "A"
+                else max(2, height - 1)
+            )
             polarizations = (
-                (("HH", "HV", "VH", "VV") if instrument == "LSAR" else ("RH", "RV"))
+                (
+                    ("HH", "HV", "VH", "VV")
+                    if instrument == "LSAR"
+                    else ("RH", "RV")
+                )
                 if kind == "GCOV" and full_covariance
                 else ("HH", "HV")
                 if frequency == "A"
@@ -76,9 +86,9 @@ def write_nisar(
                 group.create_dataset("projection", data=32630)
             for index, polarization in enumerate(polarizations, 1):
                 values = (
-                    (np.arange(rows * columns).reshape(rows, columns) + 1).astype(
-                        "float32"
-                    )
+                    (
+                        np.arange(rows * columns).reshape(rows, columns) + 1
+                    ).astype("float32")
                     * number
                     * index
                 )
@@ -87,12 +97,17 @@ def write_nisar(
                     values = (values + 2j * values).astype("complex64")
                 values[0, 0] = np.nan
                 if half and kind != "GCOV":
-                    samples = np.empty(values.shape, dtype=[("r", "<f2"), ("i", "<f2")])
+                    samples = np.empty(
+                        values.shape, dtype=[("r", "<f2"), ("i", "<f2")]
+                    )
                     samples["r"], samples["i"] = values.real, values.imag
                 else:
                     samples = values
                 data = group.create_dataset(
-                    term, data=samples, chunks=(1, min(columns, 64)), compression="gzip"
+                    term,
+                    data=samples,
+                    chunks=(1, min(columns, 64)),
+                    compression="gzip",
                 )
                 data.attrs["units"] = "1" if kind == "GCOV" else "DN"
                 data.attrs["_FillValue"] = (
@@ -120,7 +135,9 @@ def write_nisar(
                             compression="gzip",
                         )
                         cross.attrs["units"] = "1"
-                        cross.attrs["_FillValue"] = np.complex64(np.nan + 1j * np.nan)
+                        cross.attrs["_FillValue"] = np.complex64(
+                            np.nan + 1j * np.nan
+                        )
             elif kind == "GCOV" and frequency == "A":
                 group.create_dataset(
                     "HHHV", data=np.ones((rows, columns), dtype="complex64")

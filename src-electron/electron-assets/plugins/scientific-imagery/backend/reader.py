@@ -100,7 +100,9 @@ def dispatch(argv: list[str]) -> JsonValue:
 
         result = form_sicd(argv[1], argv[3], json.loads(argv[4]))
     elif len(argv) == 6 and argv[2] == ARG_REGION:
-        result = region_image(argv[1], json.loads(argv[3]), argv[4], float(argv[5]))
+        result = region_image(
+            argv[1], json.loads(argv[3]), argv[4], float(argv[5])
+        )
     elif len(argv) == 7 and argv[2] == ARG_PIXEL:
         result = pixel_image(
             argv[1], int(argv[3]), int(argv[4]), argv[5], float(argv[6])
@@ -117,7 +119,9 @@ def dispatch(argv: list[str]) -> JsonValue:
     elif len(argv) == 2:
         result = render(argv[1])
     else:
-        raise ValueError("Expected a file or a file with --slice orientation index")
+        raise ValueError(
+            "Expected a file or a file with --slice orientation index"
+        )
 
     return result
 
@@ -145,7 +149,10 @@ def main() -> int:
             file=sys.stderr,
         )
     except Exception as error:
-        print(f"Scientific Imagery could not read the image: {error}", file=sys.stderr)
+        print(
+            f"Scientific Imagery could not read the image: {error}",
+            file=sys.stderr,
+        )
 
     return 1
 

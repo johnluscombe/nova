@@ -10,7 +10,12 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-from ..constants import COPY_BLOCK_BYTES, FORMAT_ENVI, FORMAT_TIFF, RASTER_BLOCK_COLUMNS
+from ..constants import (
+    COPY_BLOCK_BYTES,
+    FORMAT_ENVI,
+    FORMAT_TIFF,
+    RASTER_BLOCK_COLUMNS,
+)
 
 if TYPE_CHECKING:
     from contracts import ImageAxes, Metadata, PathInput, Samples
@@ -51,7 +56,10 @@ class GeoTiffReader:
         format_name = FORMAT_ENVI if driver == FORMAT_ENVI else FORMAT_GEOTIFF
 
         try:
-            if max_pixels and self.dataset.width * self.dataset.height > max_pixels:
+            if (
+                max_pixels
+                and self.dataset.width * self.dataset.height > max_pixels
+            ):
                 raise ValueError(
                     f"{format_name} exceeds maxTiffPixels; raise Raster's configured limit"
                 )
@@ -68,7 +76,9 @@ class GeoTiffReader:
 
             dtype = self.dataset.dtypes[band - 1]
             if dtype.startswith("complex") and not allow_complex:
-                raise ValueError(f"Complex {format_name} bands are not yet supported")
+                raise ValueError(
+                    f"Complex {format_name} bands are not yet supported"
+                )
 
             if dtype in ("uint64", "int64"):
                 raise ValueError(
@@ -104,7 +114,9 @@ class GeoTiffReader:
         """
 
         row_start, row_stop, row_step = rows.indices(self.dataset.height)
-        column_start, column_stop, column_step = columns.indices(self.dataset.width)
+        column_start, column_stop, column_step = columns.indices(
+            self.dataset.width
+        )
         if row_step < 1 or column_step < 1:
             raise ValueError("GeoTIFF source reads require positive strides")
 
@@ -119,19 +131,24 @@ class GeoTiffReader:
                 right = min(column_stop, left + RASTER_BLOCK_COLUMNS)
                 first_sample = (
                     column_start
-                    + math.ceil((left - column_start) / column_step) * column_step
+                    + math.ceil((left - column_start) / column_step)
+                    * column_step
                 )
                 if first_sample >= right:
                     continue
 
                 data = self.dataset.read(
-                    self.band, window=Window(left, row, right - left, 1), masked=True
+                    self.band,
+                    window=Window(left, row, right - left, 1),
+                    masked=True,
                 )
                 values = data.astype(self.sample_dtype).filled(np.nan)[
                     0, first_sample - left :: column_step
                 ]
                 output_start = (first_sample - column_start) // column_step
-                output[output_row, output_start : output_start + len(values)] = values
+                output[
+                    output_row, output_start : output_start + len(values)
+                ] = values
 
         return output
 
@@ -149,7 +166,12 @@ class GeoTiffReader:
             return None
 
         if crs.is_geographic:
-            unit, factor, column_label, row_label = "degree", 1, "Longitude", "Latitude"
+            unit, factor, column_label, row_label = (
+                "degree",
+                1,
+                "Longitude",
+                "Latitude",
+            )
         elif crs.is_projected:
             unit, factor, column_label, row_label = (
                 "m",
@@ -228,7 +250,9 @@ class GeoTiffReader:
             "CRS definition": crs_definition,
             "Coordinate system": coordinate_system,
             "Coordinate units": coordinate_units,
-            "GeoTransform": ", ".join(str(value) for value in data.transform.to_gdal()),
+            "GeoTransform": ", ".join(
+                str(value) for value in data.transform.to_gdal()
+            ),
             "Bounds": ", ".join(str(value) for value in data.bounds),
             "NoData": str(data.nodatavals[band - 1]),
             "Band unit": data.units[band - 1] or "Unspecified",
@@ -294,10 +318,15 @@ class GeoTiffReader:
 
             for band in data.indexes:
                 if data.descriptions[band - 1]:
-                    target.set_band_description(band, data.descriptions[band - 1])
+                    target.set_band_description(
+                        band, data.descriptions[band - 1]
+                    )
 
                 target.update_tags(band, **data.tags(band))
-                if data.colorinterp[band - 1] == rasterio.enums.ColorInterp.palette:
+                if (
+                    data.colorinterp[band - 1]
+                    == rasterio.enums.ColorInterp.palette
+                ):
                     target.write_colormap(band, data.colormap(band))
 
             target.colorinterp = data.colorinterp
@@ -305,7 +334,9 @@ class GeoTiffReader:
                 rasterio.enums.MaskFlags.per_dataset in flags
                 for flags in data.mask_flag_enums
             )
-            bytes_per_row = width * data.count * np.dtype(data.dtypes[0]).itemsize
+            bytes_per_row = (
+                width * data.count * np.dtype(data.dtypes[0]).itemsize
+            )
             block_rows = max(1, COPY_BLOCK_BYTES // bytes_per_row)
 
             for row in range(0, height, block_rows):

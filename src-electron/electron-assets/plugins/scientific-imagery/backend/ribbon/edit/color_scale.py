@@ -70,14 +70,18 @@ def color_bounds(
     valid = np.isfinite(data) & (data > 0 if logarithmic else True)
     display = np.log1p(data[valid]) if logarithmic else data[valid]
     low, high = (
-        np.percentile(display, DISPLAY_STRETCH_PERCENTILES) if display.size else (0, 0)
+        np.percentile(display, DISPLAY_STRETCH_PERCENTILES)
+        if display.size
+        else (0, 0)
     )
 
     for key in ("minimum", "maximum"):
         value = scale[key]
         if value is not None:
             if logarithmic and value < 0:
-                raise ValueError("Amplitude color scale limits cannot be negative")
+                raise ValueError(
+                    "Amplitude color scale limits cannot be negative"
+                )
 
             value = math.log1p(value) if logarithmic else value
             if key == "minimum":
@@ -86,7 +90,8 @@ def color_bounds(
                 high = value
 
     if low > high or (
-        low == high and any(scale[key] is not None for key in ("minimum", "maximum"))
+        low == high
+        and any(scale[key] is not None for key in ("minimum", "maximum"))
     ):
         raise ValueError("Resolved color scale minimum must be below maximum")
 

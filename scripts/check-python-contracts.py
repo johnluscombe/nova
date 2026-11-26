@@ -6,7 +6,9 @@ import ast
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "src-electron/electron-assets/plugins"
+ROOT = (
+    Path(__file__).resolve().parents[1] / "src-electron/electron-assets/plugins"
+)
 
 
 def function_errors(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
@@ -21,7 +23,11 @@ def function_errors(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
 
     parameters = [
         arg
-        for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)
+        for arg in (
+            *node.args.posonlyargs,
+            *node.args.args,
+            *node.args.kwonlyargs,
+        )
         if arg.arg not in ("self", "cls")
     ]
 
@@ -40,9 +46,12 @@ def function_errors(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
         if parameter.annotation is None:
             errors.append(f"missing type for {parameter.arg}")
         if not re.search(
-            rf"(?m)^\s*\*{{0,2}}{re.escape(parameter.arg)}:\s*\S", parameter_docs
+            rf"(?m)^\s*\*{{0,2}}{re.escape(parameter.arg)}:\s*\S",
+            parameter_docs,
         ):
-            errors.append(f"missing parameter documentation for {parameter.arg}")
+            errors.append(
+                f"missing parameter documentation for {parameter.arg}"
+            )
 
     return errors
 
@@ -70,7 +79,9 @@ def main() -> int:
     """Report runtime Python contract violations and return a CI-compatible status."""
 
     errors = [
-        error for file in sorted(ROOT.rglob("*.py")) for error in check_file(file)
+        error
+        for file in sorted(ROOT.rglob("*.py"))
+        for error in check_file(file)
     ]
 
     if errors:

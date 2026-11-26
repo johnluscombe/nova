@@ -12,7 +12,9 @@ def main():
     red = np.broadcast_to(columns, rows.shape)
     green = rows * 255 / 191
     blue = 127 + 127 * np.sin(columns / 18) * np.cos(rows / 24)
-    image = Image.fromarray(np.stack((red, green, blue), axis=-1).astype("uint8"))
+    image = Image.fromarray(
+        np.stack((red, green, blue), axis=-1).astype("uint8")
+    )
     image.save(root / "color-pattern.png")
     image.save(root / "color-pattern.jpg", quality=95)
     intensity = (

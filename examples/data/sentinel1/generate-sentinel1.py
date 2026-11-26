@@ -23,13 +23,19 @@ def write_safe(root, kind="GRD", width=256, height=192):
     manifest = ET.Element("{urn:ccsds:schema:xfdu:1}XFDU")
     metadata = add(manifest, "metadataSection")
     platform = add(metadata, "{http://www.esa.int/safe/sentinel-1.0}platform")
-    add(platform, "{http://www.esa.int/safe/sentinel-1.0}familyName", "SENTINEL-1")
+    add(
+        platform,
+        "{http://www.esa.int/safe/sentinel-1.0}familyName",
+        "SENTINEL-1",
+    )
     objects = add(manifest, "dataObjectSection")
     for index, polarization in enumerate(("VH", "VV"), 1):
         swath = f"IW{index}" if kind == "SLC" else "IW"
         name = f"s1a-{swath.lower()}-{kind.lower()}-{polarization.lower()}-demo-{index:03d}"
         values = (
-            np.arange(1, width * height + 1, dtype="float32").reshape(height, width)
+            np.arange(1, width * height + 1, dtype="float32").reshape(
+                height, width
+            )
             * index
         )
         if kind == "SLC":
@@ -71,7 +77,9 @@ def write_safe(root, kind="GRD", width=256, height=192):
         ).items():
             add(info, key, value)
         grid = add(
-            add(product, "geolocationGrid"), "geolocationGridPointList", count="2"
+            add(product, "geolocationGrid"),
+            "geolocationGridPointList",
+            count="2",
         )
         for latitude, longitude in ((40, -120), (39.9, -119.8)):
             point = add(grid, "geolocationGridPoint")
@@ -103,7 +111,10 @@ def write_safe(root, kind="GRD", width=256, height=192):
             encoding="utf-8",
             xml_declaration=True,
         )
-        for directory, extension in (("measurement", ".tiff"), ("annotation", ".xml")):
+        for directory, extension in (
+            ("measurement", ".tiff"),
+            ("annotation", ".xml"),
+        ):
             obj = add(objects, "dataObject", ID=f"{directory}-{index}")
             add(
                 add(obj, "byteStream"),
@@ -117,7 +128,9 @@ def write_safe(root, kind="GRD", width=256, height=192):
 
 def main():
     """Generate both sample products beside this script or in a chosen directory."""
-    directory = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent
+    directory = (
+        Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent
+    )
     for kind in ("GRD", "SLC"):
         print(write_safe(directory / f"S1A_DEMO_{kind}.SAFE", kind))
 

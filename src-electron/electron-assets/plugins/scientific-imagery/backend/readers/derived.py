@@ -71,7 +71,9 @@ def derived_values(
     raise ValueError("Unsupported derived image bands")
 
 
-def render_derived(reader: Reader, color_scale: ColorScale | None = None) -> JsonObject:
+def render_derived(
+    reader: Reader, color_scale: ColorScale | None = None
+) -> JsonObject:
     """Build a bounded preview and sampled percentiles for the first SIDD image or TIFF page.
 
     Args:
@@ -103,14 +105,17 @@ def render_derived(reader: Reader, color_scale: ColorScale | None = None) -> Jso
 
         if preview is None:
             preview = np.empty(
-                (math.ceil(height / step),) + samples.shape[1:], dtype=samples.dtype
+                (math.ceil(height / step),) + samples.shape[1:],
+                dtype=samples.dtype,
             )
 
         preview[out_row] = samples[0]
 
     values, value_label = derived_values(preview, reader.reader_type)
     value_label = getattr(reader, "value_label", value_label)
-    info = sidd_metadata(metadata) if metadata is not None else reader.metadata()
+    info = (
+        sidd_metadata(metadata) if metadata is not None else reader.metadata()
+    )
     info["Statistics quantity"] = value_label
 
     if metadata is not None:
@@ -120,7 +125,9 @@ def render_derived(reader: Reader, color_scale: ColorScale | None = None) -> Jso
 
     if preview.dtype == np.uint8:
         pixels = (
-            preview[..., 0] if preview.ndim == 3 and preview.shape[-1] == 1 else preview
+            preview[..., 0]
+            if preview.ndim == 3 and preview.shape[-1] == 1
+            else preview
         )
         info["Preview"] = "Display values (no additional stretch)"
     else:
@@ -128,11 +135,14 @@ def render_derived(reader: Reader, color_scale: ColorScale | None = None) -> Jso
         pixels = np.zeros(values.shape, dtype=np.uint8)
 
         if finite.any():
-            low, high = np.percentile(values[finite], DISPLAY_STRETCH_PERCENTILES)
+            low, high = np.percentile(
+                values[finite], DISPLAY_STRETCH_PERCENTILES
+            )
 
             if high > low:
                 pixels = np.clip(
-                    np.where(finite, (values - low) / (high - low), 0) * UINT8_MAX,
+                    np.where(finite, (values - low) / (high - low), 0)
+                    * UINT8_MAX,
                     0,
                     UINT8_MAX,
                 ).astype(np.uint8)
@@ -210,14 +220,18 @@ def derived_slice(
                 "position": position,
                 "value": float(value) if np.isfinite(value) else None,
             }
-            for position, value in zip(range(0, length, step), values.reshape(-1))
+            for position, value in zip(
+                range(0, length, step), values.reshape(-1)
+            )
         ],
         "positionLabel": "Column (pixel)" if horizontal else "Row (pixel)",
         "valueLabel": getattr(reader, "value_label", label),
     }
 
 
-def derived_pixel(reader: Reader, row: int, column: int, scaling: str) -> JsonObject:
+def derived_pixel(
+    reader: Reader, row: int, column: int, scaling: str
+) -> JsonObject:
     """Read a detected source pixel, preserving its intensity or RGB luminance meaning.
 
     Args:
@@ -240,7 +254,10 @@ def derived_pixel(reader: Reader, row: int, column: int, scaling: str) -> JsonOb
 
     values, label = derived_values(
         reader.read(
-            slice(row, row + 1), slice(column, column + 1), index=0, squeeze=False
+            slice(row, row + 1),
+            slice(column, column + 1),
+            index=0,
+            squeeze=False,
         ),
         reader.reader_type,
     )

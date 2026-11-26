@@ -117,7 +117,10 @@ class FormationTests(unittest.TestCase):
 
     def test_point_target_and_valid_sicd_for_both_signs(self):
         for sgn in (-1, 1):
-            with self.subTest(sgn=sgn), tempfile.TemporaryDirectory() as directory:
+            with (
+                self.subTest(sgn=sgn),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 source, output = [
                     pathlib.Path(directory) / name
                     for name in ("source.cphd", "formed.sicd")
@@ -143,7 +146,8 @@ class FormationTests(unittest.TestCase):
 
                     self.assertTrue(
                         validate_xml_from_string(
-                            meta.to_xml_bytes(), get_schema_path("urn:SICD:1.3.0")
+                            meta.to_xml_bytes(),
+                            get_schema_path("urn:SICD:1.3.0"),
                         )
                     )
                     self.assertEqual(meta.ImageFormation.ImageFormAlgo, "OTHER")
@@ -168,9 +172,13 @@ class FormationTests(unittest.TestCase):
                 self.assertEqual(diagnostics["version"], 1)
 
                 for slide in diagnostics["products"]:
-                    png = base64.b64decode(slide["previewDataUrl"].split(",")[1])
+                    png = base64.b64decode(
+                        slide["previewDataUrl"].split(",")[1]
+                    )
                     self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
-                    self.assertLessEqual(max(struct.unpack(">II", png[16:24])), 512)
+                    self.assertLessEqual(
+                        max(struct.unpack(">II", png[16:24])), 512
+                    )
 
                 with self.assertRaisesRegex(ValueError, "new .sicd"):
                     formation.form_sicd(str(source), str(output), settings)
@@ -195,8 +203,12 @@ class FormationTests(unittest.TestCase):
                 image = product.read(squeeze=False)
                 peak = np.unravel_index(np.abs(image).argmax(), image.shape)
                 spacing = product.get_sicds_as_tuple()[0].Grid.Row.SS
-                self.assertAlmostEqual((peak[0] - 32) * spacing, 3, delta=spacing)
-                self.assertAlmostEqual((peak[1] - 32) * spacing, -4, delta=spacing)
+                self.assertAlmostEqual(
+                    (peak[0] - 32) * spacing, 3, delta=spacing
+                )
+                self.assertAlmostEqual(
+                    (peak[1] - 32) * spacing, -4, delta=spacing
+                )
                 self.assertGreater(np.abs(image[peak]), 0.7)
                 self.assertGreater(spacing, 0)
 

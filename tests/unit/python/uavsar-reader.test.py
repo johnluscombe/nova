@@ -10,7 +10,10 @@ import numpy as np
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
-    0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
+    0,
+    str(
+        ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    ),
 )
 from readers import set_tiff_band, open_image_reader
 from ribbon.image.add_image import render
@@ -39,7 +42,9 @@ class UavsarTests(unittest.TestCase):
                 with self.subTest(selection=selection):
                     set_tiff_band(selection)
                     real = selection in (5, 6, 7, 11, 12, 13)
-                    result = render(str(source), "amplitude" if real else "real")
+                    result = render(
+                        str(source), "amplitude" if real else "real"
+                    )
                     self.assertFalse(result["supportsCrop"])
                     self.assertEqual(result["rasterBandCount"], 16)
                     self.assertEqual(
@@ -47,7 +52,9 @@ class UavsarTests(unittest.TestCase):
                         "degree" if selection >= 11 else "m",
                     )
                     if real:
-                        factor = selection - 4 if selection < 11 else selection - 10
+                        factor = (
+                            selection - 4 if selection < 11 else selection - 10
+                        )
                         expected = factor * 6
                         self.assertNotIn("scalingOptions", result)
                     else:
@@ -62,12 +69,13 @@ class UavsarTests(unittest.TestCase):
                         self.assertEqual(len(result["scalingOptions"]), 7)
                     scaling = "amplitude" if real else "real"
                     self.assertEqual(
-                        pixel_image(str(source), 2, 3, scaling, 1)["value"], expected
+                        pixel_image(str(source), 2, 3, scaling, 1)["value"],
+                        expected,
                     )
                     self.assertEqual(
-                        slice_image(str(source), "horizontal", 2, scaling)["points"][3][
-                            "value"
-                        ],
+                        slice_image(str(source), "horizontal", 2, scaling)[
+                            "points"
+                        ][3]["value"],
                         expected,
                     )
                     self.assertIsNone(
@@ -110,7 +118,9 @@ class UavsarTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "exactly one"):
                 open_image_reader(str(binary))
 
-    def test_references_dimensions_byte_order_and_truncation_are_validated(self):
+    def test_references_dimensions_byte_order_and_truncation_are_validated(
+        self,
+    ):
         """Reject escaped paths and malformed encodings before constructing a mapping."""
         with tempfile.TemporaryDirectory() as directory:
             for invalid in (
@@ -138,10 +148,14 @@ class UavsarTests(unittest.TestCase):
                     text += "\nval_endi = LITTLE ENDIAN\n"
                 else:
                     text = text.replace(
-                        "slc_mag.val_size (bytes) = 8", "slc_mag.val_size (bytes) = 4"
+                        "slc_mag.val_size (bytes) = 8",
+                        "slc_mag.val_size (bytes) = 4",
                     )
                 source.write_text(text)
-                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                with (
+                    self.subTest(invalid=invalid),
+                    self.assertRaises(ValueError),
+                ):
                     render(str(source))
 
     def test_missing_inputs_unknown_axes_and_exact_strides(self):

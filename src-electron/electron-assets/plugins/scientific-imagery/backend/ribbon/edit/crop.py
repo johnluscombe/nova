@@ -44,7 +44,9 @@ TIFF_CROP_PRESERVED_TAGS: Final = (
 GEOTIFF_TIEPOINT_COMPONENTS: Final = 6
 
 
-def validate_crop(value: object, width: int, height: int) -> tuple[int, int, int, int]:
+def validate_crop(
+    value: object, width: int, height: int
+) -> tuple[int, int, int, int]:
     """Validate integer source-pixel edges and dimensions against the decoded image grid.
 
     Args:
@@ -116,7 +118,9 @@ def clip_polygon(
                 intersection_fraction = (boundary - previous[axis]) / (
                     current[axis] - previous[axis]
                 )
-                result.append(previous + intersection_fraction * (current - previous))
+                result.append(
+                    previous + intersection_fraction * (current - previous)
+                )
 
             if is_inside:
                 result.append(current)
@@ -127,7 +131,12 @@ def clip_polygon(
 
 
 def crop_sidd(
-    reader: Reader, output: PathInput, left: int, top: int, width: int, height: int
+    reader: Reader,
+    output: PathInput,
+    left: int,
+    top: int,
+    width: int,
+    height: int,
 ) -> None:
     """Write a planar SIDD chip while updating reference pixels, time polynomial, and footprint.
 
@@ -153,7 +162,9 @@ def crop_sidd(
     plane = measurement.PlaneProjection
 
     if plane is None:
-        raise ValueError("SIDD cropping currently requires a plane-projected product")
+        raise ValueError(
+            "SIDD cropping currently requires a plane-projected product"
+        )
 
     # Geolocate directly on the source product's own image plane.
     source_plane = original.Measurement.PlaneProjection
@@ -165,7 +176,9 @@ def crop_sidd(
             points: Coordinates to transform or clip.
         """
 
-        offsets = np.asarray(points) - source_plane.ReferencePoint.Point.get_array()
+        offsets = (
+            np.asarray(points) - source_plane.ReferencePoint.Point.get_array()
+        )
         earth_fixed_coordinates = (
             source_plane.ReferencePoint.ECEF.get_array()
             + offsets[:, 0, None]
@@ -187,7 +200,10 @@ def crop_sidd(
         ]
     )
     geo_corners = geolocate(corners)
-    measurement.PixelFootprint.Row, measurement.PixelFootprint.Col = height, width
+    measurement.PixelFootprint.Row, measurement.PixelFootprint.Col = (
+        height,
+        width,
+    )
     plane.ReferencePoint.Point.Row -= top
     plane.ReferencePoint.Point.Col -= left
     plane.TimeCOAPoly = plane.TimeCOAPoly.shift(
@@ -298,7 +314,10 @@ def crop_tiff(
         matrix[:, 3] += matrix[:, 0] * left + matrix[:, 1] * top
         tags[TIFF_TAG_MODEL_TRANSFORMATION] = tuple(matrix.reshape(-1))
 
-    with guard(), reader.image.crop((left, top, left + width, top + height)) as image:
+    with (
+        guard(),
+        reader.image.crop((left, top, left + width, top + height)) as image,
+    ):
         image.save(output, format=ReaderType.TIFF, tiffinfo=tags)
 
 
@@ -341,7 +360,9 @@ def crop_image(
             )
 
         height, width = reader.get_data_size_as_tuple()[0]
-        left, top, crop_width, crop_height = validate_crop(selection, width, height)
+        left, top, crop_width, crop_height = validate_crop(
+            selection, width, height
+        )
         reader_type = reader.reader_type
         extension = SCIENTIFIC_CROP_EXTENSIONS.get(reader_type)
 
@@ -372,7 +393,13 @@ def crop_image(
                 crop_sidd(reader, generated, left, top, crop_width, crop_height)
             else:
                 crop_tiff(
-                    reader, generated, left, top, crop_width, crop_height, tiff_guard
+                    reader,
+                    generated,
+                    left,
+                    top,
+                    crop_width,
+                    crop_height,
+                    tiff_guard,
                 )
 
             os.link(generated, output)

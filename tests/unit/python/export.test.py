@@ -35,7 +35,9 @@ class ExportTests(unittest.TestCase):
                     self.assertEqual(result.format, kind)
                     self.assertEqual(result.size, (8, 6))
                     if kind == "JPEG":
-                        self.assertEqual(result.getpixel((0, 0)), (255, 255, 255))
+                        self.assertEqual(
+                            result.getpixel((0, 0)), (255, 255, 255)
+                        )
             self.assertEqual(source.read_bytes(), before)
 
     def test_sicd_exports_source_dimensions_and_scaling(self):

@@ -11,8 +11,10 @@
     ],
     "type": "module",
     "scripts": {
-        "lint": "oxlint --fix && oxfmt",
-        "lint:check": "oxfmt --check && oxlint",
+        "lint": "oxlint --fix && oxfmt && npm run format:python",
+        "lint:check": "oxfmt --check && oxlint && npm run format:python:check",
+        "format:python": "ruff format .",
+        "format:python:check": "ruff format --check .",
         "dev": "quasar dev -m electron",
         "build": "quasar build -m electron",
         "manual:dev": "vite --config manual/vite.config.ts",

@@ -79,15 +79,15 @@ class CphdReaderTests(unittest.TestCase):
                 reader.pixel_image(str(file), 2, 3, "imaginary")["value"], 2
             )
             self.assertEqual(
-                reader.slice_image(str(file), "horizontal", 2, "real")["points"][3][
-                    "value"
-                ],
+                reader.slice_image(str(file), "horizontal", 2, "real")[
+                    "points"
+                ][3]["value"],
                 19,
             )
             self.assertEqual(
-                reader.slice_image(str(file), "vertical", 3, "real")["points"][2][
-                    "value"
-                ],
+                reader.slice_image(str(file), "vertical", 3, "real")["points"][
+                    2
+                ]["value"],
                 19,
             )
             polygon = [
@@ -113,7 +113,8 @@ class CphdReaderTests(unittest.TestCase):
                 )
             )
             self.assertLessEqual(
-                len(reader.slice_image(str(file), "horizontal", 0)["points"]), 4096
+                len(reader.slice_image(str(file), "horizontal", 0)["points"]),
+                4096,
             )
 
 

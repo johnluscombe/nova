@@ -1,5 +1,6 @@
 {
     "recommendations": [
+        "charliermarsh.ruff",
         "oxc.oxc-vscode",
         "editorconfig.editorconfig",
         "vue.volar",

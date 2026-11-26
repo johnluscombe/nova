@@ -17,7 +17,11 @@ RANGE_ANNOTATION_BYTES = 8
 
 
 def write_cosar(
-    file: Path, version: int = 1, width: int = 32, height: int = 24, layer: int = 0
+    file: Path,
+    version: int = 1,
+    width: int = 32,
+    height: int = 24,
+    layer: int = 0,
 ) -> None:
     """Write known I/Q values with independently testable range and azimuth masks."""
 
@@ -83,7 +87,9 @@ def write_product(
     directory.mkdir(parents=True, exist_ok=True)
     satellite = "TSX1" if version == 1 else "TDX1"
     mission = "TSX-1" if version == 1 else "TDX-1"
-    name = f"{satellite}_SAR__SSC___SM_S_SRA_20240101T000000_20240101T000001.xml"
+    name = (
+        f"{satellite}_SAR__SSC___SM_S_SRA_20240101T000000_20240101T000001.xml"
+    )
 
     components = []
     for layer, polarization in enumerate(("HH", "HV")):

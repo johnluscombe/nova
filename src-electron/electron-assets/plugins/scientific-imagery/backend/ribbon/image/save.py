@@ -140,7 +140,11 @@ def export_native_raster(
             from ribbon.edit.color_scale import apply_colors, validate_scale
 
             validate_scale(color_scale)
-            low = color_scale["minimum"] if color_scale["minimum"] is not None else 0
+            low = (
+                color_scale["minimum"]
+                if color_scale["minimum"] is not None
+                else 0
+            )
             high = (
                 color_scale["maximum"]
                 if color_scale["maximum"] is not None
@@ -159,7 +163,9 @@ def export_native_raster(
     return {}
 
 
-def export_preview(reader: Reader, height: int, width: int) -> tuple[Samples, int]:
+def export_preview(
+    reader: Reader, height: int, width: int
+) -> tuple[Samples, int]:
     """Read a bounded sample grid used for fixed whole-image display limits.
 
     Args:
@@ -223,7 +229,9 @@ class ExportMapping:
         self.preview_shape = preview.shape
         self.preserve = self.source.derived and preview.dtype == np.uint8
         self.peak = preview_peak(preview, self.source.derived)
-        reference = self._values(preview, range(0, height, step), range(0, width, step))
+        reference = self._values(
+            preview, range(0, height, step), range(0, width, step)
+        )
         finite = np.isfinite(reference) & (
             reference > 0
             if not self.source.derived and scaling == ScalingMode.AMPLITUDE
@@ -275,12 +283,15 @@ class ExportMapping:
                 data,
                 self.color_scale,
                 self.color_limits,
-                not self.source.derived and self.scaling == ScalingMode.AMPLITUDE,
+                not self.source.derived
+                and self.scaling == ScalingMode.AMPLITUDE,
             )
 
         if self.preserve:
             data = samples[0]
-            return data[..., 0] if data.ndim == 2 and data.shape[-1] == 1 else data
+            return (
+                data[..., 0] if data.ndim == 2 and data.shape[-1] == 1 else data
+            )
 
         data = self._values(samples, [row], range(width))[0]
         valid = np.isfinite(data) & (
@@ -289,7 +300,9 @@ class ExportMapping:
             else True
         )
         if self.high > self.low:
-            mapped = np.where(valid, (data - self.low) / (self.high - self.low), 0)
+            mapped = np.where(
+                valid, (data - self.low) / (self.high - self.low), 0
+            )
             return (np.clip(mapped, 0, 1) * UINT8_MAX).astype(np.uint8)
 
         return np.where(valid, FLAT_PREVIEW_LEVEL, 0).astype(np.uint8)

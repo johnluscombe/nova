@@ -49,7 +49,9 @@ def json_object(value: str | bytes) -> JsonObject:
     return result
 
 
-def tiff_metadata(dataset: rasterio.io.DatasetReader) -> tuple[str | None, JsonObject]:
+def tiff_metadata(
+    dataset: rasterio.io.DatasetReader,
+) -> tuple[str | None, JsonObject]:
     """Read embedded metadata and GDAL tags; never follow sidecars or asset URLs.
 
     Args:
@@ -100,7 +102,9 @@ def tiff_metadata(dataset: rasterio.io.DatasetReader) -> tuple[str | None, JsonO
 
     # Capella extended metadata embeds collect.image and a root product type.
     kind = str(metadata.get("product_type", "")).upper()
-    capella = str(metadata.get("satellite", metadata.get("platform", ""))).upper()
+    capella = str(
+        metadata.get("satellite", metadata.get("platform", ""))
+    ).upper()
     if kind == "SLC" and (collect or capella.startswith("CAPELLA")):
         return "Capella", {**metadata, **collect, **image}
 
@@ -185,7 +189,9 @@ class NativeSlc:
             if name in self.info:
                 value = self.info[name]
                 info[name] = (
-                    json.dumps(value) if isinstance(value, (dict, list)) else str(value)
+                    json.dumps(value)
+                    if isinstance(value, (dict, list))
+                    else str(value)
                 )
 
         if self.axes():
@@ -203,7 +209,10 @@ class NativeSlc:
             column = positive(self.info.get("pixel_spacing_column"))
             labels = ("Azimuth distance", "Slant-range distance")
             geometry = self.info.get("image_geometry", {})
-            if not isinstance(geometry, dict) or geometry.get("type") != "slant_plane":
+            if (
+                not isinstance(geometry, dict)
+                or geometry.get("type") != "slant_plane"
+            ):
                 return None
         elif self.container == "HDF5 I/Q":
             row = positive(self.info.get("azimuth_spacing"))
@@ -220,8 +229,18 @@ class NativeSlc:
             return None
 
         return {
-            "row": {"label": labels[0], "unit": "m", "origin": 0, "spacing": row},
-            "column": {"label": labels[1], "unit": "m", "origin": 0, "spacing": column},
+            "row": {
+                "label": labels[0],
+                "unit": "m",
+                "origin": 0,
+                "spacing": row,
+            },
+            "column": {
+                "label": labels[1],
+                "unit": "m",
+                "origin": 0,
+                "spacing": column,
+            },
         }
 
 
@@ -236,7 +255,8 @@ def complex_metadata(reader: Reader) -> ScientificMetadata:
     height, width = reader.shape
 
     return SimpleNamespace(
-        ImageData=SimpleNamespace(NumRows=height, NumCols=width), native_slc=reader
+        ImageData=SimpleNamespace(NumRows=height, NumCols=width),
+        native_slc=reader,
     )
 
 
@@ -259,7 +279,9 @@ def open_tiff(file_path: PathInput, max_pixels: int) -> Reader | None:
         def __init__(self) -> None:
             """Open the captured vendor source and validate its complex measurement band."""
 
-            GeoTiffReader.__init__(self, file_path, max_pixels, allow_complex=True)
+            GeoTiffReader.__init__(
+                self, file_path, max_pixels, allow_complex=True
+            )
 
             try:
                 self.vendor, self.info = tiff_metadata(self.dataset)
@@ -272,7 +294,11 @@ def open_tiff(file_path: PathInput, max_pixels: int) -> Reader | None:
                     if dtype.startswith("complex")
                 ]
                 # ICEYE's first band may be a browse amplitude; the measurement is band 2.
-                if self.vendor == "ICEYE" and self.dataset.count == 2 and 2 in bands:
+                if (
+                    self.vendor == "ICEYE"
+                    and self.dataset.count == 2
+                    and 2 in bands
+                ):
                     band = 2
                 elif self.dataset.count == 1 and bands == [1]:
                     band = 1
@@ -351,10 +377,14 @@ class IceyeHdf5(NativeSlc):
                     or data.dtype.kind not in "fi"
                     or data.dtype.itemsize not in (2, 4, 8)
                 ):
-                    raise ValueError("ICEYE SLC requires two real numeric I/Q datasets")
+                    raise ValueError(
+                        "ICEYE SLC requires two real numeric I/Q datasets"
+                    )
 
             if self.i.shape != self.q.shape or min(self.i.shape) <= 0:
-                raise ValueError("ICEYE I/Q dimensions must match and be nonempty")
+                raise ValueError(
+                    "ICEYE I/Q dimensions must match and be nonempty"
+                )
 
             self.shape = self.i.shape
             if max_pixels and math.prod(self.shape) > max_pixels:
@@ -406,15 +436,17 @@ class IceyeHdf5(NativeSlc):
 
         row_indices = range(row_start, row_stop, row_step)
         column_indices = range(column_start, column_stop, column_step)
-        output = np.empty((len(row_indices), len(column_indices)), dtype=np.complex128)
+        output = np.empty(
+            (len(row_indices), len(column_indices)), dtype=np.complex128
+        )
 
         for output_row, row in enumerate(row_indices):
-            real_values = self.i[row, column_start:column_stop:column_step].astype(
-                "float64"
-            )
-            imaginary_values = self.q[row, column_start:column_stop:column_step].astype(
-                "float64"
-            )
+            real_values = self.i[
+                row, column_start:column_stop:column_step
+            ].astype("float64")
+            imaginary_values = self.q[
+                row, column_start:column_stop:column_step
+            ].astype("float64")
             output[output_row] = real_values + 1j * imaginary_values
 
         return output
@@ -437,4 +469,8 @@ def is_iceye_hdf5(file_path: PathInput) -> bool:
     from .nisar import scalar
 
     with h5py.File(file_path, "r") as source:
-        return scalar(source, ICEYE_SATELLITE_FIELD, "").upper().startswith("ICEYE")
+        return (
+            scalar(source, ICEYE_SATELLITE_FIELD, "")
+            .upper()
+            .startswith("ICEYE")
+        )

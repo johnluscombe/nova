@@ -1,0 +1,2 @@
+# Development tools only; excluded from the packaged Python runtime.
+ruff==0.17.6

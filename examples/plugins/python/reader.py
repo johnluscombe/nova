@@ -25,7 +25,10 @@ def main():
                 "height": 96,
                 "previewDataUrl": "data:image/png;base64,"
                 + base64.b64encode(buffer.getvalue()).decode("ascii"),
-                "metadata": {"Format": "Python example", "Color": description["color"]},
+                "metadata": {
+                    "Format": "Python example",
+                    "Color": description["color"],
+                },
             }
         )
     )

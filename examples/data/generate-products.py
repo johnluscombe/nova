@@ -12,7 +12,11 @@ DATA = Path(__file__).resolve().parent
 def main():
     """Reuse the tested point-target fixture and Nova's actual product formation code."""
     sys.path.insert(
-        0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
+        0,
+        str(
+            ROOT
+            / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+        ),
     )
     fixtures = runpy.run_path(str(ROOT / "tests/unit/python/formation.test.py"))
     for name in ("cphd", "sicd", "sidd"):
@@ -54,7 +58,11 @@ def main():
                 pixelSpacing=0,
             ),
         )
-        for original, output in ((source, cphd), (formed, sicd), (detected, sidd)):
+        for original, output in (
+            (source, cphd),
+            (formed, sicd),
+            (detected, sidd),
+        ):
             shutil.copyfile(original, output)
             print(output)
 

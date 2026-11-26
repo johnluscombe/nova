@@ -45,7 +45,9 @@ from readers import sicd
 
 
 class SicdPreviewTests(unittest.TestCase):
-    def fixture(self, file, data, encoding="RE32F_IM32F", grid=None, row_limit=None):
+    def fixture(
+        self, file, data, encoding="RE32F_IM32F", grid=None, row_limit=None
+    ):
         """Write a synthetic SICD with selectable encoding, grid metadata, and segment boundaries."""
 
         height, width = data.shape
@@ -76,7 +78,9 @@ class SicdPreviewTests(unittest.TestCase):
                 }
             )
 
-            with SICDWriter(str(file), check_existence=False, **writer_args) as writer:
+            with SICDWriter(
+                str(file), check_existence=False, **writer_args
+            ) as writer:
                 if encoding == "AMP8I_PHS8I":
                     # Avoid SarPy's AMP8 inverse-write broadcasting bug; write valid
                     # interleaved amplitude/phase samples directly to the fixture.
@@ -99,10 +103,16 @@ class SicdPreviewTests(unittest.TestCase):
                     data = (np.arange(32 * 48).reshape(32, 48) % 100) + 1j
                     self.fixture(file, data, encoding)
                     result = reader.render(str(file))
-                    self.assertEqual((result["width"], result["height"]), (48, 32))
+                    self.assertEqual(
+                        (result["width"], result["height"]), (48, 32)
+                    )
                     self.assertEqual(result["metadata"]["Pixel type"], encoding)
-                    self.assertEqual(result["metadata"]["Format"], "SICD / NITF")
-                    png = base64.b64decode(result["previewDataUrl"].split(",")[1])
+                    self.assertEqual(
+                        result["metadata"]["Format"], "SICD / NITF"
+                    )
+                    png = base64.b64decode(
+                        result["previewDataUrl"].split(",")[1]
+                    )
                     self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
                     self.assertEqual(struct.unpack(">II", png[16:24]), (48, 32))
                     length = struct.unpack(">I", png[33:37])[0]
@@ -189,13 +199,17 @@ class SicdPreviewTests(unittest.TestCase):
         samples = np.array([[3 + 4j, -3 - 4j, 0j]])
 
         def scale(mode):
-            return sample_scaling.scale_samples(samples, metadata, [0], [0, 1, 2], mode)
+            return sample_scaling.scale_samples(
+                samples, metadata, [0], [0, 1, 2], mode
+            )
 
         np.testing.assert_allclose(scale("amplitude"), [[5, 5, 0]])
         np.testing.assert_allclose(scale("real"), [[3, -3, 0]])
         np.testing.assert_allclose(scale("imaginary"), [[4, -4, 0]])
         np.testing.assert_allclose(scale("power"), [[25, 25, 0]])
-        np.testing.assert_allclose(scale("log-power")[0, :2], [10 * np.log10(25)] * 2)
+        np.testing.assert_allclose(
+            scale("log-power")[0, :2], [10 * np.log10(25)] * 2
+        )
         np.testing.assert_allclose(scale("relative-power")[0, :2], [0, 0])
         np.testing.assert_allclose(
             scale("phase")[0, :2], [53.130102354, -126.869897646]
@@ -222,7 +236,9 @@ class SicdPreviewTests(unittest.TestCase):
         polynomial = Poly2DType(Coefs=[[1, 3], [2, 0]])
         metadata = SimpleNamespace(
             ImageData=SimpleNamespace(
-                FirstRow=10, FirstCol=20, SCPPixel=SimpleNamespace(Row=9, Col=18)
+                FirstRow=10,
+                FirstCol=20,
+                SCPPixel=SimpleNamespace(Row=9, Col=18),
             ),
             Grid=SimpleNamespace(
                 Row=SimpleNamespace(SS=2), Col=SimpleNamespace(SS=0.5)
@@ -236,7 +252,9 @@ class SicdPreviewTests(unittest.TestCase):
         )
         samples = np.full((2, 3), 3 + 4j)
         expected = 25 * (
-            1 + 2 * np.array([2, 6])[:, None] + 3 * np.array([1, 2.5, 4])[None, :]
+            1
+            + 2 * np.array([2, 6])[:, None]
+            + 3 * np.array([1, 2.5, 4])[None, :]
         )
         self.assertEqual(len(sample_scaling.scaling_options(metadata)), 15)
 
@@ -280,7 +298,9 @@ class SicdPreviewTests(unittest.TestCase):
                     sample_scaling.SCALING_LABELS[scaling],
                 )
                 self.assertTrue(
-                    result["previewDataUrl"].startswith("data:image/png;base64,")
+                    result["previewDataUrl"].startswith(
+                        "data:image/png;base64,"
+                    )
                 )
 
             real = reader.render(str(file), "real")
@@ -288,7 +308,9 @@ class SicdPreviewTests(unittest.TestCase):
             self.assertEqual(real["statistics"]["100th percentile"], 3)
             power = reader.slice_image(str(file), "horizontal", 0, "power")
             self.assertEqual([p["value"] for p in power["points"]], [25, 25, 0])
-            log_power = reader.slice_image(str(file), "horizontal", 0, "log-power")
+            log_power = reader.slice_image(
+                str(file), "horizontal", 0, "log-power"
+            )
             self.assertIsNone(log_power["points"][-1]["value"])
 
             with self.assertRaises(ValueError):
@@ -297,7 +319,9 @@ class SicdPreviewTests(unittest.TestCase):
     def test_exact_pixel_values_and_relative_reference(self):
         with tempfile.TemporaryDirectory() as directory:
             file = pathlib.Path(directory) / "pixels.nitf"
-            data = np.array([[0, 3 + 4j, -3 - 4j], [1j, 10j, 2j]], dtype="complex64")
+            data = np.array(
+                [[0, 3 + 4j, -3 - 4j], [1j, 10j, 2j]], dtype="complex64"
+            )
             self.fixture(file, data)
             expected = {
                 "amplitude": 5,
@@ -317,7 +341,9 @@ class SicdPreviewTests(unittest.TestCase):
 
             peak = reader.render(str(file))["peakPower"]
             self.assertEqual(peak, 100)
-            relative = reader.pixel_image(str(file), 0, 1, "relative-power", peak)
+            relative = reader.pixel_image(
+                str(file), 0, 1, "relative-power", peak
+            )
             self.assertAlmostEqual(relative["value"], 10 * np.log10(0.25))
 
             for mode in ["log-power", "phase", "relative-power"]:
@@ -326,7 +352,9 @@ class SicdPreviewTests(unittest.TestCase):
                 )
 
             self.assertIsNone(
-                reader.pixel_image(str(file), 0, 1, "relative-power", 0)["value"]
+                reader.pixel_image(str(file), 0, 1, "relative-power", 0)[
+                    "value"
+                ]
             )
 
             for row, column in [(-1, 0), (0, -1), (2, 0), (0, 3)]:
@@ -336,16 +364,25 @@ class SicdPreviewTests(unittest.TestCase):
     def test_axes_use_scene_center_offsets_and_actual_grid_directions(self):
         metadata = SimpleNamespace(
             ImageData=SimpleNamespace(
-                FirstRow=10, FirstCol=20, SCPPixel=SimpleNamespace(Row=9, Col=18)
+                FirstRow=10,
+                FirstCol=20,
+                SCPPixel=SimpleNamespace(Row=9, Col=18),
             ),
             Grid=SimpleNamespace(
-                Type="XRGYCR", Row=SimpleNamespace(SS=2), Col=SimpleNamespace(SS=0.5)
+                Type="XRGYCR",
+                Row=SimpleNamespace(SS=2),
+                Col=SimpleNamespace(SS=0.5),
             ),
         )
         self.assertEqual(
             sicd.image_axes(metadata),
             {
-                "row": {"label": "Down-range", "unit": "m", "origin": 2, "spacing": 2},
+                "row": {
+                    "label": "Down-range",
+                    "unit": "m",
+                    "origin": 2,
+                    "spacing": 2,
+                },
                 "column": {
                     "label": "Cross-range",
                     "unit": "m",
@@ -363,7 +400,9 @@ class SicdPreviewTests(unittest.TestCase):
         ]:
             metadata.Grid.Type = kind
             axes = sicd.image_axes(metadata)
-            self.assertEqual((axes["row"]["label"], axes["column"]["label"]), labels)
+            self.assertEqual(
+                (axes["row"]["label"], axes["column"]["label"]), labels
+            )
 
         metadata.ImageData.FirstRow = 0
         self.assertEqual(sicd.image_axes(metadata)["row"]["origin"], -18)
@@ -378,21 +417,36 @@ class SicdPreviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             file = pathlib.Path(directory) / "axes.nitf"
             grid = GridType(
-                ImagePlane="SLANT", Type="XRGYCR", Row={"SS": 2}, Col={"SS": 0.5}
+                ImagePlane="SLANT",
+                Type="XRGYCR",
+                Row={"SS": 2},
+                Col={"SS": 0.5},
             )
             self.fixture(file, np.ones((4, 8), dtype="complex64"), grid=grid)
             axes = reader.render(str(file))["axes"]
             self.assertEqual(
                 axes["row"],
-                {"label": "Down-range", "unit": "m", "origin": -4, "spacing": 2},
+                {
+                    "label": "Down-range",
+                    "unit": "m",
+                    "origin": -4,
+                    "spacing": 2,
+                },
             )
             self.assertEqual(
                 axes["column"],
-                {"label": "Cross-range", "unit": "m", "origin": -2, "spacing": 0.5},
+                {
+                    "label": "Cross-range",
+                    "unit": "m",
+                    "origin": -2,
+                    "spacing": 0.5,
+                },
             )
             self.assertEqual(reader.render(str(file), "real")["axes"], axes)
 
-    def test_polygon_statistics_use_source_values_scaling_and_concave_mask(self):
+    def test_polygon_statistics_use_source_values_scaling_and_concave_mask(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as directory:
             file = pathlib.Path(directory) / "region.nitf"
             data = np.arange(12, dtype=np.float32).reshape(3, 4) + 1j
@@ -422,14 +476,20 @@ class SicdPreviewTests(unittest.TestCase):
                 {"row": 1, "column": 1},
                 {"row": 1, "column": 0},
             ]
-            relative = reader.region_image(str(file), pixel, "relative-power", 100)
-            self.assertAlmostEqual(relative["statistics"]["50th percentile"], -20)
+            relative = reader.region_image(
+                str(file), pixel, "relative-power", 100
+            )
+            self.assertAlmostEqual(
+                relative["statistics"]["50th percentile"], -20
+            )
             empty = [
                 {"row": 0.1, "column": 0.1},
                 {"row": 0.1, "column": 0.2},
                 {"row": 0.2, "column": 0.1},
             ]
-            self.assertEqual(reader.region_image(str(file), empty)["sampleCount"], 0)
+            self.assertEqual(
+                reader.region_image(str(file), empty)["sampleCount"], 0
+            )
 
             for invalid in (
                 polygon[:2],
@@ -459,7 +519,9 @@ class SicdPreviewTests(unittest.TestCase):
                     file = pathlib.Path(directory) / f"sampled-{row_limit}.nitf"
                     self.fixture(file, data, row_limit=row_limit)
 
-                    with patch.object(region_statistics, "MAX_REGION_SAMPLES", 9):
+                    with patch.object(
+                        region_statistics, "MAX_REGION_SAMPLES", 9
+                    ):
                         result = reader.region_image(str(file), polygon)
 
                     expected = np.abs(data[5:30:9, 7:32:9]).astype(np.float64)

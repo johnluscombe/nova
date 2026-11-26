@@ -16,7 +16,9 @@ DATASET_SUMMARY_BYTES = 4096
 VOLUME_DESCRIPTOR_BYTES = 360
 
 
-def record(number: int, kind: tuple[int, int, int, int], size: int) -> bytearray:
+def record(
+    number: int, kind: tuple[int, int, int, int], size: int
+) -> bytearray:
     """Create an ASCII-padded CEOS record with a big-endian binary header."""
 
     data = bytearray(b" " * size)
@@ -112,7 +114,9 @@ def write_product(
             output.write(descriptor)
             for row in range(height):
                 line = record(
-                    row + 2, (50, 10 if complex_source else 11, 18, 20), line_size
+                    row + 2,
+                    (50, 10 if complex_source else 11, 18, 20),
+                    line_size,
                 )
                 real = row * 100 + columns + 1 + layer * 10000
                 values = real + 1j * (columns + 2) if complex_source else real
@@ -125,4 +129,8 @@ def write_product(
 if __name__ == "__main__":
     for mission in ("ALOS", "ALOS2"):
         for level in ("1.1", "1.5"):
-            print(write_product(ROOT / f"{mission.lower()}-l{level}", mission, level))
+            print(
+                write_product(
+                    ROOT / f"{mission.lower()}-l{level}", mission, level
+                )
+            )

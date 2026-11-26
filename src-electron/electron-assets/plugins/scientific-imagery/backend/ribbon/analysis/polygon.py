@@ -59,7 +59,10 @@ def cross(a: Vertex, b: Vertex, c: Vertex) -> float:
     point_column_offset = c["column"] - a["column"]
     point_row_offset = c["row"] - a["row"]
 
-    return edge_column_offset * point_row_offset - edge_row_offset * point_column_offset
+    return (
+        edge_column_offset * point_row_offset
+        - edge_row_offset * point_column_offset
+    )
 
 
 def on_segment(a: Vertex, b: Vertex, p: Vertex) -> bool:
@@ -105,7 +108,9 @@ def edges_intersect(a: Vertex, b: Vertex, c: Vertex, d: Vertex) -> bool:
     return touches_first_edge or touches_second_edge
 
 
-def validated_vertices(polygon: object, width: int, height: int) -> list[Vertex]:
+def validated_vertices(
+    polygon: object, width: int, height: int
+) -> list[Vertex]:
     """Validate untrusted vertex fields before relying on source-pixel geometry.
 
     Args:
@@ -183,7 +188,9 @@ def validate_polygon(polygon: object, width: int, height: int) -> None:
         raise ValueError("Polygon must enclose an area")
 
 
-def polygon_row_mask(row: int, columns: IndexArray, polygon: list[Vertex]) -> BoolArray:
+def polygon_row_mask(
+    row: int, columns: IndexArray, polygon: list[Vertex]
+) -> BoolArray:
     """Select source pixel centers inside or on the boundary of a polygon scanline.
 
     Args:
@@ -207,9 +214,9 @@ def polygon_row_mask(row: int, columns: IndexArray, polygon: list[Vertex]) -> Bo
             edge_end["column"],
             edge_end["row"],
         )
-        cross_product = (end_column - start_column) * (row_center - start_row) - (
-            end_row - start_row
-        ) * (column_centers - start_column)
+        cross_product = (end_column - start_column) * (
+            row_center - start_row
+        ) - (end_row - start_row) * (column_centers - start_column)
         boundary |= (
             (np.abs(cross_product) < GEOMETRY_TOLERANCE)
             & (column_centers >= min(start_column, end_column))
@@ -256,14 +263,20 @@ def region_grid(polygon: list[Vertex], width: int, height: int) -> SamplingGrid:
     right = min(width, math.ceil(max(vertex["column"] for vertex in polygon)))
     row_span, column_span = bottom - top, right - left
 
-    step = max(1, math.ceil(math.sqrt(row_span * column_span / MAX_REGION_SAMPLES)))
+    step = max(
+        1, math.ceil(math.sqrt(row_span * column_span / MAX_REGION_SAMPLES))
+    )
 
     while (
-        math.ceil(row_span / step) * math.ceil(column_span / step) > MAX_REGION_SAMPLES
+        math.ceil(row_span / step) * math.ceil(column_span / step)
+        > MAX_REGION_SAMPLES
     ):
-        sample_count = math.ceil(row_span / step) * math.ceil(column_span / step)
+        sample_count = math.ceil(row_span / step) * math.ceil(
+            column_span / step
+        )
         step = max(
-            step + 1, math.ceil(step * math.sqrt(sample_count / MAX_REGION_SAMPLES))
+            step + 1,
+            math.ceil(step * math.sqrt(sample_count / MAX_REGION_SAMPLES)),
         )
 
     return SamplingGrid(top, bottom, left, right, step)
@@ -315,7 +328,10 @@ class RegionAnalysis:
             # source reads contiguous; apply the identical stride in NumPy.
             read_stop = row + 1 if step > 1 else stop
             samples = reader.read(
-                slice(row, read_stop), slice(left, right), index=0, squeeze=False
+                slice(row, read_stop),
+                slice(left, right),
+                index=0,
+                squeeze=False,
             )[:, ::step]
 
             values, label = self._block_values(samples, rows, columns)
@@ -347,7 +363,9 @@ class RegionAnalysis:
                 image = getattr(self.source.reader, "image", None)
                 mode = getattr(image, "mode", "F")
             else:
-                mode = self.source.reader.get_sidds_as_tuple()[0].Display.PixelType
+                mode = self.source.reader.get_sidds_as_tuple()[
+                    0
+                ].Display.PixelType
 
             uses_rgb_luminance = (
                 mode in ("RGB", "RGBA", "P", "CMYK", "YCbCr", "RGBX", "LA")
@@ -388,7 +406,9 @@ class RegionAnalysis:
 
         label = SCALING_LABELS[self.scaling]
         if self.source.derived:
-            values, label = derived_values(samples, self.source.reader.reader_type)
+            values, label = derived_values(
+                samples, self.source.reader.reader_type
+            )
         elif self.scaling == ScalingMode.RELATIVE_POWER:
             power = scale_samples(
                 samples, self.source.metadata, rows, columns, ScalingMode.POWER
@@ -399,7 +419,8 @@ class RegionAnalysis:
                 if has_peak_reference:
                     values = np.where(
                         power > 0,
-                        POWER_DECIBEL_FACTOR * np.log10(power / self.peak_power),
+                        POWER_DECIBEL_FACTOR
+                        * np.log10(power / self.peak_power),
                         np.nan,
                     )
                 else:

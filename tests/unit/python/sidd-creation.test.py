@@ -29,7 +29,11 @@ import enums as protocol
 from constants import SCALING_LABELS
 
 DEFAULT = dict(
-    version=3, bitDepth=8, contrast="density", interpolation="nearest", pixelSpacing=0
+    version=3,
+    bitDepth=8,
+    contrast="density",
+    interpolation="nearest",
+    pixelSpacing=0,
 )
 
 
@@ -66,7 +70,9 @@ class SiddCreationTests(unittest.TestCase):
             for member in enum_type:
                 with self.subTest(enum=enum_type.__name__, value=member.value):
                     self.assertIs(enum_type(member.value), member)
-                    self.assertEqual(json.loads(json.dumps(member)), member.value)
+                    self.assertEqual(
+                        json.loads(json.dumps(member)), member.value
+                    )
                     self.assertEqual(f"{member}", member.value)
                     self.assertEqual(
                         member.encode("ascii"), member.value.encode("ascii")
@@ -96,7 +102,9 @@ class SiddCreationTests(unittest.TestCase):
         self.assertEqual(settings.version, 3)
         self.assertEqual(settings.bit_depth, 8)
         self.assertIs(settings.contrast, creation.SiddContrast.DENSITY)
-        self.assertIs(settings.interpolation, creation.SiddInterpolation.NEAREST)
+        self.assertIs(
+            settings.interpolation, creation.SiddInterpolation.NEAREST
+        )
         self.assertEqual(
             json.loads(json.dumps([settings.contrast, settings.interpolation])),
             ["density", "nearest"],
@@ -119,7 +127,9 @@ class SiddCreationTests(unittest.TestCase):
                 (3, 16, "linear", "bilinear"),
                 (3, 8, "logarithmic", "nearest"),
             ):
-                with self.subTest(version=version, bits=bits, contrast=contrast):
+                with self.subTest(
+                    version=version, bits=bits, contrast=contrast
+                ):
                     output = root / f"detected-{version}-{bits}-{contrast}.sidd"
                     settings = {
                         **DEFAULT,
@@ -139,7 +149,8 @@ class SiddCreationTests(unittest.TestCase):
                         self.assertEqual(data.dtype.kind, "u")
                         self.assertEqual(data.dtype.itemsize, bits // 8)
                         self.assertEqual(
-                            product.sidd_meta[0].Display.PixelType, f"MONO{bits}I"
+                            product.sidd_meta[0].Display.PixelType,
+                            f"MONO{bits}I",
                         )
                         self.assertEqual(
                             product.sidd_meta[
@@ -176,12 +187,16 @@ class SiddCreationTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "not a SIDD"):
                 creation.create_sidd(
-                    str(root / "linear-8.sidd"), str(root / "wrong.sidd"), DEFAULT
+                    str(root / "linear-8.sidd"),
+                    str(root / "wrong.sidd"),
+                    DEFAULT,
                 )
 
             self.assertFalse((root / "wrong.sidd").exists())
 
-    def test_automatic_spacing_fits_large_projection_and_preserves_metadata(self):
+    def test_automatic_spacing_fits_large_projection_and_preserves_metadata(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             source = source_fixture(root)
@@ -194,7 +209,9 @@ class SiddCreationTests(unittest.TestCase):
                 height, width = product.get_data_size_as_tuple()[0]
                 self.assertLessEqual(height * width, 256)
                 self.assertGreater(
-                    product.sidd_meta[0].Measurement.PlaneProjection.SampleSpacing.Row,
+                    product.sidd_meta[
+                        0
+                    ].Measurement.PlaneProjection.SampleSpacing.Row,
                     1,
                 )
 
@@ -228,12 +245,17 @@ class SiddCreationTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "16 megapixels"):
                 creation.create_sidd(
-                    str(source), str(output), {**DEFAULT, "pixelSpacing": 0.0001}
+                    str(source),
+                    str(output),
+                    {**DEFAULT, "pixelSpacing": 0.0001},
                 )
 
             self.assertFalse(output.exists())
             self.assertFalse(
-                any(item.name.startswith(".nova-sidd-") for item in root.iterdir())
+                any(
+                    item.name.startswith(".nova-sidd-")
+                    for item in root.iterdir()
+                )
             )
             output = root / "coarse.sidd"
             creation.create_sidd(
@@ -242,7 +264,9 @@ class SiddCreationTests(unittest.TestCase):
 
             with SIDDReader(str(output)) as product:
                 self.assertAlmostEqual(
-                    product.sidd_meta[0].Measurement.PlaneProjection.SampleSpacing.Row,
+                    product.sidd_meta[
+                        0
+                    ].Measurement.PlaneProjection.SampleSpacing.Row,
                     1,
                 )
 

@@ -88,7 +88,9 @@ class CrsdReader:
             values = real_values + 1j * imaginary_values
 
         factors = np.asarray(self.pvps["AmpSF"][rows], dtype=np.float64)
-        factors = np.where(np.isfinite(factors) & (factors >= 0), factors, np.nan)
+        factors = np.where(
+            np.isfinite(factors) & (factors >= 0), factors, np.nan
+        )
         values = values * factors[:, None]
 
         return values.squeeze() if squeeze else values
@@ -110,7 +112,9 @@ class CrsdReader:
         import sarkit.crsd as skcrsd
         from lxml import etree
 
-        first = self.file.readline(CRSD_HEADER_LINE_BYTES).decode("ascii").strip()
+        first = (
+            self.file.readline(CRSD_HEADER_LINE_BYTES).decode("ascii").strip()
+        )
         if first not in CRSD_SUPPORTED_HEADERS:
             raise ValueError(
                 "Supported CRSD inputs are CRSDsar/1.0 and CRSDrcv/1.0; "
@@ -181,9 +185,9 @@ class CrsdReader:
         if self.signal_format not in ("CF8", "CI4", "CI2"):
             raise ValueError("Unsupported CRSD signal array format")
 
-        dtype = skcrsd.binary_format_string_to_dtype(self.signal_format).newbyteorder(
-            ">"
-        )
+        dtype = skcrsd.binary_format_string_to_dtype(
+            self.signal_format
+        ).newbyteorder(">")
         self.signal = self._map_array(
             "SIGNAL",
             int(channel.findtext("{*}SignalArrayByteOffset")),
@@ -193,7 +197,9 @@ class CrsdReader:
 
         return receive, channel
 
-    def _map_pvps(self, receive: etree._Element, channel: etree._Element) -> None:
+    def _map_pvps(
+        self, receive: etree._Element, channel: etree._Element
+    ) -> None:
         """Map amplitude scale factors using the declared per-vector record stride.
 
         Args:
@@ -206,14 +212,20 @@ class CrsdReader:
 
         pvp_dtype = skcrsd.get_pvp_dtype(self.xml).newbyteorder(">")
         stride = int(receive.findtext("{*}NumBytesPVP"))
-        if stride < pvp_dtype.itemsize or "AmpSF" not in (pvp_dtype.names or ()):
+        if stride < pvp_dtype.itemsize or "AmpSF" not in (
+            pvp_dtype.names or ()
+        ):
             raise ValueError("Invalid CRSD per-vector parameters")
 
         pvp_dtype = np.dtype(
             {
                 "names": pvp_dtype.names,
-                "formats": [pvp_dtype.fields[name][0] for name in pvp_dtype.names],
-                "offsets": [pvp_dtype.fields[name][1] for name in pvp_dtype.names],
+                "formats": [
+                    pvp_dtype.fields[name][0] for name in pvp_dtype.names
+                ],
+                "offsets": [
+                    pvp_dtype.fields[name][1] for name in pvp_dtype.names
+                ],
                 "itemsize": stride,
             }
         )
@@ -254,7 +266,9 @@ class CrsdReader:
             or relative_offset + array_bytes > block_size
             or block_offset + block_size > self.file_size
         ):
-            raise ValueError(f"CRSD {block} array is outside its declared file block")
+            raise ValueError(
+                f"CRSD {block} array is outside its declared file block"
+            )
 
         return np.memmap(
             self.file,
@@ -305,7 +319,9 @@ def image_metadata(reader: Reader) -> Metadata:
         ("Transmit sensor", "TransmitInfo/SensorName"),
         ("Collection time (UTC)", "Global/CollectionRefTime"),
     ):
-        value = reader.xml.findtext("/".join("{*}" + part for part in path.split("/")))
+        value = reader.xml.findtext(
+            "/".join("{*}" + part for part in path.split("/"))
+        )
         if value is not None:
             result[label] = value
 

@@ -64,3 +64,24 @@ They can request an isolated dependency environment by supplying a plugin-local
 requirements file. Those packages are installed under user data, never into the
 private application runtime. See [the plugin Python API](image-plugins.md#shared-python-services)
 and `examples/plugins/python/` for details.
+
+## Python formatting
+
+Install the pinned development tools in your development Python environment
+(activate its virtual environment first):
+
+```sh
+python -m pip install -r requirements-dev.txt
+npm run format:python
+npm run format:python:check
+```
+
+The environment's `ruff` executable must be on PATH when running npm commands.
+`npm run lint` also formats Python, and `npm run lint:check` checks it without
+writing changes. CI installs the same pinned Ruff version and runs that check.
+The workspace recommends the Ruff VS Code extension and selects it as the Python
+formatter on save. Other languages continue to use Oxc.
+
+`ruff.toml` keeps the existing 88-column, four-space, double-quote style and targets
+Python 3.12. Generated output, dependencies, caches, and the private Python runtime
+are excluded. Ruff is a development dependency and is not shipped with Nova.

@@ -145,12 +145,16 @@ def validate_formation_source(meta: ScientificMetadata) -> None:
     """
 
     if not hasattr(meta, "SceneCoordinates") or meta.Global.DomainType != "FX":
-        raise ValueError("Image formation currently requires FX-domain CPHD 1.x")
+        raise ValueError(
+            "Image formation currently requires FX-domain CPHD 1.x"
+        )
 
     if meta.CollectionID.CollectType != "MONOSTATIC":
         raise ValueError("Image formation currently requires monostatic CPHD")
 
-    if getattr(getattr(meta.CollectionID, "RadarMode", None), "ModeType", None) not in (
+    if getattr(
+        getattr(meta.CollectionID, "RadarMode", None), "ModeType", None
+    ) not in (
         "SPOTLIGHT",
         "STRIPMAP",
         "DYNAMIC STRIPMAP",
@@ -193,7 +197,9 @@ def formation_aperture(
     return indices, sample_count
 
 
-def read_aperture_pvp(reader: Reader, start: int, count: int) -> dict[str, FloatArray]:
+def read_aperture_pvp(
+    reader: Reader, start: int, count: int
+) -> dict[str, FloatArray]:
     """Read finite per-vector position, timing, and frequency arrays.
 
     Args:
@@ -224,7 +230,9 @@ def read_aperture_pvp(reader: Reader, start: int, count: int) -> dict[str, Float
             or np.shape(values) != shape
             or not np.all(np.isfinite(values))
         ):
-            raise ValueError(f"CPHD is missing finite per-vector {field} coordinates")
+            raise ValueError(
+                f"CPHD is missing finite per-vector {field} coordinates"
+            )
 
         pvp[field] = np.asarray(values, dtype=np.float64)
 
@@ -254,15 +262,22 @@ def validate_aperture_support(pvp: dict[str, FloatArray], ns: int) -> None:
     travel = np.abs(pvp["RcvTime"] - pvp["TxTime"])
 
     if np.any(
-        separation > np.maximum(1.0, MAX_PLATFORM_SPEED_METERS_PER_SECOND * travel)
+        separation
+        > np.maximum(1.0, MAX_PLATFORM_SPEED_METERS_PER_SECOND * travel)
     ):
-        raise ValueError("Transmit/receive geometry is outside monostatic support")
+        raise ValueError(
+            "Transmit/receive geometry is outside monostatic support"
+        )
 
     pvp["FX1"] = np.maximum(pvp["FX1"], pvp["SC0"])
     pvp["FX2"] = np.minimum(pvp["FX2"], pvp["SC0"] + (ns - 1) * pvp["SCSS"])
 
-    if np.any(pvp["FX2"] <= pvp["FX1"]) or np.any(pvp["RcvTime"] < pvp["TxTime"]):
-        raise ValueError("CPHD has invalid frequency support or transmit/receive times")
+    if np.any(pvp["FX2"] <= pvp["FX1"]) or np.any(
+        pvp["RcvTime"] < pvp["TxTime"]
+    ):
+        raise ValueError(
+            "CPHD has invalid frequency support or transmit/receive times"
+        )
 
 
 def aperture_times(
@@ -311,7 +326,9 @@ def formation_geometry(
             meta.SceneCoordinates.IARP.ECF.get_array(), dtype=np.float64
         )
     except AttributeError as error:
-        raise ValueError("CPHD requires an ECEF scene reference point") from error
+        raise ValueError(
+            "CPHD requires an ECEF scene reference point"
+        ) from error
 
     if (
         not np.all(np.isfinite(center))
@@ -332,7 +349,8 @@ def formation_geometry(
     )[:, None]
     frequencies = np.stack([pvp["FX1"], pvp["FX2"]], axis=1)
     spectra = [
-        frequencies * (two_way_direction @ axis)[:, None] / C for axis in (row, column)
+        frequencies * (two_way_direction @ axis)[:, None] / C
+        for axis in (row, column)
     ]
     bandwidths = [float(np.ptp(spectrum)) for spectrum in spectra]
 
@@ -380,7 +398,9 @@ def prepare(reader: Reader, settings: FormationSettings) -> PreparedAperture:
     pvp = read_aperture_pvp(reader, start, count)
     validate_aperture_support(pvp, sample_count)
     times = aperture_times(reader, start, count, pvp)
-    center, row, column, bandwidths, spectra = formation_geometry(metadata, pvp, count)
+    center, row, column, bandwidths, spectra = formation_geometry(
+        metadata, pvp, count
+    )
     spacing = formation_spacing(settings, bandwidths)
 
     return PreparedAperture(
@@ -411,14 +431,17 @@ def diagnostic_preview(values: Samples) -> str:
     pixels = np.zeros(magnitude.shape, dtype=np.uint8)
 
     if finite.any():
-        low, high = np.percentile(magnitude[finite], DISPLAY_STRETCH_PERCENTILES)
+        low, high = np.percentile(
+            magnitude[finite], DISPLAY_STRETCH_PERCENTILES
+        )
 
         if high - low > max(
             PREVIEW_ABSOLUTE_CONTRAST_TOLERANCE,
             abs(high) * PREVIEW_RELATIVE_CONTRAST_TOLERANCE,
         ):
             pixels = np.clip(
-                np.where(finite, (magnitude - low) / (high - low), 0) * UINT8_MAX,
+                np.where(finite, (magnitude - low) / (high - low), 0)
+                * UINT8_MAX,
                 0,
                 UINT8_MAX,
             ).astype(np.uint8)
@@ -437,7 +460,9 @@ def diagnostic_preview(values: Samples) -> str:
             struct.pack(PNG_UINT32_LAYOUT, len(data))
             + kind
             + data
-            + struct.pack(PNG_UINT32_LAYOUT, zlib.crc32(kind + data) & CRC32_MASK)
+            + struct.pack(
+                PNG_UINT32_LAYOUT, zlib.crc32(kind + data) & CRC32_MASK
+            )
         )
 
     height, width = pixels.shape
@@ -514,7 +539,9 @@ def compress_vector(
     weights = taper * support
 
     if np.count_nonzero(weights) < 2:
-        raise ValueError("CPHD frequency support contains too few usable samples")
+        raise ValueError(
+            "CPHD frequency support contains too few usable samples"
+        )
 
     samples = reader.read(
         slice(int(indices[i]), int(indices[i]) + 1),
@@ -526,9 +553,9 @@ def compress_vector(
     if not np.all(np.isfinite(samples)):
         raise ValueError("CPHD signal contains nonfinite samples")
 
-    reference = np.linalg.norm(pvp["TxPos"][i] - pvp["SRPPos"][i]) + np.linalg.norm(
-        pvp["RcvPos"][i] - pvp["SRPPos"][i]
-    )
+    reference = np.linalg.norm(
+        pvp["TxPos"][i] - pvp["SRPPos"][i]
+    ) + np.linalg.norm(pvp["RcvPos"][i] - pvp["SRPPos"][i])
     delay = (
         np.linalg.norm(points - pvp["TxPos"][i], axis=-1)
         + np.linalg.norm(points - pvp["RcvPos"][i], axis=-1)
@@ -548,7 +575,9 @@ def compress_vector(
         profile = np.fft.fft(samples * weights, nfft)
 
     profile = np.fft.fftshift(profile)
-    carrier_frequency = first_frequency + (sample_count // 2) * frequency_spacing
+    carrier_frequency = (
+        first_frequency + (sample_count // 2) * frequency_spacing
+    )
 
     # Interpolate the baseband envelope, then restore its carrier phase.
     profile *= np.exp(
@@ -574,11 +603,15 @@ class BackprojectionDiagnostics:
 
         self.diagnostic_rows = np.unique(
             np.linspace(
-                0, len(indices) - 1, min(FORMATION_DIAGNOSTIC_MAX_VECTORS, len(indices))
+                0,
+                len(indices) - 1,
+                min(FORMATION_DIAGNOSTIC_MAX_VECTORS, len(indices)),
             ).astype(int)
         )
         self.diagnostic_columns = np.unique(
-            np.linspace(0, ns - 1, min(FORMATION_DIAGNOSTIC_SAMPLES, ns)).astype(int)
+            np.linspace(
+                0, ns - 1, min(FORMATION_DIAGNOSTIC_SAMPLES, ns)
+            ).astype(int)
         )
         self.input_samples = np.zeros(
             (len(self.diagnostic_rows), len(self.diagnostic_columns)),
@@ -586,13 +619,16 @@ class BackprojectionDiagnostics:
         )
         self.windowed_samples = np.zeros_like(self.input_samples)
         self.range_samples = np.zeros(
-            (len(self.diagnostic_rows), FORMATION_DIAGNOSTIC_SAMPLES), dtype=np.float64
+            (len(self.diagnostic_rows), FORMATION_DIAGNOSTIC_SAMPLES),
+            dtype=np.float64,
         )
         self.row_lookup = {
             int(value): i for i, value in enumerate(self.diagnostic_rows)
         }
         # All range-profile thumbnails share a delay grid despite per-vector SCSS.
-        self.delay_extent = FORMATION_DELAY_NYQUIST_FRACTION / float(pvp["SCSS"].max())
+        self.delay_extent = FORMATION_DELAY_NYQUIST_FRACTION / float(
+            pvp["SCSS"].max()
+        )
         self.diagnostic_delays = np.linspace(
             -self.delay_extent, self.delay_extent, FORMATION_DIAGNOSTIC_SAMPLES
         )
@@ -628,9 +664,9 @@ class BackprojectionDiagnostics:
         if i in self.row_lookup:
             row_index = self.row_lookup[i]
             self.input_samples[row_index] = samples[self.diagnostic_columns]
-            self.windowed_samples[row_index] = (samples * weights * aperture_weight)[
-                self.diagnostic_columns
-            ]
+            self.windowed_samples[row_index] = (
+                samples * weights * aperture_weight
+            )[self.diagnostic_columns]
             self.range_samples[row_index] = np.interp(
                 self.diagnostic_delays, bins, np.abs(profile)
             )
@@ -780,8 +816,15 @@ def backproject(
     diagnostics = BackprojectionDiagnostics(indices, sample_count, pvp)
 
     for aperture_index, _source_vector in enumerate(indices):
-        samples, weights, delay, bins, profile, carrier_frequency = compress_vector(
-            reader, prepared, aperture_index, points, frequency_taper, fft_size
+        samples, weights, delay, bins, profile, carrier_frequency = (
+            compress_vector(
+                reader,
+                prepared,
+                aperture_index,
+                points,
+                frequency_taper,
+                fft_size,
+            )
         )
 
         if products is not None:
@@ -810,7 +853,9 @@ def backproject(
     image /= total_weight
 
     # Shift the common spatial carrier to baseband before sampling/export.
-    spatial_frequency_centers = [(float(s.min()) + float(s.max())) / 2 for s in spectra]
+    spatial_frequency_centers = [
+        (float(s.min()) + float(s.max())) / 2 for s in spectra
+    ]
     image *= np.exp(
         phase_sign
         * 2j
@@ -830,7 +875,9 @@ def backproject(
     return image.astype(np.complex64)
 
 
-def fit_trajectory(pvp: dict[str, FloatArray], times: FloatArray) -> list[FloatArray]:
+def fit_trajectory(
+    pvp: dict[str, FloatArray], times: FloatArray
+) -> list[FloatArray]:
     """Fit a millimeter-accurate monostatic platform trajectory.
 
     Args:
@@ -903,7 +950,8 @@ def channel_polarization(meta: ScientificMetadata) -> tuple[str, str]:
     )
     combined = (
         f"{transmit_polarization}:{receive_polarization}"
-        if transmit_polarization != "UNKNOWN" and receive_polarization != "UNKNOWN"
+        if transmit_polarization != "UNKNOWN"
+        and receive_polarization != "UNKNOWN"
         else "UNKNOWN"
     )
 
@@ -920,7 +968,9 @@ def grid_directions(
         settings: Validated CPU backprojection settings.
     """
 
-    metadata, _, _, _, _, _, row, column, spacing, bandwidths, spectra = prepared
+    metadata, _, _, _, _, _, row, column, spacing, bandwidths, spectra = (
+        prepared
+    )
     directions = []
     uses_hann_window = settings["window"] == FormationWindow.HANN
     window_name = "HANNING" if uses_hann_window else "UNIFORM"
@@ -1135,7 +1185,9 @@ def sicd_metadata(
     if collection_start is None:
         raise ValueError("CPHD is missing its collection start time")
 
-    transmit_polarization, combined_polarization = channel_polarization(metadata)
+    transmit_polarization, combined_polarization = channel_polarization(
+        metadata
+    )
     directions = grid_directions(prepared, settings)
     corners = image_corners(prepared, settings)
     result = SICDType(
@@ -1202,7 +1254,9 @@ def form_sicd(
             ) as handle:
                 temporary = handle.name
 
-            with SICDWriter(temporary, metadata, check_existence=False) as writer:
+            with SICDWriter(
+                temporary, metadata, check_existence=False
+            ) as writer:
                 writer.write_chip(image)
 
             # Publish only complete files and never replace an existing product.
@@ -1217,7 +1271,9 @@ def form_sicd(
                 delete=False,
             ) as handle:
                 preview_temporary = handle.name
-                json.dump(dict(version=1, products=products), handle, allow_nan=False)
+                json.dump(
+                    dict(version=1, products=products), handle, allow_nan=False
+                )
 
             os.link(preview_temporary, sidecar)
 

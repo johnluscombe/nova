@@ -39,7 +39,9 @@ def science_sections(kind: str) -> list[tuple[str, list[str]]]:
             )
         ]
     else:
-        section_name = "interferogram" if kind == "RUNW" else "unwrappedInterferogram"
+        section_name = (
+            "interferogram" if kind == "RUNW" else "unwrappedInterferogram"
+        )
         sections = [
             (
                 section_name,
@@ -91,7 +93,9 @@ def science_samples(
         values = np.exp(1j * (rows * 0.1 + columns * 0.2)).astype("complex64")
         fill = np.complex64(np.nan + 1j * np.nan)
     elif name in ("validDataMask", "connectedComponents"):
-        values = np.full(shape, 3 if name == "validDataMask" else 1, dtype="uint16")
+        values = np.full(
+            shape, 3 if name == "validDataMask" else 1, dtype="uint16"
+        )
         fill = np.uint16(65535)
     elif name == "coherenceMagnitude":
         values = (0.2 + columns / (shape[1] + 1) * 0.6).astype("float32")
@@ -152,13 +156,18 @@ def write_insar(
                 else:
                     scale = 1
 
-                shape = (max(2, int(height * scale)), max(2, int(width * scale)))
+                shape = (
+                    max(2, int(height * scale)),
+                    max(2, int(width * scale)),
+                )
                 section_group = group.create_group(section)
                 coordinates(section_group, shape, kind == "GUNW", scale)
                 rows, columns = np.indices(shape)
 
                 for polarization in ("HH", "VV"):
-                    polarization_group = section_group.create_group(polarization)
+                    polarization_group = section_group.create_group(
+                        polarization
+                    )
                     if kind == "GUNW":
                         coordinates(polarization_group, shape, True, scale)
 
@@ -186,5 +195,7 @@ def write_insar(
 if __name__ == "__main__":
     for kind in ("RIFG", "RUNW", "GUNW"):
         print(
-            write_insar(Path(__file__).with_name(f"nisar-demo-{kind.lower()}.h5"), kind)
+            write_insar(
+                Path(__file__).with_name(f"nisar-demo-{kind.lower()}.h5"), kind
+            )
         )

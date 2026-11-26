@@ -14,7 +14,10 @@ import rasterio
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
-    0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
+    0,
+    str(
+        ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    ),
 )
 from readers import open_image_reader, set_tiff_band
 from readers.cosar import CosarSamples
@@ -25,7 +28,9 @@ from ribbon.view.pixel_values import pixel_image
 from ribbon.analysis.slice import slice_image
 from ribbon.analysis.polygon import region_image
 
-fixture = runpy.run_path(str(ROOT / "examples/data/terrasar/generate-terrasar.py"))
+fixture = runpy.run_path(
+    str(ROOT / "examples/data/terrasar/generate-terrasar.py")
+)
 
 
 class TerraSarTests(unittest.TestCase):
@@ -47,11 +52,16 @@ class TerraSarTests(unittest.TestCase):
                         reader = open_image_reader(source)
 
                         try:
-                            samples = reader.read(slice(1, 8, 3), slice(2, 16, 4))
+                            samples = reader.read(
+                                slice(1, 8, 3), slice(2, 16, 4)
+                            )
                             columns = np.arange(2, 16, 4)
                             rows = np.arange(1, 8, 3)
                             expected = (
-                                rows[:, None] * 100 + columns + 1 - 1j * (columns + 2)
+                                rows[:, None] * 100
+                                + columns
+                                + 1
+                                - 1j * (columns + 2)
                             )
                             if version == 2:
                                 expected += 0.5 + 0.5j
@@ -60,7 +70,8 @@ class TerraSarTests(unittest.TestCase):
                             # Verify the fixture through an independent COSAR decoder.
                             with warnings.catch_warnings():
                                 warnings.simplefilter(
-                                    "ignore", rasterio.errors.NotGeoreferencedWarning
+                                    "ignore",
+                                    rasterio.errors.NotGeoreferencedWarning,
                                 )
                                 with rasterio.open(
                                     measurement,
@@ -79,8 +90,12 @@ class TerraSarTests(unittest.TestCase):
                     source_path = str(entry)
                     sample_offset = 0.5 if version == 2 else 0
                     result = render(source_path, "real")
-                    self.assertEqual(result["metadata"]["Format"], "TerraSAR-X SSC")
-                    self.assertEqual(result["rasterBandNames"], ["HH (1)", "HV (2)"])
+                    self.assertEqual(
+                        result["metadata"]["Format"], "TerraSAR-X SSC"
+                    )
+                    self.assertEqual(
+                        result["rasterBandNames"], ["HH (1)", "HV (2)"]
+                    )
                     self.assertFalse(result["supportsCrop"])
                     self.assertEqual(len(result["scalingOptions"]), 7)
                     self.assertEqual(
@@ -91,14 +106,18 @@ class TerraSarTests(unittest.TestCase):
                         pixel_image(str(entry), 2, 3, "imaginary", 1)["value"],
                         -5 + sample_offset,
                     )
-                    horizontal_slice = slice_image(source_path, "horizontal", 2, "real")
+                    horizontal_slice = slice_image(
+                        source_path, "horizontal", 2, "real"
+                    )
                     self.assertEqual(
-                        horizontal_slice["points"][3]["value"], 204 + sample_offset
+                        horizontal_slice["points"][3]["value"],
+                        204 + sample_offset,
                     )
 
                     set_tiff_band(2)
                     self.assertEqual(
-                        render(str(entry), "real")["metadata"]["Measurement"], "HV (2)"
+                        render(str(entry), "real")["metadata"]["Measurement"],
+                        "HV (2)",
                     )
                     self.assertEqual(
                         pixel_image(str(entry), 2, 3, "real", 1)["value"],
@@ -122,7 +141,9 @@ class TerraSarTests(unittest.TestCase):
                 expected = real + 1j * imaginary
                 samples = reader.read(slice(1, 2), slice(7, 69999, 217))
                 np.testing.assert_array_equal(samples[0], expected)
-                self.assertEqual(reader.read(slice(0, 0), slice(0, 3)).shape, (0, 3))
+                self.assertEqual(
+                    reader.read(slice(0, 0), slice(0, 3)).shape, (0, 3)
+                )
             finally:
                 reader.close()
 
@@ -130,7 +151,9 @@ class TerraSarTests(unittest.TestCase):
         self,
     ):
         with tempfile.TemporaryDirectory() as directory:
-            entry = fixture["write_product"](Path(directory), width=16, height=8)
+            entry = fixture["write_product"](
+                Path(directory), width=16, height=8
+            )
             source = entry.parent / "IMAGEDATA/image_HH.cos"
             data = bytearray(source.read_bytes())
             stride = struct.unpack_from(">I", data, 20)[0]
@@ -139,8 +162,12 @@ class TerraSarTests(unittest.TestCase):
             struct.pack_into(">hh", data, 5 * stride + 8 + 2 * 4, 0, 0)
             source.write_bytes(data)
             self.assertIsNone(pixel_image(str(entry), 0, 0, "real", 1)["value"])
-            self.assertIsNone(pixel_image(str(entry), 0, 15, "real", 1)["value"])
-            self.assertEqual(pixel_image(str(entry), 1, 2, "real", 1)["value"], 0)
+            self.assertIsNone(
+                pixel_image(str(entry), 0, 15, "real", 1)["value"]
+            )
+            self.assertEqual(
+                pixel_image(str(entry), 1, 2, "real", 1)["value"], 0
+            )
 
             polygon = [
                 {"row": 0, "column": 0},
@@ -155,7 +182,9 @@ class TerraSarTests(unittest.TestCase):
 
     def test_malformed_truncated_multi_burst_and_bad_validity_records(self):
         with tempfile.TemporaryDirectory() as directory:
-            entry = fixture["write_product"](Path(directory), width=16, height=8)
+            entry = fixture["write_product"](
+                Path(directory), width=16, height=8
+            )
             source = entry.parent / "IMAGEDATA/image_HH.cos"
             original = source.read_bytes()
 
@@ -190,9 +219,13 @@ class TerraSarTests(unittest.TestCase):
             finally:
                 reader.close()
 
-    def test_product_identity_dimensions_missing_unsafe_and_entity_references(self):
+    def test_product_identity_dimensions_missing_unsafe_and_entity_references(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as directory:
-            entry = fixture["write_product"](Path(directory), width=16, height=8)
+            entry = fixture["write_product"](
+                Path(directory), width=16, height=8
+            )
             original = entry.read_text()
             for old, new in (
                 ("TSX-1", "SENTINEL-1"),

@@ -39,7 +39,9 @@ SAFE_PLATFORM_FAMILIES_XPATH: Final = (
 SAFE_FILE_REFERENCES_XPATH: Final = (
     "//*[local-name()='dataObject']//*[local-name()='fileLocation']/@href"
 )
-SAFE_BURSTS_XPATH: Final = "//*[local-name()='burstList']/*[local-name()='burst']"
+SAFE_BURSTS_XPATH: Final = (
+    "//*[local-name()='burstList']/*[local-name()='burst']"
+)
 SAFE_GEOLOCATION_POINTS_XPATH: Final = (
     "//*[local-name()='geolocationGridPointList']"
     "/*[local-name()='geolocationGridPoint']"
@@ -54,7 +56,9 @@ SAFE_MAX_FILE_REFERENCES: Final = 10_000
 SAFE_MAX_MEASUREMENTS: Final = 4096
 
 
-def text(tree: etree._ElementTree | etree._Element, section: str, name: str) -> str:
+def text(
+    tree: etree._ElementTree | etree._Element, section: str, name: str
+) -> str:
     """Read one annotation value independently of XML namespace prefixes.
 
     Args:
@@ -78,7 +82,9 @@ def measurements(manifest: Path) -> list[dict[str, Any]]:
     root = manifest.parent.resolve()
     tree = read_xml(manifest, SAFE_MAX_MANIFEST_BYTES)
     families = tree.xpath(SAFE_PLATFORM_FAMILIES_XPATH)
-    if not any(value.strip().upper() == SAFE_PLATFORM_FAMILY for value in families):
+    if not any(
+        value.strip().upper() == SAFE_PLATFORM_FAMILY for value in families
+    ):
         raise ValueError(
             "Expected a Sentinel-1 SAFE manifest (not Sentinel-2 or another SAFE product)"
         )
@@ -105,7 +111,8 @@ def measurements(manifest: Path) -> list[dict[str, Any]]:
                 item
                 for item in files
                 if item.parent.name.lower() == SAFE_ANNOTATION_DIRECTORY
-                and item.name.lower() == file.stem.lower() + SAFE_ANNOTATION_SUFFIX
+                and item.name.lower()
+                == file.stem.lower() + SAFE_ANNOTATION_SUFFIX
             ),
             None,
         )
@@ -117,7 +124,10 @@ def measurements(manifest: Path) -> list[dict[str, Any]]:
             text(document, "adsHeader", "missionId"),
             text(document, "adsHeader", "productType"),
         )
-        if not mission.startswith(SAFE_MISSION_PREFIX) or kind not in ("GRD", "SLC"):
+        if not mission.startswith(SAFE_MISSION_PREFIX) or kind not in (
+            "GRD",
+            "SLC",
+        ):
             raise ValueError(
                 "Only Sentinel-1 Level-1 GRD and SLC SAFE products are supported"
             )
@@ -127,7 +137,9 @@ def measurements(manifest: Path) -> list[dict[str, Any]]:
             text(document, "adsHeader", "polarisation"),
         )
         if polarization not in ("VV", "VH", "HH", "HV") or not swath:
-            raise ValueError("Invalid Sentinel-1 swath or polarization annotation")
+            raise ValueError(
+                "Invalid Sentinel-1 swath or polarization annotation"
+            )
 
         products.append(
             {
@@ -155,7 +167,9 @@ from raster.backend.readers.geotiff import GeoTiffReader
 class SentinelReader(GeoTiffReader):
     """A windowed GRD/SLC measurement selected within a manifest-backed product."""
 
-    def __init__(self, file_path: PathInput, selection: int, max_pixels: int) -> None:
+    def __init__(
+        self, file_path: PathInput, selection: int, max_pixels: int
+    ) -> None:
         """Validate the selected SAFE measurement and its burst annotations.
 
         Args:
@@ -167,8 +181,12 @@ class SentinelReader(GeoTiffReader):
         manifest = Path(file_path).resolve()
         self.products = measurements(manifest)
 
-        if type(selection) is not int or not 1 <= selection <= len(self.products):
-            raise ValueError("Sentinel-1 measurement is outside the available range")
+        if type(selection) is not int or not 1 <= selection <= len(
+            self.products
+        ):
+            raise ValueError(
+                "Sentinel-1 measurement is outside the available range"
+            )
 
         self.selection = selection
         self.product = self.products[selection - 1]
@@ -276,7 +294,11 @@ class SentinelReader(GeoTiffReader):
             ("Acquisition stop", "adsHeader", "stopTime"),
             ("Absolute orbit", "adsHeader", "absoluteOrbitNumber"),
             ("Mode", "adsHeader", "mode"),
-            ("Range pixel spacing (m)", "imageInformation", "rangePixelSpacing"),
+            (
+                "Range pixel spacing (m)",
+                "imageInformation",
+                "rangePixelSpacing",
+            ),
             (
                 "Azimuth pixel spacing (m)",
                 "imageInformation",
@@ -299,7 +321,8 @@ class SentinelReader(GeoTiffReader):
         ):
             if grid:
                 values = [
-                    float(text(point, "geolocationGridPoint", field)) for point in grid
+                    float(text(point, "geolocationGridPoint", field))
+                    for point in grid
                 ]
                 if not all(math.isfinite(value) for value in values):
                     raise ValueError("Invalid SAFE geolocation grid")
@@ -342,10 +365,12 @@ class SentinelReader(GeoTiffReader):
 
         for burst in bursts:
             first_valid_samples = [
-                int(value) for value in text(burst, "burst", "firstValidSample").split()
+                int(value)
+                for value in text(burst, "burst", "firstValidSample").split()
             ]
             last_valid_samples = [
-                int(value) for value in text(burst, "burst", "lastValidSample").split()
+                int(value)
+                for value in text(burst, "burst", "lastValidSample").split()
             ]
             if (
                 len(first_valid_samples) != lines_per_burst
@@ -353,12 +378,16 @@ class SentinelReader(GeoTiffReader):
             ):
                 raise ValueError("Invalid Sentinel-1 burst valid-sample count")
 
-            for first_valid, last_valid in zip(first_valid_samples, last_valid_samples):
+            for first_valid, last_valid in zip(
+                first_valid_samples, last_valid_samples
+            ):
                 if (first_valid, last_valid) != (
                     -1,
                     -1,
                 ) and not 0 <= first_valid <= last_valid < width:
-                    raise ValueError("Invalid Sentinel-1 burst valid-sample bounds")
+                    raise ValueError(
+                        "Invalid Sentinel-1 burst valid-sample bounds"
+                    )
 
                 bounds.append((first_valid, last_valid))
 
@@ -392,5 +421,6 @@ def complex_metadata(reader: Reader) -> ScientificMetadata:
     height, width = reader.get_data_size_as_tuple()[0]
 
     return SimpleNamespace(
-        ImageData=SimpleNamespace(NumRows=height, NumCols=width), sentinel1=reader
+        ImageData=SimpleNamespace(NumRows=height, NumCols=width),
+        sentinel1=reader,
     )

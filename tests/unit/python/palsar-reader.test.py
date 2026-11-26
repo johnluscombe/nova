@@ -12,7 +12,10 @@ import numpy as np
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
-    0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
+    0,
+    str(
+        ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    ),
 )
 from readers import open_image_reader, set_tiff_band
 from readers.palsar import PalsarReader
@@ -22,9 +25,9 @@ from ribbon.view.pixel_values import pixel_image
 from ribbon.analysis.slice import slice_image
 from ribbon.analysis.polygon import region_image
 
-write_product = runpy.run_path(str(ROOT / "examples/data/palsar/generate-palsar.py"))[
-    "write_product"
-]
+write_product = runpy.run_path(
+    str(ROOT / "examples/data/palsar/generate-palsar.py")
+)["write_product"]
 
 
 class PalsarTests(unittest.TestCase):
@@ -63,7 +66,9 @@ class PalsarTests(unittest.TestCase):
 
                     source_path = str(entry)
                     result = render(source_path)
-                    self.assertEqual((result["width"], result["height"]), (8, 4))
+                    self.assertEqual(
+                        (result["width"], result["height"]), (8, 4)
+                    )
                     self.assertFalse(result["supportsCrop"])
                     self.assertEqual(result["rasterBandCount"], 2)
                     self.assertNotIn("axes", result)
@@ -72,10 +77,13 @@ class PalsarTests(unittest.TestCase):
                     if level == "1.1":
                         self.assertEqual(len(result["scalingOptions"]), 7)
                         self.assertEqual(
-                            pixel_image(str(entry), 2, 3, "real", 1)["value"], 204
+                            pixel_image(str(entry), 2, 3, "real", 1)["value"],
+                            204,
                         )
                         self.assertEqual(
-                            pixel_image(str(entry), 2, 3, "imaginary", 1)["value"],
+                            pixel_image(str(entry), 2, 3, "imaginary", 1)[
+                                "value"
+                            ],
                             5,
                         )
                         self.assertAlmostEqual(
@@ -85,14 +93,18 @@ class PalsarTests(unittest.TestCase):
                     else:
                         self.assertNotIn("scalingOptions", result)
                         self.assertEqual(
-                            pixel_image(str(entry), 2, 3, "amplitude", 1)["value"],
+                            pixel_image(str(entry), 2, 3, "amplitude", 1)[
+                                "value"
+                            ],
                             204,
                         )
                     scaling = "real" if level == "1.1" else "amplitude"
                     horizontal_slice = slice_image(
                         source_path, "horizontal", 2, scaling
                     )
-                    self.assertEqual(horizontal_slice["points"][3]["value"], 204)
+                    self.assertEqual(
+                        horizontal_slice["points"][3]["value"], 204
+                    )
 
                     polygon = [
                         {"column": 0, "row": 0},
@@ -113,7 +125,8 @@ class PalsarTests(unittest.TestCase):
                         "HV",
                     )
                     self.assertEqual(
-                        pixel_image(str(entry), 2, 3, scaling, 1)["value"], 10204
+                        pixel_image(str(entry), 2, 3, scaling, 1)["value"],
+                        10204,
                     )
                     set_tiff_band(1)
 
@@ -126,7 +139,9 @@ class PalsarTests(unittest.TestCase):
                 columns = np.arange(7, 69999, 217)
                 expected = 10101 + columns + 1j * (columns + 2)
                 np.testing.assert_array_equal(values[0], expected)
-                self.assertEqual(reader.read(slice(0, 0), slice(0, 3)).shape, (0, 3))
+                self.assertEqual(
+                    reader.read(slice(0, 0), slice(0, 3)).shape, (0, 3)
+                )
             finally:
                 reader.close()
 
@@ -135,8 +150,12 @@ class PalsarTests(unittest.TestCase):
             entry = write_product(Path(directory))
             for file in list(Path(directory).iterdir()):
                 file.rename(file.with_name(file.name.replace("L1.1", "L1.0")))
-            with self.assertRaisesRegex(ValueError, "Level 1.1 complex and Level 1.5"):
-                PalsarReader(entry.with_name(entry.name.replace("L1.1", "L1.0")), 1, 0)
+            with self.assertRaisesRegex(
+                ValueError, "Level 1.1 complex and Level 1.5"
+            ):
+                PalsarReader(
+                    entry.with_name(entry.name.replace("L1.1", "L1.0")), 1, 0
+                )
 
     def test_missing_companions_mission_limits_and_selection(self):
         with tempfile.TemporaryDirectory() as directory:

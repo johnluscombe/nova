@@ -76,7 +76,9 @@ def product_path(root: Path, value: str) -> Path:
 
     path = Path(value)
     if not value or path.is_absolute() or re.search(r"[:\\]", value):
-        raise ValueError("UAVSAR product references must be local relative paths")
+        raise ValueError(
+            "UAVSAR product references must be local relative paths"
+        )
 
     result = (root / path).resolve()
     if not result.is_relative_to(root.resolve()):
@@ -132,16 +134,22 @@ def find_annotation(
     matches = []
     candidates = sorted(source.parent.glob("*.ann"))
     if len(candidates) > UAVSAR_MAX_ANNOTATION_CANDIDATES:
-        raise ValueError("Too many UAVSAR annotations; open the intended .ann file")
+        raise ValueError(
+            "Too many UAVSAR annotations; open the intended .ann file"
+        )
 
     for file in candidates:
         fields, units = annotation(file)
-        selected = [item for item in products(file, fields) if item["file"] == source]
+        selected = [
+            item for item in products(file, fields) if item["file"] == source
+        ]
         if selected:
             matches.append((file, fields, units, selected))
 
     if len(matches) != 1:
-        raise ValueError("UAVSAR raster requires exactly one matching local .ann file")
+        raise ValueError(
+            "UAVSAR raster requires exactly one matching local .ann file"
+        )
 
     return matches[0]
 
@@ -163,21 +171,26 @@ class UavsarReader:
             max_pixels: Maximum width × height; zero disables the source-pixel limit.
         """
 
-        self.annotation, self.fields, self.units, self.products = find_annotation(
-            Path(file_path).resolve()
+        self.annotation, self.fields, self.units, self.products = (
+            find_annotation(Path(file_path).resolve())
         )
         if not self.products:
             raise ValueError(
                 "UAVSAR annotation contains no downloaded SLC, MLC, or GRD products"
             )
 
-        if type(selection) is not int or not 1 <= selection <= len(self.products):
-            raise ValueError("UAVSAR layer selection is outside the available range")
+        if type(selection) is not int or not 1 <= selection <= len(
+            self.products
+        ):
+            raise ValueError(
+                "UAVSAR layer selection is outside the available range"
+            )
 
         self.selection = selection
         self.product = self.products[selection - 1]
         self.complex = (
-            self.product["kind"] == "slc" or self.product["term"] not in DIAGONALS
+            self.product["kind"] == "slc"
+            or self.product["term"] not in DIAGONALS
         )
         kind = self.product["kind"]
         self.prefix = kind + ("_mag" if self.complex else "_pwr")
@@ -185,15 +198,21 @@ class UavsarReader:
             self.prefix = "slc_amp"
 
         self.shape = tuple(
-            self._integer(f"{self.prefix}.set_{axis}") for axis in ("rows", "cols")
+            self._integer(f"{self.prefix}.set_{axis}")
+            for axis in ("rows", "cols")
         )
-        if min(self.shape) <= 0 or (max_pixels and math.prod(self.shape) > max_pixels):
+        if min(self.shape) <= 0 or (
+            max_pixels and math.prod(self.shape) > max_pixels
+        ):
             raise ValueError(
                 "Invalid UAVSAR dimensions or product exceeds maxTiffPixels"
             )
 
         dtype = np.dtype("<c8" if self.complex else "<f4")
-        if self._integer(f"{self.prefix}.val_size", dtype.itemsize) != dtype.itemsize:
+        if (
+            self._integer(f"{self.prefix}.val_size", dtype.itemsize)
+            != dtype.itemsize
+        ):
             raise ValueError("Unsupported UAVSAR sample size")
 
         encoding = self.fields.get(f"{self.prefix}.val_frmt", "").upper()
@@ -212,7 +231,8 @@ class UavsarReader:
             raise ValueError("Unsupported UAVSAR sample encoding")
 
         byte_order = self.fields.get(
-            f"{self.prefix}.val_endi", self.fields.get("val_endi", "LITTLE ENDIAN")
+            f"{self.prefix}.val_endi",
+            self.fields.get("val_endi", "LITTLE ENDIAN"),
         ).upper()
         if byte_order != "LITTLE ENDIAN":
             raise ValueError("Only little-endian UAVSAR samples are supported")
@@ -226,7 +246,9 @@ class UavsarReader:
                 "UAVSAR binary size does not match annotated dimensions and sample type"
             )
 
-        self.reader_type = ReaderType.UAVSAR if self.complex else ReaderType.TIFF
+        self.reader_type = (
+            ReaderType.UAVSAR if self.complex else ReaderType.TIFF
+        )
         self.value_label = "Stored UAVSAR linear power"
         self.samples = np.memmap(
             self.product["file"], dtype=dtype, mode="r", shape=self.shape
@@ -387,7 +409,9 @@ class UavsarReader:
 
             return int(number)
         except (ValueError, TypeError, OverflowError):
-            raise ValueError(f"Invalid or missing UAVSAR integer: {key}") from None
+            raise ValueError(
+                f"Invalid or missing UAVSAR integer: {key}"
+            ) from None
 
 
 def complex_metadata(reader: Reader) -> ScientificMetadata:

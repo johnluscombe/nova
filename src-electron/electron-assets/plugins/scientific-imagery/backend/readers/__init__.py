@@ -208,7 +208,9 @@ def reader_session(
         A session that opens on entry and closes its reader on every exit path.
     """
 
-    return ReaderSession(file_path, open_image_reader if opener is None else opener)
+    return ReaderSession(
+        file_path, open_image_reader if opener is None else opener
+    )
 
 
 def complex_metadata(reader: Reader) -> ScientificMetadata:

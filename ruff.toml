@@ -1,0 +1,19 @@
+# Match the bundled Python interpreter and the existing Python formatting style.
+required-version = "==0.17.6"
+target-version = "py312"
+line-length = 80
+indent-width = 4
+force-exclude = true
+extend-exclude = [
+    ".runtime",
+    ".quasar",
+    "coverage",
+    "src-cordova",
+    "src-capacitor"
+]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+skip-magic-trailing-comma = false

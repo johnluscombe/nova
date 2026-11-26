@@ -41,7 +41,9 @@ def valid_spacing(value: object) -> bool:
         value: Value to validate or interpret.
     """
 
-    return isinstance(value, (int, float)) and math.isfinite(value) and value > 0
+    return (
+        isinstance(value, (int, float)) and math.isfinite(value) and value > 0
+    )
 
 
 def scaling_options(metadata: ScientificMetadata) -> list[ScalingMode]:
@@ -109,7 +111,9 @@ def scale_samples(
         return samples.imag
 
     if scaling == ScalingMode.PHASE:
-        return np.where(np.abs(samples) > 0, np.angle(samples, deg=True), np.nan)
+        return np.where(
+            np.abs(samples) > 0, np.angle(samples, deg=True), np.nan
+        )
 
     if scaling == ScalingMode.AMPLITUDE:
         return np.abs(samples)
@@ -150,6 +154,8 @@ def scale_samples(
         ScalingMode.RELATIVE_POWER,
     ) or scaling.endswith("-db"):
         with np.errstate(divide="ignore", invalid="ignore"):
-            return np.where(power > 0, POWER_DECIBEL_FACTOR * np.log10(power), np.nan)
+            return np.where(
+                power > 0, POWER_DECIBEL_FACTOR * np.log10(power), np.nan
+            )
 
     return power

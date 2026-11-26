@@ -56,15 +56,21 @@ class TiffReaderTests(unittest.TestCase):
 
                     self.fixture(file, data)
                     result = reader.render(str(file))
-                    self.assertEqual((result["width"], result["height"]), (8, 4))
+                    self.assertEqual(
+                        (result["width"], result["height"]), (8, 4)
+                    )
                     self.assertEqual(result["metadata"]["Format"], "TIFF")
                     self.assertNotIn("scalingOptions", result)
                     self.assertEqual(
-                        result["statistics"]["100th percentile"], float(data.max())
+                        result["statistics"]["100th percentile"],
+                        float(data.max()),
                     )
                     self.assertEqual(
                         reader.pixel_image(str(file), 2, 3),
-                        {"value": float(data[2, 3]), "valueLabel": "Source intensity"},
+                        {
+                            "value": float(data[2, 3]),
+                            "valueLabel": "Source intensity",
+                        },
                     )
                     horizontal = reader.slice_image(str(file), "horizontal", 2)
                     vertical = reader.slice_image(str(file), "vertical", 3)
@@ -82,7 +88,12 @@ class TiffReaderTests(unittest.TestCase):
 
     def test_rgb_rgba_and_compression_preserve_preview_colors(self):
         with tempfile.TemporaryDirectory() as directory:
-            for compression in ("raw", "tiff_lzw", "packbits", "tiff_adobe_deflate"):
+            for compression in (
+                "raw",
+                "tiff_lzw",
+                "packbits",
+                "tiff_adobe_deflate",
+            ):
                 file = pathlib.Path(directory) / (compression + ".tiff")
                 data = np.tile(np.array([255, 0, 0], dtype="uint8"), (4, 8, 1))
                 self.fixture(file, data, compression)
@@ -91,7 +102,8 @@ class TiffReaderTests(unittest.TestCase):
                 self.assertEqual(png[25], 2)
                 length = struct.unpack(">I", png[33:37])[0]
                 self.assertEqual(
-                    zlib.decompress(png[41 : 41 + length])[:4], b"\x00\xff\x00\x00"
+                    zlib.decompress(png[41 : 41 + length])[:4],
+                    b"\x00\xff\x00\x00",
                 )
                 self.assertAlmostEqual(
                     reader.pixel_image(str(file), 0, 0)["value"], 54.213
@@ -108,8 +120,13 @@ class TiffReaderTests(unittest.TestCase):
     def test_first_page_palette_and_invalid_float_values(self):
         with tempfile.TemporaryDirectory() as directory:
             file = pathlib.Path(directory) / "pages.TIF"
-            first, second = Image.new("L", (8, 4), 10), Image.new("L", (8, 4), 200)
-            first.save(file, format="TIFF", save_all=True, append_images=[second])
+            first, second = (
+                Image.new("L", (8, 4), 10),
+                Image.new("L", (8, 4), 200),
+            )
+            first.save(
+                file, format="TIFF", save_all=True, append_images=[second]
+            )
             result = reader.render(str(file))
             self.assertEqual(
                 result["metadata"]["Image selection"], "First of 2 page(s)"
@@ -118,8 +135,12 @@ class TiffReaderTests(unittest.TestCase):
             palette = Image.new("P", (8, 4), 0)
             palette.putpalette([255, 0, 0] + [0] * 765)
             palette.save(file, format="TIFF")
-            self.assertAlmostEqual(reader.pixel_image(str(file), 0, 0)["value"], 54.213)
-            self.fixture(file, np.array([[np.nan, np.inf, -2, 5]], dtype="float32"))
+            self.assertAlmostEqual(
+                reader.pixel_image(str(file), 0, 0)["value"], 54.213
+            )
+            self.fixture(
+                file, np.array([[np.nan, np.inf, -2, 5]], dtype="float32")
+            )
             self.assertIsNone(reader.pixel_image(str(file), 0, 0)["value"])
             self.assertEqual(
                 reader.render(str(file))["statistics"]["0th percentile"], -2
@@ -192,10 +213,14 @@ class TiffReaderTests(unittest.TestCase):
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertIsInstance(json.loads(result.stdout), dict)
 
-    def test_polygon_statistics_preserve_uint16_values_and_exclude_transparency(self):
+    def test_polygon_statistics_preserve_uint16_values_and_exclude_transparency(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as directory:
             file = pathlib.Path(directory) / "region.tif"
-            self.fixture(file, np.arange(32, dtype="uint16").reshape(4, 8) * 1000)
+            self.fixture(
+                file, np.arange(32, dtype="uint16").reshape(4, 8) * 1000
+            )
             polygon = [
                 {"row": 1, "column": 2},
                 {"row": 1, "column": 4},
@@ -210,7 +235,9 @@ class TiffReaderTests(unittest.TestCase):
             self.fixture(file, rgba)
             result = reader.region_image(str(file), polygon)
             self.assertEqual(result["sampleCount"], 3)
-            self.assertAlmostEqual(result["statistics"]["50th percentile"], 54.213)
+            self.assertAlmostEqual(
+                result["statistics"]["50th percentile"], 54.213
+            )
 
             with self.assertRaises(ValueError):
                 reader.region_image(str(file), polygon, "real")
@@ -239,7 +266,8 @@ class TiffReaderTests(unittest.TestCase):
             png = base64.b64decode(result["previewDataUrl"].split(",")[1])
             self.assertLessEqual(max(struct.unpack(">II", png[16:24])), 1600)
             self.assertLessEqual(
-                len(reader.slice_image(str(file), "horizontal", 0)["points"]), 4096
+                len(reader.slice_image(str(file), "horizontal", 0)["points"]),
+                4096,
             )
 
             for operation in (

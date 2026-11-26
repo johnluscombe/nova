@@ -43,7 +43,9 @@ class TiffReader:
 
     reader_type = FORMAT_TIFF
 
-    def __init__(self, file_path: PathInput, max_pixels: int | None = None) -> None:
+    def __init__(
+        self, file_path: PathInput, max_pixels: int | None = None
+    ) -> None:
         """Open the first TIFF page and enforce the configured source-pixel limit.
 
         Args:

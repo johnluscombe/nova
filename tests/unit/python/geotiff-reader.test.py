@@ -71,7 +71,9 @@ class GeoTiffTests(unittest.TestCase):
             self.assertEqual(
                 result["metadata"]["CRS definition"], "WGS 84 / UTM zone 30N"
             )
-            self.assertEqual(result["metadata"]["Coordinate system"], "Projected")
+            self.assertEqual(
+                result["metadata"]["Coordinate system"], "Projected"
+            )
             self.assertIn("metre", result["metadata"]["Coordinate units"])
             self.assertTrue(result["metadata"]["CRS WKT"].startswith("PROJCS["))
             self.assertEqual(
@@ -93,7 +95,8 @@ class GeoTiffTests(unittest.TestCase):
                 pixel_image(str(file), 2, 3)["value"], float(values[2, 3] * 10)
             )
             self.assertEqual(
-                slice_image(str(file), "horizontal", 2)["points"][3]["value"], 200
+                slice_image(str(file), "horizontal", 2)["points"][3]["value"],
+                200,
             )
             self.assertEqual(
                 render(str(file))["metadata"]["Band description"], "Elevation"
@@ -111,7 +114,11 @@ class GeoTiffTests(unittest.TestCase):
     def test_geographic_rotated_and_pixel_center_coordinates(self):
         with tempfile.TemporaryDirectory() as folder:
             file = pathlib.Path(folder) / "source.tif"
-            fixture(file, crs="EPSG:4326", transform=from_origin(-120, 40, 0.01, 0.02))
+            fixture(
+                file,
+                crs="EPSG:4326",
+                transform=from_origin(-120, 40, 0.01, 0.02),
+            )
             axes = render(str(file))["axes"]
             self.assertEqual(axes["column"]["unit"], "degree")
             self.assertAlmostEqual(axes["column"]["origin"], -119.995)
@@ -124,18 +131,28 @@ class GeoTiffTests(unittest.TestCase):
     def test_point_rasters_and_projected_feet_keep_center_coordinates(self):
         with tempfile.TemporaryDirectory() as folder:
             file = pathlib.Path(folder) / "point.tif"
-            fixture(file, crs="EPSG:4326", transform=from_origin(-120, 40, 0.01, 0.02))
+            fixture(
+                file,
+                crs="EPSG:4326",
+                transform=from_origin(-120, 40, 0.01, 0.02),
+            )
             with rasterio.open(file, "r+") as data:
                 data.update_tags(AREA_OR_POINT="Point")
             self.assertAlmostEqual(
                 render(str(file))["axes"]["column"]["origin"], -119.995
             )
-            fixture(file, crs="EPSG:2227", transform=from_origin(1000, 2000, 10, 20))
+            fixture(
+                file, crs="EPSG:2227", transform=from_origin(1000, 2000, 10, 20)
+            )
             result = render(str(file))
             with rasterio.open(file) as data:
                 factor = data.crs.linear_units_factor[1]
-            self.assertAlmostEqual(result["axes"]["column"]["origin"], 1005 * factor)
-            self.assertAlmostEqual(result["axes"]["row"]["spacing"], -20 * factor)
+            self.assertAlmostEqual(
+                result["axes"]["column"]["origin"], 1005 * factor
+            )
+            self.assertAlmostEqual(
+                result["axes"]["row"]["spacing"], -20 * factor
+            )
 
     def test_crop_preserves_all_bands_crs_mask_and_shifted_transform(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -147,12 +164,20 @@ class GeoTiffTests(unittest.TestCase):
             from readers import tiff_decode_guard
 
             output = crop_image(
-                str(file), folder, selection, open_image_reader, tiff_decode_guard
+                str(file),
+                folder,
+                selection,
+                open_image_reader,
+                tiff_decode_guard,
             )["path"]
-            with rasterio.open(file) as original, rasterio.open(output) as cropped:
+            with (
+                rasterio.open(file) as original,
+                rasterio.open(output) as cropped,
+            ):
                 self.assertEqual(cropped.crs, original.crs)
                 self.assertEqual(
-                    cropped.transform, original.transform * Affine.translation(1, 1)
+                    cropped.transform,
+                    original.transform * Affine.translation(1, 1),
                 )
                 self.assertEqual(cropped.count, 2)
                 np.testing.assert_array_equal(
@@ -224,11 +249,21 @@ class GeoTiffTests(unittest.TestCase):
             output = crop_image(
                 str(file),
                 folder,
-                dict(left=1, top=1, width=3, height=2, sourceWidth=8, sourceHeight=4),
+                dict(
+                    left=1,
+                    top=1,
+                    width=3,
+                    height=2,
+                    sourceWidth=8,
+                    sourceHeight=4,
+                ),
                 open_image_reader,
                 tiff_decode_guard,
             )["path"]
-            with rasterio.open(file) as original, rasterio.open(output) as cropped:
+            with (
+                rasterio.open(file) as original,
+                rasterio.open(output) as cropped,
+            ):
                 np.testing.assert_array_equal(
                     cropped.read(masked=True).mask,
                     original.read(masked=True).mask[:, 1:3, 1:4],

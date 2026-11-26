@@ -22,9 +22,13 @@ def read_xml(
     """
 
     if not file.is_file() or file.stat().st_size > limit:
-        raise ValueError(f"Missing or oversized {format_name} XML file: {file.name}")
+        raise ValueError(
+            f"Missing or oversized {format_name} XML file: {file.name}"
+        )
 
-    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
+    parser = etree.XMLParser(
+        resolve_entities=False, no_network=True, load_dtd=False
+    )
     tree = etree.parse(str(file), parser)
 
     if tree.docinfo.doctype:
@@ -46,7 +50,9 @@ def referenced_file(root: Path, href: str, format_name: str = "SAFE") -> Path:
 
     address = urlsplit(href)
     if address.scheme or address.netloc or address.query or address.fragment:
-        raise ValueError(f"{format_name} references must be local product files")
+        raise ValueError(
+            f"{format_name} references must be local product files"
+        )
 
     name = unquote(address.path).replace("\\", "/")
     if not name or name.startswith("/") or ":" in name or "\0" in name:
@@ -54,6 +60,8 @@ def referenced_file(root: Path, href: str, format_name: str = "SAFE") -> Path:
 
     file = (root / name).resolve()
     if not file.is_relative_to(root):
-        raise ValueError(f"{format_name} file reference escapes the product directory")
+        raise ValueError(
+            f"{format_name} file reference escapes the product directory"
+        )
 
     return file

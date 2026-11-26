@@ -25,7 +25,11 @@ LAYER_TYPES: Final = {
     "correlationSurfacePeak": ("real", "Correlation surface peak (unitless)"),
     "mask": ("category", "Geometry/quality mask codes"),
 }
-WRAPPED_LAYERS: Final = ("wrappedInterferogram", "coherenceMagnitude", "validDataMask")
+WRAPPED_LAYERS: Final = (
+    "wrappedInterferogram",
+    "coherenceMagnitude",
+    "validDataMask",
+)
 UNWRAPPED_LAYERS: Final = (
     "unwrappedPhase",
     "coherenceMagnitude",
@@ -57,7 +61,10 @@ def sections(kind: str) -> tuple[tuple[str, tuple[str, ...]], ...]:
         )
 
     return (
-        ("interferogram", WRAPPED_LAYERS if kind == "RIFG" else UNWRAPPED_LAYERS),
+        (
+            "interferogram",
+            WRAPPED_LAYERS if kind == "RIFG" else UNWRAPPED_LAYERS,
+        ),
         ("pixelOffsets", OFFSET_LAYERS),
     )
 
@@ -70,7 +77,11 @@ def validate_layer(data: h5py.Group | h5py.Dataset, name: str) -> None:
         name: Recognized layer identifier defining its stored numerical meaning.
     """
 
-    if not isinstance(data, h5py.Dataset) or data.ndim != 2 or min(data.shape) < 1:
+    if (
+        not isinstance(data, h5py.Dataset)
+        or data.ndim != 2
+        or min(data.shape) < 1
+    ):
         raise ValueError(
             "NISAR interferometric layers must be nonempty two-dimensional datasets"
         )

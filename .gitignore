@@ -38,3 +38,8 @@ __pycache__
 
 # Generated standalone scientific Python distribution
 /.runtime/
+
+# Ruff formatter cache
+.ruff_cache/
+
+venv

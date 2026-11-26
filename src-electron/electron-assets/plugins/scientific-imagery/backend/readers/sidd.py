@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING
 from ribbon.edit.scaling import valid_spacing
 
 if TYPE_CHECKING:
-    from contracts import ImageAxes, Metadata, PathInput, Reader, ScientificMetadata
+    from contracts import (
+        ImageAxes,
+        Metadata,
+        PathInput,
+        Reader,
+        ScientificMetadata,
+    )
 
 
 def sidd_metadata(metadata: ScientificMetadata) -> Metadata:
@@ -83,7 +89,11 @@ def sidd_axes(metadata: ScientificMetadata) -> ImageAxes | None:
             getattr(reference, direction, None),
         )
 
-        if not valid_spacing(step) or center is None or not math.isfinite(center):
+        if (
+            not valid_spacing(step)
+            or center is None
+            or not math.isfinite(center)
+        ):
             return None
 
         axes[key] = {

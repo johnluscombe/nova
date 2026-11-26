@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING
 from ribbon.edit.scaling import valid_spacing
 
 if TYPE_CHECKING:
-    from contracts import ImageAxes, Metadata, PathInput, Reader, ScientificMetadata
+    from contracts import (
+        ImageAxes,
+        Metadata,
+        PathInput,
+        Reader,
+        ScientificMetadata,
+    )
 
 
 def image_metadata(metadata: ScientificMetadata) -> Metadata:
@@ -62,7 +68,10 @@ def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
             interpretation.
     """
 
-    grid, image = getattr(metadata, "Grid", None), getattr(metadata, "ImageData", None)
+    grid, image = (
+        getattr(metadata, "Grid", None),
+        getattr(metadata, "ImageData", None),
+    )
     center = getattr(image, "SCPPixel", None)
 
     if grid is None or center is None:
@@ -83,7 +92,10 @@ def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
         ("row", "column"), ("Row", "Col"), ("FirstRow", "FirstCol"), labels
     ):
         spacing = getattr(getattr(grid, direction, None), "SS", None)
-        offset, scp = getattr(image, first, None), getattr(center, direction, None)
+        offset, scp = (
+            getattr(image, first, None),
+            getattr(center, direction, None),
+        )
 
         if not valid_spacing(spacing) or offset is None or scp is None:
             return None
@@ -93,7 +105,12 @@ def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
         if not math.isfinite(origin):
             return None
 
-        axes[key] = {"label": label, "unit": "m", "origin": origin, "spacing": spacing}
+        axes[key] = {
+            "label": label,
+            "unit": "m",
+            "origin": origin,
+            "spacing": spacing,
+        }
 
     return axes
 

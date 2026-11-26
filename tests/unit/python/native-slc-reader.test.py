@@ -13,7 +13,10 @@ import rasterio
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
-    0, str(ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend")
+    0,
+    str(
+        ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    ),
 )
 from ribbon.image.add_image import render
 from ribbon.view.pixel_values import pixel_image
@@ -23,14 +26,16 @@ from ribbon.image.save import export_image
 from readers import open_image_reader
 from readers.native_slc import probe_tiff
 
-capella = runpy.run_path(str(ROOT / "examples/data/capella/generate-capella.py"))[
-    "write_capella"
-]
+capella = runpy.run_path(
+    str(ROOT / "examples/data/capella/generate-capella.py")
+)["write_capella"]
 iceye = runpy.run_path(str(ROOT / "examples/data/iceye/generate-iceye.py"))
 
 
 class NativeSlcTests(unittest.TestCase):
-    def test_formats_preserve_complex_source_values_and_disable_native_crop(self):
+    def test_formats_preserve_complex_source_values_and_disable_native_crop(
+        self,
+    ):
         """All native containers expose the same seven uncalibrated source quantities."""
         with tempfile.TemporaryDirectory() as directory:
             for name, writer, vendor in (
@@ -42,23 +47,28 @@ class NativeSlcTests(unittest.TestCase):
                     source = Path(directory) / name
                     writer(source, width=8, height=4)
                     result = render(str(source), "real")
-                    self.assertEqual(result["metadata"]["Format"], f"{vendor} SLC")
-                    self.assertEqual((result["width"], result["height"]), (8, 4))
+                    self.assertEqual(
+                        result["metadata"]["Format"], f"{vendor} SLC"
+                    )
+                    self.assertEqual(
+                        (result["width"], result["height"]), (8, 4)
+                    )
                     self.assertFalse(result["supportsCrop"])
                     self.assertEqual(len(result["scalingOptions"]), 7)
                     self.assertEqual(
                         pixel_image(str(source), 2, 3, "real", 1)["value"], 4
                     )
                     self.assertEqual(
-                        pixel_image(str(source), 2, 3, "imaginary", 1)["value"], 4
+                        pixel_image(str(source), 2, 3, "imaginary", 1)["value"],
+                        4,
                     )
                     self.assertAlmostEqual(
                         pixel_image(str(source), 2, 3, "power", 1)["value"], 32
                     )
                     self.assertEqual(
-                        slice_image(str(source), "horizontal", 2, "real")["points"][3][
-                            "value"
-                        ],
+                        slice_image(str(source), "horizontal", 2, "real")[
+                            "points"
+                        ][3]["value"],
                         4,
                     )
                     polygon = [
@@ -68,7 +78,10 @@ class NativeSlcTests(unittest.TestCase):
                         dict(row=3, column=0),
                     ]
                     self.assertGreater(
-                        region_image(str(source), polygon, "power", 1)["sampleCount"], 0
+                        region_image(str(source), polygon, "power", 1)[
+                            "sampleCount"
+                        ],
+                        0,
                     )
                     output = Path(directory) / (name + ".png")
                     export_image(str(source), str(output), "real")
@@ -106,7 +119,10 @@ class NativeSlcTests(unittest.TestCase):
                     else:
                         del data["s_q"]
                         data["s_q"] = np.zeros((4, 8), dtype="complex64")
-                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                with (
+                    self.subTest(invalid=invalid),
+                    self.assertRaises(ValueError),
+                ):
                     open_image_reader(str(source))
 
     def test_tiff_detection_masks_and_real_layout_rejection(self):
@@ -119,9 +135,17 @@ class NativeSlcTests(unittest.TestCase):
                 mask = np.full((4, 8), 255, dtype="uint8")
                 mask[2, 3] = 0
                 data.write_mask(mask)
-            self.assertIsNone(pixel_image(str(source), 2, 3, "real", 1)["value"])
+            self.assertIsNone(
+                pixel_image(str(source), 2, 3, "real", 1)["value"]
+            )
             with rasterio.open(
-                source, "w", driver="GTiff", width=8, height=4, count=1, dtype="float32"
+                source,
+                "w",
+                driver="GTiff",
+                width=8,
+                height=4,
+                count=1,
+                dtype="float32",
             ) as data:
                 data.write(np.ones((4, 8), dtype="float32"), 1)
             self.assertFalse(probe_tiff(source))

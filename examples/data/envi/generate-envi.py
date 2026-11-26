@@ -9,9 +9,9 @@ from rasterio.transform import from_origin
 def write_envi(file):
     """Write three float bands and NoData for manual and automated inspection."""
     rows, columns = np.indices((96, 128))
-    values = np.stack([rows + columns, 2 * rows + columns, rows + 2 * columns]).astype(
-        "float32"
-    )
+    values = np.stack(
+        [rows + columns, 2 * rows + columns, rows + 2 * columns]
+    ).astype("float32")
     values[:, :8, :8] = -9999
     with (
         rasterio.Env(GDAL_PAM_ENABLED="NO"),
@@ -30,7 +30,9 @@ def write_envi(file):
         ) as data,
     ):
         data.write(values)
-        for band, name in enumerate(("Red", "Near infrared", "Shortwave infrared"), 1):
+        for band, name in enumerate(
+            ("Red", "Near infrared", "Shortwave infrared"), 1
+        ):
             data.set_band_description(band, name)
         data.update_tags(
             ns="ENVI",

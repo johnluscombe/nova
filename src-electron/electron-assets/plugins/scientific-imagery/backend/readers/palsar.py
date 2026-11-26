@@ -117,7 +117,9 @@ def leader_metadata(file_path: Path) -> Metadata:
 class PalsarReader:
     """Read one selected polarization from a complete local native CEOS product."""
 
-    def __init__(self, file_path: PathInput, band: int, max_pixels: int) -> None:
+    def __init__(
+        self, file_path: PathInput, band: int, max_pixels: int
+    ) -> None:
         """Resolve companions, validate the selected layout, and own its source handle.
 
         Args:
@@ -129,7 +131,9 @@ class PalsarReader:
         entry = Path(file_path)
         match = NATIVE_NAME.fullmatch(entry.name)
         if match is None:
-            raise ValueError("Expected a native ALOS PALSAR or PALSAR-2 CEOS filename")
+            raise ValueError(
+                "Expected a native ALOS PALSAR or PALSAR-2 CEOS filename"
+            )
 
         self.product = match[1]
 
@@ -146,7 +150,9 @@ class PalsarReader:
             )
 
         self.info = leader_metadata(leader)
-        mission = str(self.info["Mission"]).upper().replace("-", "").replace(" ", "")
+        mission = (
+            str(self.info["Mission"]).upper().replace("-", "").replace(" ", "")
+        )
         expected_mission = (
             "ALOS2" if self.product.upper().startswith("ALOS2") else "ALOS"
         )
@@ -163,7 +169,10 @@ class PalsarReader:
 
         self.level = level[1]
         self.layers = [
-            (polarization, siblings[f"IMG-{polarization}-{self.product}".casefold()])
+            (
+                polarization,
+                siblings[f"IMG-{polarization}-{self.product}".casefold()],
+            )
             for polarization in ("HH", "HV", "VH", "VV")
             if f"IMG-{polarization}-{self.product}".casefold() in siblings
         ]
@@ -172,7 +181,9 @@ class PalsarReader:
                 "PALSAR CEOS requires matching IMG-HH/HV/VH/VV measurement files"
             )
         if type(band) is not int or not 1 <= band <= len(self.layers):
-            raise ValueError("PALSAR polarization is outside the available layer range")
+            raise ValueError(
+                "PALSAR polarization is outside the available layer range"
+            )
 
         self.selected = band
         self.polarization, measurement = self.layers[band - 1]
@@ -192,7 +203,9 @@ class PalsarReader:
         """
 
         descriptor = self.source.read(IMAGE_DESCRIPTOR_BYTES)
-        if len(descriptor) != IMAGE_DESCRIPTOR_BYTES or CEOS_RECORD_HEADER.unpack(
+        if len(
+            descriptor
+        ) != IMAGE_DESCRIPTOR_BYTES or CEOS_RECORD_HEADER.unpack(
             descriptor[: CEOS_RECORD_HEADER.size]
         ) not in (
             (1, 50, 192, 18, 18, 720),
@@ -217,7 +230,9 @@ class PalsarReader:
             )
 
         self.dtype = np.dtype(">c8" if self.level == "1.1" else ">u2")
-        self.reader_type = ReaderType.PALSAR if self.level == "1.1" else ReaderType.TIFF
+        self.reader_type = (
+            ReaderType.PALSAR if self.level == "1.1" else ReaderType.TIFF
+        )
         self.sample_dtype = np.complex128 if self.level == "1.1" else np.float64
 
         # Each supported image record contains one channel and one complete source row.
@@ -230,9 +245,12 @@ class PalsarReader:
                 "PALSAR CEOS requires one channel and one data record per line"
             )
         if any(
-            int(field(descriptor, offset, 4) or "0") for offset in (245, 257, 261, 265)
+            int(field(descriptor, offset, 4) or "0")
+            for offset in (245, 257, 261, 265)
         ):
-            raise ValueError("PALSAR CEOS border-pixel layouts are not supported")
+            raise ValueError(
+                "PALSAR CEOS border-pixel layouts are not supported"
+            )
 
         # The prefix can be declared with or without the twelve-byte record header.
         data_bytes = int(field(descriptor, 281, 8))
@@ -248,13 +266,17 @@ class PalsarReader:
             or declared_prefix
             not in (self.prefix, self.prefix - CEOS_RECORD_HEADER.size)
         ):
-            raise ValueError("Inconsistent PALSAR CEOS dimensions or record lengths")
+            raise ValueError(
+                "Inconsistent PALSAR CEOS dimensions or record lengths"
+            )
         if int(field(descriptor, 225, 4)) != self.dtype.itemsize:
             raise ValueError(
                 "PALSAR CEOS sample-group size does not match its encoding"
             )
 
-        expected_file_size = IMAGE_DESCRIPTOR_BYTES + self.height * self.record_size
+        expected_file_size = (
+            IMAGE_DESCRIPTOR_BYTES + self.height * self.record_size
+        )
         self.source.seek(0, 2)
         if self.source.tell() < expected_file_size:
             raise ValueError("Truncated PALSAR CEOS measurement records")
@@ -293,8 +315,12 @@ class PalsarReader:
             dtype=self.sample_dtype,
         )
 
-        for output_row, source_row in enumerate(range(row_start, row_stop, row_step)):
-            record_offset = IMAGE_DESCRIPTOR_BYTES + source_row * self.record_size
+        for output_row, source_row in enumerate(
+            range(row_start, row_stop, row_step)
+        ):
+            record_offset = (
+                IMAGE_DESCRIPTOR_BYTES + source_row * self.record_size
+            )
             self.source.seek(record_offset)
             header = self.source.read(CEOS_RECORD_HEADER.size)
             if len(header) != CEOS_RECORD_HEADER.size:
@@ -334,7 +360,9 @@ class PalsarReader:
                     first_column - left :: column_step
                 ]
                 output_column = (first_column - column_start) // column_step
-                result[output_row, output_column : output_column + len(values)] = values
+                result[
+                    output_row, output_column : output_column + len(values)
+                ] = values
 
         return result
 
@@ -375,7 +403,9 @@ class PalsarReader:
             "supportsCrop": False,
             "rasterBand": self.selected,
             "rasterBandCount": len(self.layers),
-            "rasterBandNames": [polarization for polarization, _ in self.layers],
+            "rasterBandNames": [
+                polarization for polarization, _ in self.layers
+            ],
         }
 
     def close(self) -> None:
