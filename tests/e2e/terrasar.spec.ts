@@ -133,3 +133,49 @@ test("standalone COSAR exposes stored values and excludes invalid pixels", async
     expect(values.valid.value).toBe(204);
     expect(values.invalid.value).toBeNull();
 });
+
+for (const kind of ["MGD", "GEC", "EEC"]) {
+    test(`TerraSAR-X ${kind} package opens with detected layers`, async ({
+        application,
+        profile
+    }) => {
+        const directory = path.resolve(
+            `examples/data/terrasar/${kind.toLowerCase()}`
+        );
+        const name = (await readdir(directory)).find(file =>
+            file.endsWith(".xml")
+        )!;
+        const source = path.join(profile, `${kind}.zip`);
+        const entries: Record<string, Uint8Array> = {
+            [name]: await readFile(path.join(directory, name))
+        };
+        for (const file of await readdir(path.join(directory, "IMAGEDATA"))) {
+            entries[`IMAGEDATA/${file}`] = await readFile(
+                path.join(directory, "IMAGEDATA", file)
+            );
+        }
+        await writeFile(source, zipSync(entries));
+        const page = await application.firstWindow();
+        await createScenario(application, page, profile);
+        await chooseFile(application, source);
+        await clickRibbon(page, "Add Image");
+        const image = page.getByRole("article", { name, exact: true });
+        await expect(
+            image.getByRole("img", { name, exact: true })
+        ).toBeVisible();
+        await expect(page.getByRole("article")).toHaveCount(1);
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText(`TerraSAR-X ${kind}`);
+        const selector = image.getByRole("combobox", {
+            name: "TerraSAR-X measurement"
+        });
+        await selector.click();
+        await page.getByRole("option", { name: "HV (2)", exact: true }).click();
+        await expect(selector).toHaveValue("HV (2)");
+        await expect(image).toContainText("Detected amplitude DN");
+        await clickRibbon(page, "Statistics");
+        await expect(
+            image.getByRole("region", { name: "Image statistics" })
+        ).toBeVisible();
+    });
+}

@@ -27,6 +27,12 @@
     "filenamePrefixes": [
         "TSX1_SAR__SSC",
         "TDX1_SAR__SSC",
+        "TSX1_SAR__MGD",
+        "TSX1_SAR__GEC",
+        "TSX1_SAR__EEC",
+        "TDX1_SAR__MGD",
+        "TDX1_SAR__GEC",
+        "TDX1_SAR__EEC",
         "VOL-ALPSR",
         "LED-ALPSR",
         "IMG-HH-ALPSR",

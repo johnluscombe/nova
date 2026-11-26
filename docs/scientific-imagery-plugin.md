@@ -547,3 +547,31 @@ The native layout follows the mission handling in
 Examples in `examples/data/cosmo-skymed/` exercise both missions and numerical
 encodings. They are synthetic reader fixtures, not certified mission products;
 real acquisition files still need validation.
+
+## TerraSAR-X detected products: MGD, GEC and EEC
+
+Open the main `TSX1_SAR__MGD…xml`, `…GEC…xml`, or `…EEC…xml` with
+**Add Image**, drag and drop, or import the complete package ZIP. Equivalent
+`TDX1` product entry names are accepted. Keep the referenced `IMAGEDATA` files
+with the XML. ZIP import opens the product once rather than each companion TIFF.
+
+Each polarization/beam is selectable. The reader validates mission identity,
+product type, detected GeoTIFF encoding, local companion references and selected
+measurement dimensions. Reads are windowed and respect the configured pixel
+limit, NoData and validity masks.
+
+Values are **stored detected amplitude DN**, not complex samples or calibrated
+backscatter. GeoTIFF scale/offset and radiometric calibration factors are not
+applied. Pixel values, slices, polygon statistics, percentiles, color scales and
+visual raster export use those stored values. Complex scaling and native product
+cropping are unavailable.
+
+MGD retains source pixel axes. GEC/EEC expose pixel-center Easting/Northing (or
+longitude/latitude) when the companion GeoTIFF provides an unrotated affine CRS;
+other geometry falls back to pixel indices with metadata retained. Nova does not
+perform geocoding or terrain correction: GEC is ellipsoid corrected, while EEC
+is delivered with terrain-model correction. See the [DLR product overview](https://www.dlr.de/en/research-and-transfer/projects-and-missions/terrasar-x/data-access-and-products).
+
+`examples/data/terrasar/{mgd,gec,eec}` contains small synthetic two-polarization
+packages, reproducible with `generate-terrasar.py`. They verify numerical values
+and packaging; real acquisition validation remains necessary.

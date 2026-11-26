@@ -113,10 +113,10 @@ def open_image_reader(file_path: PathInput) -> Reader:
     if is_radarsat_path(file_path):
         return RadarsatReader(file_path, _tiff_band, _source_pixel_limit())
 
-    from .terrasar import TerraSarReader, is_terrasar_path
+    from .terrasar import open_terrasar, is_terrasar_path
 
     if is_terrasar_path(file_path):
-        return TerraSarReader(
+        return open_terrasar(
             file_path,
             _tiff_band,
             _source_pixel_limit(),

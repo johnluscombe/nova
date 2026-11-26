@@ -469,13 +469,15 @@ export async function prepareImport(
             }
         }
     }
-    // SSC's main XML owns its IMAGEDATA measurements; ancillary XML is not an image.
+    // TerraSAR-X product XML owns its COSAR/GeoTIFF measurements.
     const sscRoots = filenamePrefixes.some(prefix =>
-        /^(?:TSX1|TDX1)_SAR__SSC$/i.test(prefix)
+        /^(?:TSX1|TDX1)_SAR__(?:SSC|MGD|GEC|EEC)$/i.test(prefix)
     )
         ? unique
               .filter(file =>
-                  /^(?:TSX1|TDX1)_SAR__SSC.*\.xml$/i.test(path.basename(file))
+                  /^(?:TSX1|TDX1)_SAR__(?:SSC|MGD|GEC|EEC).*\.xml$/i.test(
+                      path.basename(file)
+                  )
               )
               .map(file => path.join(path.dirname(file), "IMAGEDATA"))
         : [];
@@ -516,7 +518,9 @@ export async function prepareImport(
         }
 
         if (
-            [".cos", ".cosar"].includes(path.extname(file).toLowerCase()) &&
+            [".cos", ".cosar", ".tif", ".tiff"].includes(
+                path.extname(file).toLowerCase()
+            ) &&
             sscRoots.some(root => {
                 const relative = path.relative(root, file);
                 return (

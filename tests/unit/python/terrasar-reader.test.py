@@ -129,6 +129,98 @@ class TerraSarTests(unittest.TestCase):
                     self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
                     set_tiff_band(1)
 
+    def test_detected_products_samples_axes_layers_and_operations(self):
+        """All detected variants preserve DN, masks, layers and their geometry."""
+
+        for kind in ("MGD", "GEC", "EEC"):
+            with (
+                self.subTest(kind=kind),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                entry = fixture["write_detected_product"](
+                    Path(directory), kind, 16, 8
+                )
+                reader = open_image_reader(entry)
+                try:
+                    samples = reader.read(slice(0, 8, 3), slice(0, 16, 4))
+                    self.assertTrue(np.isnan(samples[0, 0]))
+                    self.assertEqual(samples[1, 1], 53)
+                    axes = reader.axes()
+                    if kind == "MGD":
+                        self.assertIsNone(axes)
+                    else:
+                        self.assertEqual(axes["column"]["origin"], 500001)
+                        self.assertEqual(axes["row"]["origin"], 5999998.5)
+                        self.assertEqual(axes["row"]["spacing"], -3)
+                finally:
+                    reader.close()
+                result = render(str(entry))
+                self.assertEqual(
+                    result["metadata"]["Format"], f"TerraSAR-X {kind}"
+                )
+                self.assertEqual(
+                    result["rasterBandNames"], ["HH (1)", "HV (2)"]
+                )
+                self.assertFalse(result["supportsCrop"])
+                self.assertEqual(
+                    pixel_image(str(entry), 2, 3, "amplitude", 1)["value"], 36
+                )
+                self.assertEqual(
+                    slice_image(str(entry), "horizontal", 2, "amplitude")[
+                        "points"
+                    ][3]["value"],
+                    36,
+                )
+                polygon = [
+                    {"row": 0, "column": 0},
+                    {"row": 0, "column": 16},
+                    {"row": 8, "column": 16},
+                    {"row": 8, "column": 0},
+                ]
+                region = region_image(str(entry), polygon, "amplitude", 1)
+                self.assertEqual(region["sampleCount"], 127)
+                self.assertTrue(region["statistics"])
+                set_tiff_band(2)
+                self.assertEqual(
+                    pixel_image(str(entry), 2, 3, "amplitude", 1)["value"], 1036
+                )
+                self.assertEqual(
+                    render(str(entry))["metadata"]["Measurement"], "HV (2)"
+                )
+                output = Path(directory) / "export.png"
+                export_image(str(entry), output, "amplitude")
+                self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
+                with self.assertRaises(ValueError):
+                    render(str(entry), "phase")
+                set_tiff_band(1)
+                with self.assertRaisesRegex(ValueError, "maxTiffPixels"):
+                    from readers.terrasar import open_terrasar
+
+                    open_terrasar(entry, 1, 127)
+
+    def test_detected_rejects_mismatched_and_unsafe_packages(self):
+        """Malformed identity, dimensions and escaping companions fail explicitly."""
+
+        with tempfile.TemporaryDirectory() as directory:
+            entry = fixture["write_detected_product"](
+                Path(directory), "GEC", 16, 8
+            )
+            original = entry.read_text()
+            for old, new in (
+                ("<productType>GEC", "<productType>OTHER"),
+                ("<imageDataFormat>GEOTIFF", "<imageDataFormat>COSAR"),
+                ("<numberOfRows>8", "<numberOfRows>9"),
+                ("<path>IMAGEDATA", "<path>../outside"),
+                ("image_HH.tif", "missing.tif"),
+            ):
+                entry.write_text(original.replace(old, new))
+                with self.subTest(new=new), self.assertRaises(ValueError):
+                    open_image_reader(entry)
+            entry.write_text(original)
+            set_tiff_band(3)
+            with self.assertRaisesRegex(ValueError, "layer"):
+                open_image_reader(entry)
+
     def test_long_rows_retain_exact_samples_across_chunk_boundaries(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "wide.cos"

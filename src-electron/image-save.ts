@@ -37,11 +37,13 @@ export function isPalsarSource(source: string): boolean {
     );
 }
 
-/** SSC XML products and COSAR measurements export the selected visualization. */
+/** TerraSAR-X XML products and COSAR measurements export the selected visualization. */
 export function isTerraSarSource(source: string): boolean {
     return (
         [".cos", ".cosar"].includes(path.extname(source).toLowerCase()) ||
-        /^(?:TSX1|TDX1)_SAR__SSC.*\.xml$/i.test(path.basename(source))
+        /^(?:TSX1|TDX1)_SAR__(?:SSC|MGD|GEC|EEC).*\.xml$/i.test(
+            path.basename(source)
+        )
     );
 }
 
@@ -136,7 +138,7 @@ export class ImageSaver {
             !rasterExportExtensions.includes(targetExtension.slice(1))
         ) {
             throw new Error(
-                "TerraSAR-X SSC Save exports a raster visualization. Preserve the original XML/COSAR product separately."
+                "TerraSAR-X Save exports a raster visualization. Preserve the original XML/measurement product separately."
             );
         }
         if (

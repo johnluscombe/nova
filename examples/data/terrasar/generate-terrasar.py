@@ -241,6 +241,75 @@ def write_product(
     return source
 
 
+def write_detected_product(
+    directory: Path, product_type: str, width: int = 32, height: int = 24
+) -> Path:
+    """Create a synthetic detected package with two known polarization rasters."""
+
+    import rasterio
+    from rasterio.transform import from_origin
+
+    if product_type not in ("MGD", "GEC", "EEC"):
+        raise ValueError("Expected MGD, GEC or EEC")
+    directory.mkdir(parents=True, exist_ok=True)
+    measurements = []
+    for layer, polarization in enumerate(("HH", "HV")):
+        filename = f"image_{polarization}.tif"
+        target = directory / "IMAGEDATA" / filename
+        target.parent.mkdir(exist_ok=True)
+        values = (
+            np.arange(width * height).reshape(height, width) + 1 + layer * 1000
+        ).astype("uint16")
+        values[0, 0] = 0
+        coordinates = (
+            {}
+            if product_type == "MGD"
+            else {
+                "crs": "EPSG:32632",
+                "transform": from_origin(500000, 6000000, 2, 3),
+            }
+        )
+        with rasterio.open(
+            target,
+            "w",
+            driver="GTiff",
+            width=width,
+            height=height,
+            count=1,
+            dtype="uint16",
+            nodata=0,
+            **coordinates,
+        ) as dataset:
+            dataset.write(values, 1)
+        measurements.append((polarization, filename))
+
+    source = (
+        directory
+        / f"TSX1_SAR__{product_type}___SM_S_SRA_20240101T000000_20240101T000001.xml"
+    )
+    builder = ProductXml("TSX-1")
+    builder.write(source, measurements, width, height)
+    tree = etree.parse(str(source))
+    replacements = {
+        "productType": product_type,
+        "imageDataType": "DETECTED",
+        "imageDataFormat": "GEOTIFF",
+    }
+    for node in tree.getroot().iter():
+        name = etree.QName(node).localname
+        if name in replacements:
+            node.text = replacements[name]
+        if name in ("rowSpacing", "columnSpacing"):
+            node.text = "2" if name == "rowSpacing" else "3"
+            node.set("units", "m")
+    tree.write(
+        str(source), encoding="UTF-8", xml_declaration=True, pretty_print=True
+    )
+    return source
+
+
 if __name__ == "__main__":
     for version in (1, 2):
         print(write_product(ROOT / f"cosar-v{version}", version))
+    for kind in ("MGD", "GEC", "EEC"):
+        print(write_detected_product(ROOT / kind.lower(), kind))

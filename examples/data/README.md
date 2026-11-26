@@ -9,7 +9,7 @@ into Nova. Keep paired files and SAFE directories intact.
 | --------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `radarsat/`     | `rs2/product.xml` or `rcm/metadata/product.xml`            | Native SLC XML/TIFF products; packed/two-band I/Q and polarization selection      |
 | `cosmo-skymed/` | Either `.h5` file                                          | Native CSK int16 and CSG float32 paired I/Q with swath selection                  |
-| `terrasar/`     | Native `TSX1_SAR__SSC…xml` / `TDX1_SAR__SSC…xml` or `.cos` | COSAR v1 integer and v2 half-float I/Q; validity masks and polarization selection |
+| `terrasar/`     | Native `TSX1_SAR__{SSC,MGD,GEC,EEC}…xml`, `TDX1` XML or `.cos` | COSAR v1/v2 I/Q plus detected GeoTIFF packages; masks, map axes and polarization selection |
 | `palsar/`       | `LED-`, `VOL-`, or `IMG-` in each subdirectory             | ALOS PALSAR / PALSAR-2 CEOS Level 1.1 I/Q and Level 1.5 detected DN               |
 | `uavsar/`       | `synthetic-polsar.ann`                                     | Four complex SLC channels and six MLC/GRD covariance terms each                   |
 | `capella/`      | `synthetic-capella-slc.tif`                                | Native complex TIFF with embedded metadata                                        |
