@@ -26,6 +26,7 @@ def read_xml(
 
     parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
     tree = etree.parse(str(file), parser)
+
     if tree.docinfo.doctype:
         raise ValueError(
             f"{format_name} XML must not contain a document type declaration"
@@ -38,7 +39,7 @@ def referenced_file(root: Path, href: str, format_name: str = "SAFE") -> Path:
     """Resolve manifest references within their product, rejecting remote/escaped paths.
 
     Args:
-        root: Owning product directory or HDF5 container.
+        root: Owning local product directory.
         href: Manifest reference to a local product file.
         format_name: Product family name used in reference diagnostics.
     """

@@ -18,6 +18,11 @@ if TYPE_CHECKING:
 COSAR_HEADER: Final = struct.Struct(">7I4sIId")
 COSAR_FILLER: Final = 0x7F7F7F7F
 COSAR_BLOCK_COLUMNS: Final = 65536
+COSAR_ANNOTATION_LINES: Final = 4
+COSAR_ITEM_BYTES: Final = 4
+COSAR_RANGE_PREFIX_BYTES: Final = 8
+COSAR_FIRST_VALID_AZIMUTH_LINE: Final = 2
+COSAR_LAST_VALID_AZIMUTH_LINE: Final = 3
 
 
 def valid_spans(first: np.ndarray, last: np.ndarray, size: int) -> np.ndarray:
@@ -35,6 +40,7 @@ def valid_spans(first: np.ndarray, last: np.ndarray, size: int) -> np.ndarray:
     malformed = ~empty & ((first < 1) | (last > size) | (first > last))
     if np.any(malformed):
         raise ValueError("Invalid COSAR sample validity annotations")
+
     return ~empty
 
 
@@ -50,10 +56,12 @@ class CosarSamples:
         """
 
         self.source = open(file_path, "rb")
+
         try:
             header = self.source.read(COSAR_HEADER.size)
             if len(header) != COSAR_HEADER.size:
                 raise ValueError("Truncated COSAR header")
+
             (
                 _burst_bytes,
                 self.range_index,
@@ -61,28 +69,41 @@ class CosarSamples:
                 self.height,
                 _burst_index,
                 self.record_size,
-                lines,
+                total_lines,
                 magic,
                 self.version,
                 _oversample,
                 self.scaling_rate,
             ) = COSAR_HEADER.unpack(header)
+
             if magic != b"CSAR" or self.version not in (1, 2):
                 raise ValueError("Expected COSAR version 1 or 2 complex samples")
-            if min(self.width, self.height) <= 0 or self.record_size < max(
-                COSAR_HEADER.size, (self.width + 2) * 4
+
+            minimum_record_size = max(
+                COSAR_HEADER.size, (self.width + 2) * COSAR_ITEM_BYTES
+            )
+            if (
+                min(self.width, self.height) <= 0
+                or self.record_size < minimum_record_size
             ):
                 raise ValueError("Invalid COSAR dimensions or single-burst layout")
-            expected = self.record_size * (self.height + 4)
+
+            # BIB can be filler for Stripmap products. RTNB × TNL describes the file.
+            expected_lines = self.height + COSAR_ANNOTATION_LINES
+            expected_file_size = self.record_size * expected_lines
             self.source.seek(0, 2)
-            if self.source.tell() < expected:
+            file_size = self.source.tell()
+
+            if file_size < expected_file_size:
                 raise ValueError("Truncated COSAR measurement")
-            if self.source.tell() != expected or lines != self.height + 4:
+            if file_size != expected_file_size or total_lines != expected_lines:
                 raise ValueError(
                     "COSAR multi-burst or inconsistent record layouts are not supported"
                 )
+
             if max_pixels and self.height * self.width > max_pixels:
                 raise ValueError("TerraSAR-X SSC exceeds maxTiffPixels")
+
             self.dtype = np.dtype(">i2" if self.version == 1 else ">f2")
         except Exception:
             self.close()
@@ -97,10 +118,14 @@ class CosarSamples:
             right: Exclusive zero-based range column.
         """
 
-        self.source.seek(line * self.record_size + 8 + left * 4)
-        raw = self.source.read((right - left) * 4)
-        if len(raw) != (right - left) * 4:
+        self.source.seek(
+            line * self.record_size + COSAR_RANGE_PREFIX_BYTES + left * COSAR_ITEM_BYTES
+        )
+        byte_count = (right - left) * COSAR_ITEM_BYTES
+        raw = self.source.read(byte_count)
+        if len(raw) != byte_count:
             raise ValueError("Truncated COSAR annotation")
+
         return np.frombuffer(raw, dtype=">u4")
 
     def read(
@@ -115,60 +140,113 @@ class CosarSamples:
             squeeze: Whether singleton dimensions may be removed; output stays two-dimensional.
         """
 
-        r0, r1, rs = rows.indices(self.height)
-        c0, c1, cs = columns.indices(self.width)
-        if rs <= 0 or cs <= 0 or index != 0:
+        row_start, row_stop, row_step = rows.indices(self.height)
+        column_start, column_stop, column_step = columns.indices(self.width)
+        if row_step <= 0 or column_step <= 0 or index != 0:
             raise ValueError(
                 "COSAR reads require positive strides and image index zero"
             )
+
+        source_rows = range(row_start, row_stop, row_step)
+        source_columns = range(column_start, column_stop, column_step)
+        invalid_sample = complex(np.nan, np.nan)
         result = np.full(
-            (len(range(r0, r1, rs)), len(range(c0, c1, cs))),
-            complex(np.nan, np.nan),
+            (len(source_rows), len(source_columns)),
+            invalid_sample,
             dtype=np.complex128,
         )
-        for left in range(c0, c1, COSAR_BLOCK_COLUMNS):
-            right = min(c1, left + COSAR_BLOCK_COLUMNS)
-            first = c0 + ((left - c0 + cs - 1) // cs) * cs
-            if first >= right:
-                continue
-            selection = slice(first - left, None, cs)
-            af, al = (
-                self.annotation(2, left, right)[selection],
-                self.annotation(3, left, right)[selection],
+
+        for left in range(column_start, column_stop, COSAR_BLOCK_COLUMNS):
+            right = min(column_stop, left + COSAR_BLOCK_COLUMNS)
+            first_column = (
+                column_start
+                + ((left - column_start + column_step - 1) // column_step) * column_step
             )
-            azimuth_valid = valid_spans(af, al, self.height)
-            indices = np.arange(first, right, cs) + 1
-            target = (first - c0) // cs
-            for out, row in enumerate(range(r0, r1, rs)):
-                start = (row + 4) * self.record_size
-                self.source.seek(start)
-                header = self.source.read(8)
-                if len(header) != 8:
-                    raise ValueError("Truncated COSAR range annotation")
-                rf, rl = struct.unpack(">2I", header)
-                span = valid_spans(np.asarray([rf]), np.asarray([rl]), self.width)[0]
-                self.source.seek(start + 8 + left * 4)
-                raw = self.source.read((right - left) * 4)
-                if len(raw) != (right - left) * 4:
-                    raise ValueError("Truncated COSAR source samples")
-                parts = (
-                    np.frombuffer(raw, dtype=self.dtype)
-                    .reshape(-1, 2)[selection]
-                    .astype(np.float64)
+            if first_column >= right:
+                continue
+
+            # Annotation and image columns must use the identical source stride.
+            selection = slice(first_column - left, None, column_step)
+            first_valid_azimuth = self.annotation(
+                COSAR_FIRST_VALID_AZIMUTH_LINE, left, right
+            )[selection]
+            last_valid_azimuth = self.annotation(
+                COSAR_LAST_VALID_AZIMUTH_LINE, left, right
+            )[selection]
+            azimuth_span_valid = valid_spans(
+                first_valid_azimuth, last_valid_azimuth, self.height
+            )
+            source_indices = np.arange(first_column, right, column_step) + 1
+            output_column = (first_column - column_start) // column_step
+
+            for output_row, source_row in enumerate(source_rows):
+                line_offset = (source_row + COSAR_ANNOTATION_LINES) * self.record_size
+                first_valid_range, last_valid_range, range_span_valid = (
+                    self._range_validity(line_offset)
                 )
-                values = parts[:, 0] + 1j * parts[:, 1]
+                values = self._sample_block(line_offset, left, right, selection)
+
+                # COSAR annotations use one-based, inclusive bounds in both directions.
                 valid = (
-                    span
-                    & (indices >= rf)
-                    & (indices <= rl)
-                    & azimuth_valid
-                    & (row + 1 >= af)
-                    & (row + 1 <= al)
+                    range_span_valid
+                    & (source_indices >= first_valid_range)
+                    & (source_indices <= last_valid_range)
+                    & azimuth_span_valid
+                    & (source_row + 1 >= first_valid_azimuth)
+                    & (source_row + 1 <= last_valid_azimuth)
                 )
-                result[out, target : target + len(values)] = np.where(
-                    valid, values, complex(np.nan, np.nan)
+                result[output_row, output_column : output_column + len(values)] = (
+                    np.where(valid, values, invalid_sample)
                 )
+
         return result
+
+    def _range_validity(self, line_offset: int) -> tuple[int, int, np.bool_]:
+        """Read and validate the inclusive range bounds of one source line.
+
+        Args:
+            line_offset: Byte offset of the line's range annotation prefix.
+        """
+
+        self.source.seek(line_offset)
+        header = self.source.read(COSAR_RANGE_PREFIX_BYTES)
+        if len(header) != COSAR_RANGE_PREFIX_BYTES:
+            raise ValueError("Truncated COSAR range annotation")
+
+        first_valid, last_valid = struct.unpack(">2I", header)
+        span_valid = valid_spans(
+            np.asarray([first_valid]), np.asarray([last_valid]), self.width
+        )[0]
+
+        return first_valid, last_valid, span_valid
+
+    def _sample_block(
+        self, line_offset: int, left: int, right: int, selection: slice
+    ) -> Samples:
+        """Decode a bounded I/Q block using the caller's exact column selection.
+
+        Args:
+            line_offset: Byte offset of the source line including its annotations.
+            left: Inclusive zero-based range column of the block.
+            right: Exclusive zero-based range column of the block.
+            selection: Strided column selection relative to the decoded block.
+        """
+
+        self.source.seek(
+            line_offset + COSAR_RANGE_PREFIX_BYTES + left * COSAR_ITEM_BYTES
+        )
+        byte_count = (right - left) * COSAR_ITEM_BYTES
+        raw = self.source.read(byte_count)
+        if len(raw) != byte_count:
+            raise ValueError("Truncated COSAR source samples")
+
+        components = (
+            np.frombuffer(raw, dtype=self.dtype)
+            .reshape(-1, 2)[selection]
+            .astype(np.float64)
+        )
+
+        return components[:, 0] + 1j * components[:, 1]
 
     def close(self) -> None:
         """Release the local measurement handle."""

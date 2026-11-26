@@ -115,27 +115,35 @@ def scale_samples(
         return np.abs(samples)
 
     power = np.abs(samples) ** 2
-    base = scaling.removesuffix("-db")
+    calibration_mode = scaling.removesuffix("-db")
 
-    if base in CALIBRATION_FIELDS:
+    if calibration_mode in CALIBRATION_FIELDS:
         image, grid = metadata.ImageData, metadata.Grid
-        row_coords = (
+        row_coordinates = (
             np.asarray(rows) + image.FirstRow - image.SCPPixel.Row
         ) * grid.Row.SS
-        col_coords = (
+        column_coordinates = (
             np.asarray(columns) + image.FirstCol - image.SCPPixel.Col
         ) * grid.Col.SS
         row_grid, col_grid = np.broadcast_arrays(
-            row_coords[:, None], col_coords[None, :]
+            row_coordinates[:, None], column_coordinates[None, :]
         )
-        factor = getattr(metadata.Radiometric, CALIBRATION_FIELDS[base])(
-            row_grid, col_grid
+        calibration_factor = getattr(
+            metadata.Radiometric, CALIBRATION_FIELDS[calibration_mode]
+        )(row_grid, col_grid)
+        power = np.where(
+            np.isfinite(calibration_factor) & (calibration_factor > 0),
+            power * calibration_factor,
+            np.nan,
         )
-        power = np.where(np.isfinite(factor) & (factor > 0), power * factor, np.nan)
 
     if scaling == ScalingMode.RELATIVE_POWER:
-        finite = power[np.isfinite(power) & (power > 0)]
-        power = power / finite.max() if finite.size else np.full_like(power, np.nan)
+        positive_finite_power = power[np.isfinite(power) & (power > 0)]
+        power = (
+            power / positive_finite_power.max()
+            if positive_finite_power.size
+            else np.full_like(power, np.nan)
+        )
 
     if scaling in (
         ScalingMode.LOG_POWER,

@@ -53,8 +53,76 @@ def value(root: etree._Element, path: str) -> str:
         path: Slash-separated direct child element names.
     """
 
-    query = "/".join(f"*[local-name()='{part}']" for part in path.split("/"))
+    query = _element_path(path)
+
     return str(root.xpath(f"string({query})")).strip()
+
+
+def _element_path(path: str) -> str:
+    """Build a namespace-independent XPath for a direct child path.
+
+    Args:
+        path: Slash-separated direct child element names.
+    """
+
+    return "/".join(f"*[local-name()='{part}']" for part in path.split("/"))
+
+
+def _measurement_layer(
+    component: etree._Element, product_directory: Path, layer_index: int
+) -> tuple[str, Path]:
+    """Resolve one named polarization/beam measurement within its local product.
+
+    Args:
+        component: Image component from the product XML.
+        product_directory: Parent directory of the main product XML.
+        layer_index: One-based measurement position in the product selector.
+    """
+
+    polarization = value(component, "polLayer")
+    if polarization not in ("HH", "HV", "VH", "VV"):
+        raise ValueError("Unsupported TerraSAR-X SSC polarization")
+
+    filename = value(component, "file/location/filename")
+    directory = value(component, "file/location/path")
+    if (
+        not filename
+        or Path(filename).name != filename
+        or "/" in filename
+        or "\\" in filename
+    ):
+        raise ValueError("Invalid TerraSAR-X measurement filename")
+
+    relative_path = f"{directory}/{filename}" if directory else filename
+    measurement = referenced_file(
+        product_directory.resolve(), relative_path, format_name="TerraSAR-X"
+    )
+    if measurement.suffix.lower() not in COSAR_EXTENSIONS or not measurement.is_file():
+        raise ValueError("Missing TerraSAR-X SSC COSAR companion measurement")
+
+    beam = value(component, "beamID")
+    label = f"{polarization} / {beam}" if beam else polarization
+
+    return f"{label} ({layer_index})", measurement
+
+
+def _product_metadata(root: etree._Element) -> Metadata:
+    """Collect product annotations with their supplied units intact.
+
+    Args:
+        root: Validated SSC product XML root.
+    """
+
+    info = {}
+
+    for label, path in METADATA_FIELDS.items():
+        content = value(root, path)
+        if content:
+            nodes = root.xpath(_element_path(path))
+            unit = nodes[0].get("units", "") if nodes else ""
+            info[label] = f"{content} {unit}".strip()
+
+    return info
 
 
 def product_layers(
@@ -69,6 +137,7 @@ def product_layers(
     tree = read_xml(file, format_name="TerraSAR-X")
     root = tree.getroot()
     mission = value(root, "productInfo/missionInfo/mission")
+
     if etree.QName(root).localname != "level1Product" or mission.upper() not in (
         "TSX-1",
         "TDX-1",
@@ -83,47 +152,25 @@ def product_layers(
         raise ValueError(
             "TerraSAR-X SSC support requires SSC complex COSAR measurements"
         )
+
     components = root.xpath(
         "*[local-name()='productComponents']/*[local-name()='imageData']"
     )
     if not 1 <= len(components) <= MAX_LAYERS:
         raise ValueError("Invalid TerraSAR-X SSC image component count")
     layers = []
-    for component in components:
-        pol = value(component, "polLayer")
-        if pol not in ("HH", "HV", "VH", "VV"):
-            raise ValueError("Unsupported TerraSAR-X SSC polarization")
-        name = value(component, "file/location/filename")
-        directory = value(component, "file/location/path")
-        if not name or Path(name).name != name or "/" in name or "\\" in name:
-            raise ValueError("Invalid TerraSAR-X measurement filename")
-        measurement = referenced_file(
-            file.parent.resolve(),
-            f"{directory}/{name}" if directory else name,
-            format_name="TerraSAR-X",
-        )
-        if (
-            measurement.suffix.lower() not in COSAR_EXTENSIONS
-            or not measurement.is_file()
-        ):
-            raise ValueError("Missing TerraSAR-X SSC COSAR companion measurement")
-        beam = value(component, "beamID")
-        label = f"{pol} / {beam}" if beam else pol
-        layers.append((f"{label} ({len(layers) + 1})", measurement))
-    info = {}
-    for label, path in METADATA_FIELDS.items():
-        content = value(root, path)
-        if content:
-            query = "/".join(f"*[local-name()='{part}']" for part in path.split("/"))
-            nodes = root.xpath(query)
-            unit = nodes[0].get("units", "") if nodes else ""
-            info[label] = f"{content} {unit}".strip()
 
+    for component in components:
+        layer = _measurement_layer(component, file.parent, len(layers) + 1)
+        layers.append(layer)
+
+    info = _product_metadata(root)
     raster = "productInfo/imageDataInfo/imageRaster/"
     shape = (
         int(value(root, raster + "numberOfRows")),
         int(value(root, raster + "numberOfColumns")),
     )
+
     return info, layers, shape
 
 
@@ -142,21 +189,27 @@ class TerraSarReader(CosarSamples):
         """
 
         entry = Path(file_path)
-        self.info, shape = {}, None
+        self.info = {}
+        declared_shape = None
+
         if entry.suffix.lower() == ".xml":
-            self.info, self.layers, shape = product_layers(entry)
+            self.info, self.layers, declared_shape = product_layers(entry)
         else:
             self.layers = [(entry.name, entry)]
+
         if type(band) is not int or not 1 <= band <= len(self.layers):
             raise ValueError("TerraSAR-X SSC layer is outside the available range")
+
         self.selected = band
         label, measurement = self.layers[band - 1]
         super().__init__(measurement, max_pixels)
-        if shape is not None and shape != (self.height, self.width):
+
+        if declared_shape is not None and declared_shape != (self.height, self.width):
             self.close()
             raise ValueError(
                 "TerraSAR-X XML dimensions do not match COSAR source samples"
             )
+
         self.label = label
 
     def get_data_size_as_tuple(self) -> tuple[tuple[int, int], ...]:
@@ -177,16 +230,17 @@ class TerraSarReader(CosarSamples):
     def metadata(self) -> Metadata:
         """Describe uncalibrated complex DN and validity-aware source interpretation."""
 
+        format_name = (
+            "TerraSAR-X SSC" if self.info else "TerraSAR-X COSAR (unannotated)"
+        )
+        pixel_type = "Signed int16 I/Q" if self.version == 1 else "IEEE float16 I/Q"
+
         return {
             **self.info,
-            "Format": "TerraSAR-X SSC"
-            if self.info
-            else "TerraSAR-X COSAR (unannotated)",
+            "Format": format_name,
             "Measurement": self.label,
             "COSAR version": self.version,
-            "Pixel type": "Signed int16 I/Q"
-            if self.version == 1
-            else "IEEE float16 I/Q",
+            "Pixel type": pixel_type,
             "Values": "Stored complex DN; scaling rate and calibration factors are not applied",
             "COSAR scaling rate": str(self.scaling_rate),
             "Calibration": "Not applied; no RCS, sigma-zero, beta-zero or gamma-zero conversion",

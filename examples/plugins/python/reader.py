@@ -5,15 +5,19 @@ from io import BytesIO
 import json
 from pathlib import Path
 import sys
+
 from PIL import Image
 
 
 def main():
     """Render a color swatch without depending on Nova's shared package versions."""
+
     description = json.loads(Path(sys.argv[1]).read_text(encoding="utf8"))
+
     image = Image.new("RGB", (128, 96), description["color"])
     buffer = BytesIO()
     image.save(buffer, format="PNG")
+
     print(
         json.dumps(
             {

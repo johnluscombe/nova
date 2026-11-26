@@ -41,6 +41,7 @@ class SourceContext:
 
         derived = reader.reader_type in (ReaderType.SIDD, ReaderType.TIFF)
         metadata = None if derived else complex_metadata(reader)
+
         if derived:
             height, width = reader.get_data_size_as_tuple()[0][:2]
         else:

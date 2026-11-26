@@ -101,7 +101,8 @@ def source_statistics(reader: Reader) -> tuple[float, float, float]:
 
     height, width = reader.get_data_size_as_tuple()[0]
     step = max(1, math.ceil(max(height, width) / SIDD_STATISTICS_MAX_SIDE))
-    total, count, minimum, maximum = 0.0, 0, float("inf"), 0.0
+    amplitude_total, sample_count = 0.0, 0
+    minimum_amplitude, maximum_amplitude = float("inf"), 0.0
 
     for row in range(0, height, step):
         values = np.abs(
@@ -112,18 +113,18 @@ def source_statistics(reader: Reader) -> tuple[float, float, float]:
         finite = values[np.isfinite(values)]
 
         if finite.size:
-            total += float(finite.sum())
-            count += finite.size
-            minimum = min(minimum, float(finite.min()))
-            maximum = max(maximum, float(finite.max()))
+            amplitude_total += float(finite.sum())
+            sample_count += finite.size
+            minimum_amplitude = min(minimum_amplitude, float(finite.min()))
+            maximum_amplitude = max(maximum_amplitude, float(finite.max()))
 
-    if not count:
+    if not sample_count:
         raise ValueError("SICD contains no finite samples for display mapping")
 
     return (
-        max(total / count, SIDD_MIN_AMPLITUDE),
-        min(minimum, maximum),
-        max(maximum, minimum + SIDD_MIN_AMPLITUDE),
+        max(amplitude_total / sample_count, SIDD_MIN_AMPLITUDE),
+        min(minimum_amplitude, maximum_amplitude),
+        max(maximum_amplitude, minimum_amplitude + SIDD_MIN_AMPLITUDE),
     )
 
 
@@ -159,29 +160,29 @@ def fit_output_grid(helper: ScientificMetadata, automatic: bool) -> Samples:
                 f"Projected SIDD is only {int(width)} × {int(height)} pixels; decrease SIDD pixel spacing in Settings or use 0 for automatic spacing"
             )
 
-        factor = max(
+        spacing_factor = max(
             math.sqrt(height * width / MAX_OUTPUT_PIXELS),
             height / MAX_OUTPUT_SIDE,
             width / MAX_OUTPUT_SIDE,
         )
 
-        if factor <= 1:
+        if spacing_factor <= 1:
             return bounds
 
         projection = helper.proj_helper
-        suggested = (
+        suggested_spacing = (
             max(projection.row_spacing, projection.col_spacing)
-            * factor
+            * spacing_factor
             * SIDD_FIT_SPACING_GROWTH
         )
 
         if not automatic:
             raise ValueError(
-                f"Projected SIDD is {int(width):,} × {int(height):,} pixels, exceeding the 16 megapixels / 16,384 pixels per side limit. Set SIDD pixel spacing to 0 for automatic sizing, or try at least {suggested:.6g} m."
+                f"Projected SIDD is {int(width):,} × {int(height):,} pixels, exceeding the 16 megapixels / 16,384 pixels per side limit. Set SIDD pixel spacing to 0 for automatic sizing, or try at least {suggested_spacing:.6g} m."
             )
 
-        projection.row_spacing *= factor * SIDD_FIT_SPACING_GROWTH
-        projection.col_spacing *= factor * SIDD_FIT_SPACING_GROWTH
+        projection.row_spacing *= spacing_factor * SIDD_FIT_SPACING_GROWTH
+        projection.col_spacing *= spacing_factor * SIDD_FIT_SPACING_GROWTH
 
     raise ValueError(
         "Could not fit the projected SIDD within output limits; check source geometry or choose a larger SIDD pixel spacing"
@@ -248,12 +249,12 @@ def create_sidd(
                 uses_nearest_neighbor = (
                     settings.interpolation is SiddInterpolation.NEAREST
                 )
-                method = (
+                projection_method = (
                     NearestNeighborMethod
                     if uses_nearest_neighbor
                     else BivariateSplineMethod
                 )
-                helper = method(
+                orthorectification = projection_method(
                     reader, index=0, proj_helper=projection, complex_valued=False
                 )
             except (AttributeError, ValueError, TypeError) as error:
@@ -261,11 +262,11 @@ def create_sidd(
                     "SICD-to-SIDD requires valid image projection, trajectory, and scene geometry"
                 ) from error
 
-            fit_output_grid(helper, settings.pixel_spacing == 0)
-            mean, minimum, maximum = source_statistics(reader)
+            fit_output_grid(orthorectification, settings.pixel_spacing == 0)
+            mean_amplitude, minimum, maximum = source_statistics(reader)
 
             if settings.contrast is SiddContrast.DENSITY:
-                remap = Density(bit_depth=settings.bit_depth, data_mean=mean)
+                remap = Density(bit_depth=settings.bit_depth, data_mean=mean_amplitude)
             else:
                 remap_type = (
                     Linear if settings.contrast is SiddContrast.LINEAR else Logarithmic
@@ -276,7 +277,7 @@ def create_sidd(
 
             temporary_output = Path(temporary) / "detected.sidd"
             create_detected_image_sidd(
-                helper,
+                orthorectification,
                 temporary,
                 output_file=temporary_output.name,
                 block_size=SIDD_PROCESSING_BLOCK_SIZE,

@@ -110,24 +110,27 @@ def apply_colors(
 
     data = np.asarray(values, dtype=np.float64)
     valid = np.isfinite(data) & (data >= 0 if logarithmic else True)
-    safe = np.where(valid, data, 0)
+    display_values = np.where(valid, data, 0)
     if logarithmic:
-        safe = np.log1p(safe)
+        display_values = np.log1p(display_values)
 
     low, high = bounds
     has_display_range = high > low
     if has_display_range:
-        fraction = np.clip((safe - low) / (high - low), 0, 1)
+        fraction = np.clip((display_values - low) / (high - low), 0, 1)
     else:
         fraction = np.full(data.shape, FLAT_COLOR_FRACTION)
 
-    stops = np.array(
-        [[int(color[i : i + 2], 16) for i in (1, 3, 5)] for color in scale["colors"]]
+    color_stops = np.array(
+        [
+            [int(color[offset : offset + 2], 16) for offset in (1, 3, 5)]
+            for color in scale["colors"]
+        ]
     )
-    positions = np.linspace(0, 1, len(stops))
+    stop_positions = np.linspace(0, 1, len(color_stops))
     rgb = np.stack(
         [
-            np.interp(fraction, positions, stops[:, channel])
+            np.interp(fraction, stop_positions, color_stops[:, channel])
             for channel in range(RGB_CHANNEL_COUNT)
         ],
         axis=-1,

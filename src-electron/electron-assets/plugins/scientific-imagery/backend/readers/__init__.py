@@ -91,6 +91,16 @@ def tiff_decode_guard() -> Iterator[None]:
         yield
 
 
+def _source_pixel_limit() -> int:
+    """Resolve the worker limit while preserving zero as an explicitly disabled limit."""
+
+    return (
+        _tiff_pixel_limit
+        if _tiff_pixel_limit is not None
+        else DEFAULT_SOURCE_PIXEL_LIMIT
+    )
+
+
 def open_image_reader(file_path: PathInput) -> Reader:
     """Detect the source container, probing SIDD before SICD when NITF embeds both.
 
@@ -104,9 +114,7 @@ def open_image_reader(file_path: PathInput) -> Reader:
         return TerraSarReader(
             file_path,
             _tiff_band,
-            _tiff_pixel_limit
-            if _tiff_pixel_limit is not None
-            else DEFAULT_SOURCE_PIXEL_LIMIT,
+            _source_pixel_limit(),
         )
 
     from .palsar import PalsarReader, is_palsar_path
@@ -115,9 +123,7 @@ def open_image_reader(file_path: PathInput) -> Reader:
         return PalsarReader(
             file_path,
             _tiff_band,
-            _tiff_pixel_limit
-            if _tiff_pixel_limit is not None
-            else DEFAULT_SOURCE_PIXEL_LIMIT,
+            _source_pixel_limit(),
         )
 
     if Path(file_path).suffix.lower() in UAVSAR_EXTENSIONS:
@@ -126,9 +132,7 @@ def open_image_reader(file_path: PathInput) -> Reader:
         return UavsarReader(
             file_path,
             _tiff_band,
-            _tiff_pixel_limit
-            if _tiff_pixel_limit is not None
-            else DEFAULT_SOURCE_PIXEL_LIMIT,
+            _source_pixel_limit(),
         )
 
     if Path(file_path).suffix.lower() in NISAR_EXTENSIONS:
@@ -138,9 +142,7 @@ def open_image_reader(file_path: PathInput) -> Reader:
         if is_iceye_hdf5(file_path):
             return IceyeHdf5(
                 file_path,
-                _tiff_pixel_limit
-                if _tiff_pixel_limit is not None
-                else DEFAULT_SOURCE_PIXEL_LIMIT,
+                _source_pixel_limit(),
             )
 
         return NisarReader(file_path, _tiff_band)
@@ -157,9 +159,7 @@ def open_image_reader(file_path: PathInput) -> Reader:
         return sentinel1.open_reader(
             file_path,
             _tiff_band,
-            _tiff_pixel_limit
-            if _tiff_pixel_limit is not None
-            else DEFAULT_SOURCE_PIXEL_LIMIT,
+            _source_pixel_limit(),
         )
 
     with open(file_path, "rb") as source:

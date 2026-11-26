@@ -83,9 +83,9 @@ class CrsdReader:
         if self.signal_format == "CF8":
             values = values.astype(np.complex128)
         else:
-            values = values["real"].astype(np.float64) + 1j * values["imag"].astype(
-                np.float64
-            )
+            real_values = values["real"].astype(np.float64)
+            imaginary_values = values["imag"].astype(np.float64)
+            values = real_values + 1j * imaginary_values
 
         factors = np.asarray(self.pvps["AmpSF"][rows], dtype=np.float64)
         factors = np.where(np.isfinite(factors) & (factors >= 0), factors, np.nan)
@@ -244,15 +244,15 @@ class CrsdReader:
 
         import numpy as np
 
-        start = int(self.header[f"{block}_BLOCK_BYTE_OFFSET"])
-        size = int(self.header[f"{block}_BLOCK_SIZE"])
-        length = math.prod(shape) * dtype.itemsize
+        block_offset = int(self.header[f"{block}_BLOCK_BYTE_OFFSET"])
+        block_size = int(self.header[f"{block}_BLOCK_SIZE"])
+        array_bytes = math.prod(shape) * dtype.itemsize
         if (
-            start < 0
-            or size < 0
+            block_offset < 0
+            or block_size < 0
             or relative_offset < 0
-            or relative_offset + length > size
-            or start + size > self.file_size
+            or relative_offset + array_bytes > block_size
+            or block_offset + block_size > self.file_size
         ):
             raise ValueError(f"CRSD {block} array is outside its declared file block")
 
@@ -260,7 +260,7 @@ class CrsdReader:
             self.file,
             mode="r",
             dtype=dtype,
-            offset=start + relative_offset,
+            offset=block_offset + relative_offset,
             shape=shape,
         )
 

@@ -103,30 +103,35 @@ class GeoTiffReader:
             squeeze: Whether singleton source dimensions may be removed.
         """
 
-        r0, r1, rs = rows.indices(self.dataset.height)
-        c0, c1, cs = columns.indices(self.dataset.width)
-        if rs < 1 or cs < 1:
+        row_start, row_stop, row_step = rows.indices(self.dataset.height)
+        column_start, column_stop, column_step = columns.indices(self.dataset.width)
+        if row_step < 1 or column_step < 1:
             raise ValueError("GeoTIFF source reads require positive strides")
 
+        row_indices = range(row_start, row_stop, row_step)
+        column_indices = range(column_start, column_stop, column_step)
         output = np.empty(
-            (len(range(r0, r1, rs)), len(range(c0, c1, cs))), dtype=self.sample_dtype
+            (len(row_indices), len(column_indices)), dtype=self.sample_dtype
         )
 
-        for output_row, row in enumerate(range(r0, r1, rs)):
-            for left in range(c0, c1, RASTER_BLOCK_COLUMNS):
-                right = min(c1, left + RASTER_BLOCK_COLUMNS)
-                first = c0 + math.ceil((left - c0) / cs) * cs
-                if first >= right:
+        for output_row, row in enumerate(row_indices):
+            for left in range(column_start, column_stop, RASTER_BLOCK_COLUMNS):
+                right = min(column_stop, left + RASTER_BLOCK_COLUMNS)
+                first_sample = (
+                    column_start
+                    + math.ceil((left - column_start) / column_step) * column_step
+                )
+                if first_sample >= right:
                     continue
 
                 data = self.dataset.read(
                     self.band, window=Window(left, row, right - left, 1), masked=True
                 )
                 values = data.astype(self.sample_dtype).filled(np.nan)[
-                    0, first - left :: cs
+                    0, first_sample - left :: column_step
                 ]
-                start = (first - c0) // cs
-                output[output_row, start : start + len(values)] = values
+                output_start = (first_sample - column_start) // column_step
+                output[output_row, output_start : output_start + len(values)] = values
 
         return output
 
@@ -144,9 +149,9 @@ class GeoTiffReader:
             return None
 
         if crs.is_geographic:
-            unit, factor, column, row = "degree", 1, "Longitude", "Latitude"
+            unit, factor, column_label, row_label = "degree", 1, "Longitude", "Latitude"
         elif crs.is_projected:
-            unit, factor, column, row = (
+            unit, factor, column_label, row_label = (
                 "m",
                 crs.linear_units_factor[1],
                 "Easting",
@@ -162,19 +167,22 @@ class GeoTiffReader:
         ):
             return None
 
-        x, y = transform.c + 0.5 * transform.a, transform.f + 0.5 * transform.e
+        column_origin, row_origin = (
+            transform.c + 0.5 * transform.a,
+            transform.f + 0.5 * transform.e,
+        )
 
         return {
             "column": {
-                "label": column,
+                "label": column_label,
                 "unit": unit,
-                "origin": x * factor,
+                "origin": column_origin * factor,
                 "spacing": transform.a * factor,
             },
             "row": {
-                "label": row,
+                "label": row_label,
                 "unit": unit,
-                "origin": y * factor,
+                "origin": row_origin * factor,
                 "spacing": transform.e * factor,
             },
         }
@@ -184,7 +192,9 @@ class GeoTiffReader:
 
         data, band = self.dataset, self.band
         wkt = data.crs.to_wkt() if data.crs else None
-        name = re.match(r'^\s*\w+\s*\[\s*"((?:[^"]|"")*)"', wkt) if wkt else None
+        crs_name_match = (
+            re.match(r'^\s*\w+\s*\[\s*"((?:[^"]|"")*)"', wkt) if wkt else None
+        )
         overviews = data.overviews(band)
         coordinate_system = UNAVAILABLE
         coordinate_units = UNAVAILABLE
@@ -202,6 +212,12 @@ class GeoTiffReader:
                 for factor in overviews
             )
 
+        crs_definition = (
+            crs_name_match.group(1).replace('""', '"')
+            if crs_name_match
+            else UNAVAILABLE
+        )
+
         info = {
             "Format": FORMAT_GEOTIFF,
             "Pixel type": data.dtypes[band - 1],
@@ -209,7 +225,7 @@ class GeoTiffReader:
             "Band count": data.count,
             "Band description": data.descriptions[band - 1] or f"Band {band}",
             "CRS": data.crs.to_string() if data.crs else UNAVAILABLE,
-            "CRS definition": name.group(1).replace('""', '"') if name else UNAVAILABLE,
+            "CRS definition": crs_definition,
             "Coordinate system": coordinate_system,
             "Coordinate units": coordinate_units,
             "GeoTransform": ", ".join(str(value) for value in data.transform.to_gdal()),
@@ -289,11 +305,8 @@ class GeoTiffReader:
                 rasterio.enums.MaskFlags.per_dataset in flags
                 for flags in data.mask_flag_enums
             )
-            block_rows = max(
-                1,
-                (COPY_BLOCK_BYTES)
-                // (width * data.count * np.dtype(data.dtypes[0]).itemsize),
-            )
+            bytes_per_row = width * data.count * np.dtype(data.dtypes[0]).itemsize
+            block_rows = max(1, COPY_BLOCK_BYTES // bytes_per_row)
 
             for row in range(0, height, block_rows):
                 size = min(block_rows, height - row)

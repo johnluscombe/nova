@@ -18,18 +18,23 @@ def function_errors(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     Returns:
         Readable contract violations; implicit self/cls parameters are excluded.
     """
+
     parameters = [
         arg
         for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)
         if arg.arg not in ("self", "cls")
     ]
+
     parameters += [arg for arg in (node.args.vararg, node.args.kwarg) if arg]
+
     errors = []
     if node.returns is None:
         errors.append("missing return annotation")
+
     doc = ast.get_docstring(node) or ""
     if not doc:
         errors.append("missing docstring")
+
     parameter_docs = doc.partition("Args:")[2]
     for parameter in parameters:
         if parameter.annotation is None:
@@ -38,6 +43,7 @@ def function_errors(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
             rf"(?m)^\s*\*{{0,2}}{re.escape(parameter.arg)}:\s*\S", parameter_docs
         ):
             errors.append(f"missing parameter documentation for {parameter.arg}")
+
     return errors
 
 
@@ -50,6 +56,7 @@ def check_file(file: Path) -> list[str]:
     Returns:
         Diagnostics containing source path, function, and line number.
     """
+
     tree = ast.parse(file.read_text(encoding="utf8"), filename=str(file))
     return [
         f"{file.relative_to(ROOT)}:{node.lineno} {node.name}: {error}"
@@ -61,12 +68,15 @@ def check_file(file: Path) -> list[str]:
 
 def main() -> int:
     """Report runtime Python contract violations and return a CI-compatible status."""
+
     errors = [
         error for file in sorted(ROOT.rglob("*.py")) for error in check_file(file)
     ]
+
     if errors:
         print("\n".join(errors))
         return 1
+
     print(
         "Runtime Python functions have parameter/return types and parameter documentation."
     )

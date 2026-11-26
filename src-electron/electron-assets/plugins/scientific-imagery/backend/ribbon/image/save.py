@@ -52,9 +52,6 @@ if TYPE_CHECKING:
     )
 
 
-# Compatibility for callers that enumerated the exporter's supported containers.
-
-
 OPAQUE_EXPORT_BACKGROUND: Final = "white"
 RASTER_EXPORT_FORMATS: Final[dict[str, RasterEncoder]] = {
     ".png": RasterEncoder.PNG,
@@ -68,6 +65,7 @@ RASTER_EXPORT_FORMATS: Final[dict[str, RasterEncoder]] = {
 JPEG_EXPORT_QUALITY: Final = 95
 
 
+# Compatibility for callers that enumerated the exporter's supported containers.
 FORMATS = RASTER_EXPORT_FORMATS
 
 

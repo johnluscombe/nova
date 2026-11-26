@@ -46,15 +46,15 @@ def slice_image(
         source = SourceContext.from_reader(reader)
         metadata = source.metadata
         height, width = source.height, source.width
-        horizontal = orientation == "horizontal"
-        limit, length = (height, width) if horizontal else (width, height)
+        is_horizontal = orientation == "horizontal"
+        line_count, sample_count = (height, width) if is_horizontal else (width, height)
 
-        if index < 0 or index >= limit:
+        if index < 0 or index >= line_count:
             raise ValueError("Slice index is outside the image")
 
-        step = max(1, math.ceil(length / SLICE_MAX_SAMPLES))
+        step = max(1, math.ceil(sample_count / SLICE_MAX_SAMPLES))
         selected_line = slice(index, index + 1)
-        if horizontal:
+        if is_horizontal:
             rows, columns = selected_line, slice(0, width, step)
         else:
             rows, columns = slice(0, height, step), selected_line
@@ -70,9 +70,9 @@ def slice_image(
 
         is_signal_matrix = reader.reader_type in (ReaderType.CPHD, ReaderType.CRSD)
         if is_signal_matrix:
-            position_label = "Sample (pixel)" if horizontal else "Vector (pixel)"
+            position_label = "Sample (pixel)" if is_horizontal else "Vector (pixel)"
         else:
-            position_label = "Column (pixel)" if horizontal else "Row (pixel)"
+            position_label = "Column (pixel)" if is_horizontal else "Row (pixel)"
 
         return {
             "points": [
@@ -80,7 +80,7 @@ def slice_image(
                     "position": int(position),
                     "value": float(value) if np.isfinite(value) else None,
                 }
-                for position, value in zip(range(0, length, step), values)
+                for position, value in zip(range(0, sample_count, step), values)
             ],
             "positionLabel": position_label,
             "valueLabel": SCALING_LABELS[scaling],

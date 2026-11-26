@@ -20,7 +20,9 @@ folder = (
     / "src-electron/electron-assets/plugins/scientific-imagery/backend"
 )
 sys.path.insert(0, str(folder))
-spec = importlib.util.spec_from_file_location("formation", folder / "ribbon/data/form_sicd.py")
+spec = importlib.util.spec_from_file_location(
+    "formation", folder / "ribbon/data/form_sicd.py"
+)
 formation = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(formation)
 

@@ -181,11 +181,9 @@ class EnviReader(GeoTiffReader):
                 # Hyperspectral cubes may contain thousands of bands. Copy one
                 # band in bounded tiles rather than allocating a whole row cube.
                 tile_width = min(width, RASTER_BLOCK_COLUMNS)
-                tile_height = max(
-                    1,
-                    (COPY_BLOCK_BYTES)
-                    // (tile_width * np.dtype(data.dtypes[band - 1]).itemsize),
-                )
+                bytes_per_pixel = np.dtype(data.dtypes[band - 1]).itemsize
+                tile_bytes_per_row = tile_width * bytes_per_pixel
+                tile_height = max(1, COPY_BLOCK_BYTES // tile_bytes_per_row)
 
                 for row in range(0, height, tile_height):
                     rows = min(tile_height, height - row)

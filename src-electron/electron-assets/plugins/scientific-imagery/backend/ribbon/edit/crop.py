@@ -61,19 +61,19 @@ def validate_crop(value: object, width: int, height: int) -> tuple[int, int, int
     if any(type(value.get(key)) is not int for key in keys):
         raise ValueError("Crop coordinates must be integer source pixels")
 
-    left, top, w, h = (value[key] for key in keys[:4])
+    left, top, crop_width, crop_height = (value[key] for key in keys[:4])
 
     if (
         min(left, top) < 0
-        or min(w, h) < 1
-        or left + w > width
-        or top + h > height
+        or min(crop_width, crop_height) < 1
+        or left + crop_width > width
+        or top + crop_height > height
         or value["sourceWidth"] != width
         or value["sourceHeight"] != height
     ):
         raise ValueError("Crop rectangle is outside the source image")
 
-    return left, top, w, h
+    return left, top, crop_width, crop_height
 
 
 def clip_polygon(
@@ -91,24 +91,34 @@ def clip_polygon(
 
     result = [np.asarray(point, dtype=float) for point in points]
 
-    for axis, bound, lower in (
+    for axis, boundary, is_lower_boundary in (
         (0, top, True),
         (0, bottom, False),
         (1, left, True),
         (1, right, False),
     ):
-        previous, result_before = result[-1] if result else None, result
+        previous, previous_vertices = result[-1] if result else None, result
         result = []
 
-        for current in result_before:
-            inside = current[axis] >= bound if lower else current[axis] <= bound
-            was_inside = previous[axis] >= bound if lower else previous[axis] <= bound
+        for current in previous_vertices:
+            is_inside = (
+                current[axis] >= boundary
+                if is_lower_boundary
+                else current[axis] <= boundary
+            )
+            previous_inside = (
+                previous[axis] >= boundary
+                if is_lower_boundary
+                else previous[axis] <= boundary
+            )
 
-            if inside != was_inside:
-                weight = (bound - previous[axis]) / (current[axis] - previous[axis])
-                result.append(previous + weight * (current - previous))
+            if is_inside != previous_inside:
+                intersection_fraction = (boundary - previous[axis]) / (
+                    current[axis] - previous[axis]
+                )
+                result.append(previous + intersection_fraction * (current - previous))
 
-            if inside:
+            if is_inside:
                 result.append(current)
 
             previous = current
@@ -156,7 +166,7 @@ def crop_sidd(
         """
 
         offsets = np.asarray(points) - source_plane.ReferencePoint.Point.get_array()
-        ecf = (
+        earth_fixed_coordinates = (
             source_plane.ReferencePoint.ECEF.get_array()
             + offsets[:, 0, None]
             * source_plane.SampleSpacing.Row
@@ -166,7 +176,7 @@ def crop_sidd(
             * source_plane.ProductPlane.ColUnitVector.get_array()
         )
 
-        return ecf_to_geodetic(ecf)[:, :2]
+        return ecf_to_geodetic(earth_fixed_coordinates)[:, :2]
 
     corners = np.array(
         [
@@ -185,7 +195,7 @@ def crop_sidd(
     )
 
     if getattr(measurement, "ValidData", None) is not None:
-        valid = clip_polygon(
+        valid_vertices = clip_polygon(
             original.Measurement.ValidData.get_array(dtype=np.float64),
             left,
             top,
@@ -193,16 +203,16 @@ def crop_sidd(
             top + height - 1,
         )
 
-        if len(valid) < 3:
+        if len(valid_vertices) < 3:
             raise ValueError("Crop contains no valid SIDD image region")
 
-        measurement.ValidData = valid - [top, left]
+        measurement.ValidData = valid_vertices - [top, left]
 
     if getattr(metadata, "GeoData", None) is not None:
         metadata.GeoData.ImageCorners = geo_corners
         has_valid_polygon = getattr(measurement, "ValidData", None) is not None
         metadata.GeoData.ValidData = (
-            geolocate(valid) if has_valid_polygon else geo_corners
+            geolocate(valid_vertices) if has_valid_polygon else geo_corners
         )
     else:
         metadata.GeographicAndTarget.GeographicCoverage.Footprint = geo_corners
@@ -214,9 +224,11 @@ def crop_sidd(
     from sarpy.io.product.sidd_schema import get_schema_path
     from sarpy.io.xml.base import validate_xml_from_string
 
-    urn = metadata.get_des_details()["DESSHTN"]
+    schema_urn = metadata.get_des_details()["DESSHTN"]
 
-    if not validate_xml_from_string(metadata.to_xml_bytes(), get_schema_path(urn)):
+    if not validate_xml_from_string(
+        metadata.to_xml_bytes(), get_schema_path(schema_urn)
+    ):
         raise ValueError("Cropped SIDD metadata failed XML schema validation")
 
     with SIDDWriter(str(output), metadata) as writer:
@@ -329,9 +341,9 @@ def crop_image(
             )
 
         height, width = reader.get_data_size_as_tuple()[0]
-        left, top, w, h = validate_crop(selection, width, height)
-        kind = reader.reader_type
-        extension = SCIENTIFIC_CROP_EXTENSIONS.get(kind)
+        left, top, crop_width, crop_height = validate_crop(selection, width, height)
+        reader_type = reader.reader_type
+        extension = SCIENTIFIC_CROP_EXTENSIONS.get(reader_type)
 
         if extension is None:
             raise ValueError(
@@ -345,21 +357,23 @@ def crop_image(
         ) as temporary:
             generated = Path(temporary) / ("crop" + extension)
 
-            if kind == ReaderType.SICD:
+            if reader_type == ReaderType.SICD:
                 from sarpy.utils.chip_sicd import create_chip
 
                 create_chip(
                     reader,
                     temporary,
                     output_file=generated.name,
-                    row_limits=(top, top + h),
-                    col_limits=(left, left + w),
+                    row_limits=(top, top + crop_height),
+                    col_limits=(left, left + crop_width),
                     preserve_nitf_information=True,
                 )
-            elif kind == ReaderType.SIDD:
-                crop_sidd(reader, generated, left, top, w, h)
+            elif reader_type == ReaderType.SIDD:
+                crop_sidd(reader, generated, left, top, crop_width, crop_height)
             else:
-                crop_tiff(reader, generated, left, top, w, h, tiff_guard)
+                crop_tiff(
+                    reader, generated, left, top, crop_width, crop_height, tiff_guard
+                )
 
             os.link(generated, output)
 

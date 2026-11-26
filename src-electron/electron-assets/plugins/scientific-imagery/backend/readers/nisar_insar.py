@@ -48,12 +48,14 @@ def sections(kind: str) -> tuple[tuple[str, tuple[str, ...]], ...]:
     Args:
         kind: NISAR interferometric product identifier.
     """
+
     if kind == "GUNW":
         return (
             ("unwrappedInterferogram", UNWRAPPED_LAYERS),
             ("wrappedInterferogram", WRAPPED_LAYERS),
             ("pixelOffsets", OFFSET_LAYERS),
         )
+
     return (
         ("interferogram", WRAPPED_LAYERS if kind == "RIFG" else UNWRAPPED_LAYERS),
         ("pixelOffsets", OFFSET_LAYERS),
@@ -67,32 +69,38 @@ def validate_layer(data: h5py.Group | h5py.Dataset, name: str) -> None:
         data: Candidate science dataset or malformed group.
         name: Recognized layer identifier defining its stored numerical meaning.
     """
+
     if not isinstance(data, h5py.Dataset) or data.ndim != 2 or min(data.shape) < 1:
         raise ValueError(
             "NISAR interferometric layers must be nonempty two-dimensional datasets"
         )
-    kind, _ = LAYER_TYPES[name]
-    if kind == "complex":
+
+    sample_kind, _ = LAYER_TYPES[name]
+    if sample_kind == "complex":
         valid = complex_dtype(data.dtype)
-    elif kind == "category":
+    elif sample_kind == "category":
         valid = data.dtype.kind in "iu" and data.dtype.itemsize <= 4
     else:
         valid = data.dtype.kind == "f" and data.dtype.itemsize in (4, 8)
+
     if not valid:
         raise ValueError(f"Invalid NISAR interferometric encoding for {name}")
+
     units = data.attrs.get("units")
-    if units is not None and kind == "real":
+    if units is not None and sample_kind == "real":
         unit = (
             (units.decode("utf8") if isinstance(units, bytes) else str(units))
             .strip()
             .lower()
         )
+
         if "Phase" in name:
             expected = {"radian", "radians", "rad"}
         elif name.endswith("Offset"):
             expected = {"meter", "meters", "metre", "metres", "m"}
         else:
             expected = {"1", "unitless", "dimensionless"}
+
         if unit not in expected:
             raise ValueError(f"Unsupported NISAR units for {name}: {unit}")
 
@@ -113,27 +121,34 @@ def discover_layers(
         frequency: A or B frequency identifier.
         identification: Mission and acquisition-pair metadata group.
     """
+
     result = []
+
     for section, names in sections(kind):
         section_group = local(group, section)
         if not isinstance(section_group, h5py.Group):
             continue
+
         for polarization in sorted(POLARIZATIONS):
             pol_group = local(section_group, polarization)
             if not isinstance(pol_group, h5py.Group):
                 continue
+
             shape = None
             for name in names:
                 data = local(pol_group, name)
                 if data is None:
                     continue
+
                 validate_layer(data, name)
                 if shape is not None and data.shape != shape:
                     raise ValueError(
                         "NISAR interferometric layers within a polarization/grid must share dimensions"
                     )
+
                 shape = data.shape
                 coordinates = pol_group if kind == "GUNW" else section_group
+
                 result.append(
                     dict(
                         instrument=instrument,
@@ -152,9 +167,11 @@ def discover_layers(
                         value_label=LAYER_TYPES[name][1],
                     )
                 )
+
         mask = local(section_group, "mask")
         if mask is not None:
             validate_layer(mask, "mask")
+
             result.append(
                 dict(
                     instrument=instrument,
@@ -173,4 +190,5 @@ def discover_layers(
                     value_label=LAYER_TYPES["mask"][1],
                 )
             )
+
     return result

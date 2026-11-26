@@ -40,7 +40,10 @@ SAFE_FILE_REFERENCES_XPATH: Final = (
     "//*[local-name()='dataObject']//*[local-name()='fileLocation']/@href"
 )
 SAFE_BURSTS_XPATH: Final = "//*[local-name()='burstList']/*[local-name()='burst']"
-SAFE_GEOLOCATION_POINTS_XPATH: Final = "//*[local-name()='geolocationGridPointList']/*[local-name()='geolocationGridPoint']"
+SAFE_GEOLOCATION_POINTS_XPATH: Final = (
+    "//*[local-name()='geolocationGridPointList']"
+    "/*[local-name()='geolocationGridPoint']"
+)
 SAFE_ANNOTATION_VALUE_XPATH: Final = (
     "string((descendant-or-self::*[local-name()='{section}']"
     "/*[local-name()='{name}'])[1])"
@@ -127,20 +130,22 @@ def measurements(manifest: Path) -> list[dict[str, Any]]:
             raise ValueError("Invalid Sentinel-1 swath or polarization annotation")
 
         products.append(
-            dict(
-                file=file,
-                annotation=annotation,
-                kind=kind,
-                mission=mission,
-                swath=swath,
-                polarization=polarization,
-                label=f"{swath} / {polarization} · {file.stem}",
-            )
+            {
+                "file": file,
+                "annotation": annotation,
+                "kind": kind,
+                "mission": mission,
+                "swath": swath,
+                "polarization": polarization,
+                "label": f"{swath} / {polarization} · {file.stem}",
+            }
         )
 
     return products
 
 
+# Resolve the sibling Raster package before importing the shared GDAL reader.
+# This module is loaded only when opening a SAFE product.
 from readers import get_tiff_reader
 
 get_tiff_reader()
@@ -161,6 +166,7 @@ class SentinelReader(GeoTiffReader):
 
         manifest = Path(file_path).resolve()
         self.products = measurements(manifest)
+
         if type(selection) is not int or not 1 <= selection <= len(self.products):
             raise ValueError("Sentinel-1 measurement is outside the available range")
 
@@ -168,6 +174,7 @@ class SentinelReader(GeoTiffReader):
         self.product = self.products[selection - 1]
         self.product["xml"] = read_xml(self.product["annotation"])
         self.is_complex = self.product["kind"] == "SLC"
+
         from readers import TIFF_SIGNATURES
 
         with self.product["file"].open("rb") as source:
@@ -220,10 +227,11 @@ class SentinelReader(GeoTiffReader):
             source_columns = np.arange(*columns.indices(self.dataset.width))
 
             for output_row, source_row in enumerate(source_rows):
-                low, high = self.valid_samples[source_row]
-                values[output_row, (source_columns < low) | (source_columns > high)] = (
-                    np.nan
+                first_valid, last_valid = self.valid_samples[source_row]
+                outside_valid_span = (source_columns < first_valid) | (
+                    source_columns > last_valid
                 )
+                values[output_row, outside_valid_span] = np.nan
 
         return values
 
@@ -326,27 +334,33 @@ class SentinelReader(GeoTiffReader):
         if not bursts:
             return None
 
-        lines = int(text(xml, "swathTiming", "linesPerBurst"))
-        if lines < 1 or lines * len(bursts) != height:
+        lines_per_burst = int(text(xml, "swathTiming", "linesPerBurst"))
+        if lines_per_burst < 1 or lines_per_burst * len(bursts) != height:
             raise ValueError("Invalid Sentinel-1 burst line count")
 
         bounds = []
 
         for burst in bursts:
-            first = [
+            first_valid_samples = [
                 int(value) for value in text(burst, "burst", "firstValidSample").split()
             ]
-            last = [
+            last_valid_samples = [
                 int(value) for value in text(burst, "burst", "lastValidSample").split()
             ]
-            if len(first) != lines or len(last) != lines:
+            if (
+                len(first_valid_samples) != lines_per_burst
+                or len(last_valid_samples) != lines_per_burst
+            ):
                 raise ValueError("Invalid Sentinel-1 burst valid-sample count")
 
-            for low, high in zip(first, last):
-                if (low, high) != (-1, -1) and not 0 <= low <= high < width:
+            for first_valid, last_valid in zip(first_valid_samples, last_valid_samples):
+                if (first_valid, last_valid) != (
+                    -1,
+                    -1,
+                ) and not 0 <= first_valid <= last_valid < width:
                     raise ValueError("Invalid Sentinel-1 burst valid-sample bounds")
 
-                bounds.append((low, high))
+                bounds.append((first_valid, last_valid))
 
         return bounds
 

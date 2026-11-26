@@ -138,9 +138,9 @@ def decode(values: Samples) -> Samples:
     """
 
     if values.dtype.names == HDF5_COMPLEX_COMPONENT_FIELDS:
-        return values[HDF5_COMPLEX_REAL_FIELD].astype(np.float64) + 1j * values[
-            HDF5_COMPLEX_IMAGINARY_FIELD
-        ].astype(np.float64)
+        real_values = values[HDF5_COMPLEX_REAL_FIELD].astype(np.float64)
+        imaginary_values = values[HDF5_COMPLEX_IMAGINARY_FIELD].astype(np.float64)
+        return real_values + 1j * imaginary_values
 
     return values.astype(np.complex128 if values.dtype.kind == "c" else np.float64)
 
@@ -170,6 +170,14 @@ def coordinate(group: h5py.Group, name: str, length: int) -> tuple[float, float]
     if not np.isfinite(first) or not np.isfinite(step) or step == 0:
         return None
 
+    # Allow both grid-spacing tolerance and floating-point error at large origins.
+    absolute_tolerance = max(
+        abs(step) * NISAR_COORDINATE_RELATIVE_TOLERANCE,
+        NISAR_COORDINATE_ROUNDING_ULPS
+        * np.finfo(np.float64).eps
+        * max(abs(first), abs(last), 1),
+    )
+
     for start in range(0, length, NISAR_COORDINATE_BLOCK_SAMPLES):
         values = data[start : start + NISAR_COORDINATE_BLOCK_SAMPLES].astype(np.float64)
         expected = first + np.arange(start, start + len(values)) * step
@@ -177,12 +185,7 @@ def coordinate(group: h5py.Group, name: str, length: int) -> tuple[float, float]
             values,
             expected,
             rtol=0,
-            atol=max(
-                abs(step) * NISAR_COORDINATE_RELATIVE_TOLERANCE,
-                NISAR_COORDINATE_ROUNDING_ULPS
-                * np.finfo(np.float64).eps
-                * max(abs(first), abs(last), 1),
-            ),
+            atol=absolute_tolerance,
         ):
             return None
 
@@ -200,7 +203,7 @@ class NisarReader:
             selection: One-based product layer or measurement index.
         """
 
-        self.file = h5py.File(file_path, HDF5_COMPLEX_REAL_FIELD)
+        self.file = h5py.File(file_path, "r")
 
         try:
             self.products = []
@@ -276,8 +279,9 @@ class NisarReader:
             rasterBand=self.selection,
             rasterBandCount=len(self.products),
             rasterBandNames=[
-                f"{p['instrument']} / {p['frequency']} / {p['term']} ({i})"
-                for i, p in enumerate(self.products, 1)
+                f"{product['instrument']} / {product['frequency']} / "
+                f"{product['term']} ({selection})"
+                for selection, product in enumerate(self.products, 1)
             ],
             supportsCrop=False,
         )
@@ -547,25 +551,33 @@ class NisarReader:
         height, width = self.dataset.shape
         group = product["group"]
         if product["kind"] in RADAR_GRID_PRODUCTS:
-            x = coordinate(group, HDF5_SLANT_RANGE_FIELD, width)
-            y = coordinate(product["container"], HDF5_ZERO_DOPPLER_TIME_FIELD, height)
-            if not x or not y:
+            column_coordinates = coordinate(group, HDF5_SLANT_RANGE_FIELD, width)
+            row_coordinates = coordinate(
+                product["container"], HDF5_ZERO_DOPPLER_TIME_FIELD, height
+            )
+            if not column_coordinates or not row_coordinates:
                 return None
 
             return {
                 "column": dict(
-                    label="Slant range", unit="m", origin=x[0], spacing=x[1]
+                    label="Slant range",
+                    unit="m",
+                    origin=column_coordinates[0],
+                    spacing=column_coordinates[1],
                 ),
                 "row": dict(
-                    label="Zero-Doppler time", unit="s", origin=y[0], spacing=y[1]
+                    label="Zero-Doppler time",
+                    unit="s",
+                    origin=row_coordinates[0],
+                    spacing=row_coordinates[1],
                 ),
             }
 
-        x, y = (
+        column_coordinates, row_coordinates = (
             coordinate(group, HDF5_X_COORDINATES_FIELD, width),
             coordinate(group, HDF5_Y_COORDINATES_FIELD, height),
         )
-        if not x or not y:
+        if not column_coordinates or not row_coordinates:
             return None
 
         from rasterio.crs import CRS
@@ -594,7 +606,9 @@ class NisarReader:
                 origin=values[0] * factor,
                 spacing=values[1] * factor,
             )
-            for key, label, values in zip(("column", "row"), labels, (x, y))
+            for key, label, values in zip(
+                ("column", "row"), labels, (column_coordinates, row_coordinates)
+            )
         }
 
 

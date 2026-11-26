@@ -33,13 +33,16 @@ def validate_image_source(file_path: PathInput) -> None:
     with open(file_path, "rb") as source:
         header = source.read(len(NITF_SIGNATURE))
 
+        has_product_path = (
+            is_terrasar_path(file_path)
+            or is_palsar_path(file_path)
+            or Path(file_path).name.lower() == SAFE_MANIFEST_NAME
+            or Path(file_path).suffix.lower() in NISAR_EXTENSIONS
+            or Path(file_path).suffix.lower() in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)
+        )
+
         if (
-            not is_terrasar_path(file_path)
-            and not is_palsar_path(file_path)
-            and Path(file_path).name.lower() != SAFE_MANIFEST_NAME
-            and Path(file_path).suffix.lower() not in NISAR_EXTENSIONS
-            and Path(file_path).suffix.lower()
-            not in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)
+            not has_product_path
             and header != NITF_SIGNATURE
             and header[: len(CPHD_SIGNATURE)]
             not in (

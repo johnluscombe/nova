@@ -109,7 +109,23 @@ class FormationSettings(TypedDict):
 
 
 class PreparedAperture(NamedTuple):
-    """Validated first-channel aperture and ground-plane geometry, retaining tuple compatibility."""
+    """Validated first-channel aperture and ground-plane geometry.
+
+    Attributes:
+        metadata: Source CPHD collection and acquisition metadata.
+        indices: Selected zero-based source-vector indices.
+        sample_count: Frequency samples in each source vector.
+        pvp: Per-vector positions, times, frequency coordinates, and support limits.
+        times: Midpoint transmit/receive times, in seconds from the collection epoch.
+        center: ECEF reference point of the local image plane, in meters.
+        row: Unit vector along the ground-plane row direction.
+        column: Unit vector along the ground-plane column direction.
+        spacing: Output pixel spacing along both image axes, in meters.
+        bandwidths: Spatial-frequency bandwidth along the row and column axes.
+        spectra: Spatial-frequency coordinates used to establish those bandwidths.
+
+    Tuple ordering remains compatible with existing processing callers.
+    """
 
     metadata: ScientificMetadata
     indices: IndexArray

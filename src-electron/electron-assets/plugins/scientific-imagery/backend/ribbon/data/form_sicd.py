@@ -84,6 +84,7 @@ FORMATION_DIAGNOSTIC_PERCENTAGES: Final = (25, 50, 75)
 NANOSECONDS_PER_SECOND: Final = 1e9
 
 
+# Conventional symbol retained in the phase and propagation-delay equations.
 C = SPEED_OF_LIGHT_M_PER_SECOND
 
 
@@ -174,22 +175,22 @@ def formation_aperture(
         settings: Validated CPU backprojection settings.
     """
 
-    nv, ns = reader.get_data_size_as_tuple()[0]
+    vector_count, sample_count = reader.get_data_size_as_tuple()[0]
 
     if (
-        nv < FORMATION_MIN_VECTORS
-        or ns < FORMATION_MIN_SAMPLES
-        or ns > FORMATION_MAX_SAMPLES
+        vector_count < FORMATION_MIN_VECTORS
+        or sample_count < FORMATION_MIN_SAMPLES
+        or sample_count > FORMATION_MAX_SAMPLES
     ):
         raise ValueError(
             "Image formation requires at least 8 vectors and 4–262144 samples per vector"
         )
 
-    count = min(nv, settings["maxVectors"])
-    start = (nv - count) // 2
+    count = min(vector_count, settings["maxVectors"])
+    start = (vector_count - count) // 2
     indices = np.arange(start, start + count)
 
-    return indices, ns
+    return indices, sample_count
 
 
 def read_aperture_pvp(reader: Reader, start: int, count: int) -> dict[str, FloatArray]:
@@ -319,18 +320,20 @@ def formation_geometry(
         raise ValueError("CPHD scene reference point is invalid")
 
     normal = wgs_84_norm(center)
-    arp = (pvp["TxPos"] + pvp["RcvPos"]) / 2
-    look = center - arp[count // 2]
-    row = unit(look - np.dot(look, normal) * normal)
+    aperture_positions = (pvp["TxPos"] + pvp["RcvPos"]) / 2
+    look_vector = center - aperture_positions[count // 2]
+    row = unit(look_vector - np.dot(look_vector, normal) * normal)
     column = unit(np.cross(normal, row))
-    direction = (center - pvp["TxPos"]) / np.linalg.norm(center - pvp["TxPos"], axis=1)[
-        :, None
-    ]
-    direction += (center - pvp["RcvPos"]) / np.linalg.norm(
+    two_way_direction = (center - pvp["TxPos"]) / np.linalg.norm(
+        center - pvp["TxPos"], axis=1
+    )[:, None]
+    two_way_direction += (center - pvp["RcvPos"]) / np.linalg.norm(
         center - pvp["RcvPos"], axis=1
     )[:, None]
     frequencies = np.stack([pvp["FX1"], pvp["FX2"]], axis=1)
-    spectra = [frequencies * (direction @ axis)[:, None] / C for axis in (row, column)]
+    spectra = [
+        frequencies * (two_way_direction @ axis)[:, None] / C for axis in (row, column)
+    ]
     bandwidths = [float(np.ptp(spectrum)) for spectrum in spectra]
 
     if min(bandwidths) < MIN_SPATIAL_BANDWIDTH:
@@ -370,18 +373,28 @@ def prepare(reader: Reader, settings: FormationSettings) -> PreparedAperture:
         settings: Validated CPU backprojection settings.
     """
 
-    meta = reader.cphd_meta
-    validate_formation_source(meta)
-    indices, ns = formation_aperture(reader, settings)
+    metadata = reader.cphd_meta
+    validate_formation_source(metadata)
+    indices, sample_count = formation_aperture(reader, settings)
     start, count = int(indices[0]), len(indices)
     pvp = read_aperture_pvp(reader, start, count)
-    validate_aperture_support(pvp, ns)
+    validate_aperture_support(pvp, sample_count)
     times = aperture_times(reader, start, count, pvp)
-    center, row, column, bandwidths, spectra = formation_geometry(meta, pvp, count)
+    center, row, column, bandwidths, spectra = formation_geometry(metadata, pvp, count)
     spacing = formation_spacing(settings, bandwidths)
 
     return PreparedAperture(
-        meta, indices, ns, pvp, times, center, row, column, spacing, bandwidths, spectra
+        metadata,
+        indices,
+        sample_count,
+        pvp,
+        times,
+        center,
+        row,
+        column,
+        spacing,
+        bandwidths,
+        spectra,
     )
 
 
@@ -493,10 +506,10 @@ def compress_vector(
         nfft: Transform length used for range compression.
     """
 
-    meta, indices, ns, pvp, *_ = prepared
-    sgn = meta.Global.SGN
-    f0, df = pvp["SC0"][i], pvp["SCSS"][i]
-    frequencies = f0 + np.arange(ns) * df
+    metadata, indices, sample_count, pvp, *_ = prepared
+    phase_sign = metadata.Global.SGN
+    first_frequency, frequency_spacing = pvp["SC0"][i], pvp["SCSS"][i]
+    frequencies = first_frequency + np.arange(sample_count) * frequency_spacing
     support = (frequencies >= pvp["FX1"][i]) & (frequencies <= pvp["FX2"][i])
     weights = taper * support
 
@@ -505,7 +518,7 @@ def compress_vector(
 
     samples = reader.read(
         slice(int(indices[i]), int(indices[i]) + 1),
-        slice(0, ns),
+        slice(0, sample_count),
         index=0,
         squeeze=False,
     ).reshape(-1)
@@ -521,25 +534,28 @@ def compress_vector(
         + np.linalg.norm(points - pvp["RcvPos"][i], axis=-1)
         - reference
     ) / C
-    bins = np.fft.fftshift(np.fft.fftfreq(nfft, df))
+    bins = np.fft.fftshift(np.fft.fftfreq(nfft, frequency_spacing))
 
     if delay.min() < bins[0] or delay.max() > bins[-1]:
         raise ValueError(
             "Output scene exceeds the unambiguous delay interval; reduce output size or pixel spacing"
         )
 
-    uses_inverse_transform = sgn == -1
+    uses_inverse_transform = phase_sign == -1
     if uses_inverse_transform:
         profile = np.fft.ifft(samples * weights, nfft) * nfft
     else:
         profile = np.fft.fft(samples * weights, nfft)
 
     profile = np.fft.fftshift(profile)
-    fc = f0 + (ns // 2) * df
-    # Interpolate the baseband envelope, then restore its carrier phase.
-    profile *= np.exp(-sgn * 2j * np.pi * (f0 - fc) * bins)
+    carrier_frequency = first_frequency + (sample_count // 2) * frequency_spacing
 
-    return samples, weights, delay, bins, profile, fc
+    # Interpolate the baseband envelope, then restore its carrier phase.
+    profile *= np.exp(
+        -phase_sign * 2j * np.pi * (first_frequency - carrier_frequency) * bins
+    )
+
+    return samples, weights, delay, bins, profile, carrier_frequency
 
 
 class BackprojectionDiagnostics:
@@ -637,7 +653,11 @@ class BackprojectionDiagnostics:
                 product(
                     f"aperture-{fraction}",
                     f"{fraction}% aperture",
-                    f"Coherent sum after {i + 1} of {len(indices)} selected vectors. Horizontal: ground column; vertical: ground row. Log-amplitude display with independent contrast stretch.",
+                    (
+                        f"Coherent sum after {i + 1} of {len(indices)} selected vectors. "
+                        "Horizontal: ground column; vertical: ground row. "
+                        "Log-amplitude display with independent contrast stretch."
+                    ),
                     image / max(total_weight, FORMATION_WEIGHT_FLOOR),
                 )
             )
@@ -664,19 +684,34 @@ class BackprojectionDiagnostics:
                 product(
                     "input",
                     "Input phase history",
-                    f"Selected first-channel aperture: vectors {indices[0]}–{indices[-1]}. Horizontal: frequency sample index; vertical: vector index. Sampled log-amplitude preview.",
+                    (
+                        f"Selected first-channel aperture: vectors {indices[0]}–{indices[-1]}. "
+                        "Horizontal: frequency sample index; vertical: vector index. "
+                        "Sampled log-amplitude preview."
+                    ),
                     self.input_samples,
                 ),
                 product(
                     "windowed",
                     "Windowed phase history",
-                    f"{settings['window'].capitalize()} frequency and aperture weights, including valid frequency support. Horizontal: frequency sample index; vertical: vector index. Sampled log-amplitude preview.",
+                    (
+                        f"{settings['window'].capitalize()} frequency and aperture weights, "
+                        "including valid frequency support. "
+                        "Horizontal: frequency sample index; vertical: vector index. "
+                        "Sampled log-amplitude preview."
+                    ),
                     self.windowed_samples,
                 ),
                 product(
                     "range-compressed",
                     "Range-compressed profiles",
-                    f"Before backprojection. Horizontal: relative delay from {-self.delay_extent * NANOSECONDS_PER_SECOND:.6g} to {self.delay_extent * NANOSECONDS_PER_SECOND:.6g} ns, relative to each vector's SRP; vertical: vector index. Sampled log-amplitude preview.",
+                    (
+                        "Before backprojection. Horizontal: relative delay from "
+                        f"{-self.delay_extent * NANOSECONDS_PER_SECOND:.6g} to "
+                        f"{self.delay_extent * NANOSECONDS_PER_SECOND:.6g} ns, "
+                        "relative to each vector's SRP; vertical: vector index. "
+                        "Sampled log-amplitude preview."
+                    ),
                     self.range_samples,
                 ),
                 *self.partial_products,
@@ -710,47 +745,80 @@ def backproject(
         products: Optional list receiving display-only diagnostic processing previews.
     """
 
-    meta, indices, ns, pvp, times, center, row, column, spacing, bandwidths, spectra = (
-        prepared
-    )
-    size, sgn = settings["imageSize"], meta.Global.SGN
-    coordinates = (np.arange(size) - size // 2) * spacing
+    (
+        metadata,
+        indices,
+        sample_count,
+        pvp,
+        times,
+        center,
+        row_direction,
+        column_direction,
+        spacing,
+        bandwidths,
+        spectra,
+    ) = prepared
+    size, phase_sign = settings["imageSize"], metadata.Global.SGN
+    pixel_offsets = (np.arange(size) - size // 2) * spacing
     points = (
-        center + coordinates[:, None, None] * row + coordinates[None, :, None] * column
+        center
+        + pixel_offsets[:, None, None] * row_direction
+        + pixel_offsets[None, :, None] * column_direction
     )
     image = np.zeros((size, size), dtype=np.complex128)
-    nfft = 1 << math.ceil(math.log2(ns * FORMATION_RANGE_FFT_OVERSAMPLING))
+    fft_size = 1 << math.ceil(
+        math.log2(sample_count * FORMATION_RANGE_FFT_OVERSAMPLING)
+    )
     uses_hann_window = settings["window"] == FormationWindow.HANN
-    taper = np.hanning(ns) if uses_hann_window else np.ones(ns)
-    aperture = np.hanning(len(indices)) if uses_hann_window else np.ones(len(indices))
+    frequency_taper = (
+        np.hanning(sample_count) if uses_hann_window else np.ones(sample_count)
+    )
+    aperture_weights = (
+        np.hanning(len(indices)) if uses_hann_window else np.ones(len(indices))
+    )
     total_weight = 0.0
-    diagnostics = BackprojectionDiagnostics(indices, ns, pvp)
+    diagnostics = BackprojectionDiagnostics(indices, sample_count, pvp)
 
-    for i, vector in enumerate(indices):
-        samples, weights, delay, bins, profile, fc = compress_vector(
-            reader, prepared, i, points, taper, nfft
+    for aperture_index, _source_vector in enumerate(indices):
+        samples, weights, delay, bins, profile, carrier_frequency = compress_vector(
+            reader, prepared, aperture_index, points, frequency_taper, fft_size
         )
 
         if products is not None:
-            diagnostics.record(i, samples, weights, aperture[i], bins, profile)
+            diagnostics.record(
+                aperture_index,
+                samples,
+                weights,
+                aperture_weights[aperture_index],
+                bins,
+                profile,
+            )
 
         values = np.interp(delay, bins, profile.real) + 1j * np.interp(
             delay, bins, profile.imag
         )
-        image += aperture[i] * values * np.exp(-sgn * 2j * np.pi * fc * delay)
-        total_weight += aperture[i] * weights.sum()
+        image += (
+            aperture_weights[aperture_index]
+            * values
+            * np.exp(-phase_sign * 2j * np.pi * carrier_frequency * delay)
+        )
+        total_weight += aperture_weights[aperture_index] * weights.sum()
 
         if products is not None:
-            diagnostics.checkpoint(i, image, total_weight, indices)
+            diagnostics.checkpoint(aperture_index, image, total_weight, indices)
 
     image /= total_weight
+
     # Shift the common spatial carrier to baseband before sampling/export.
-    centers = [(float(s.min()) + float(s.max())) / 2 for s in spectra]
+    spatial_frequency_centers = [(float(s.min()) + float(s.max())) / 2 for s in spectra]
     image *= np.exp(
-        sgn
+        phase_sign
         * 2j
         * np.pi
-        * (coordinates[:, None] * centers[0] + coordinates[None, :] * centers[1])
+        * (
+            pixel_offsets[:, None] * spatial_frequency_centers[0]
+            + pixel_offsets[None, :] * spatial_frequency_centers[1]
+        )
     )
 
     if not np.all(np.isfinite(image)):
@@ -771,20 +839,29 @@ def fit_trajectory(pvp: dict[str, FloatArray], times: FloatArray) -> list[FloatA
             seconds.
     """
 
-    arp = (pvp["TxPos"] + pvp["RcvPos"]) / 2
+    aperture_positions = (pvp["TxPos"] + pvp["RcvPos"]) / 2
     polynomials = [
         np.polynomial.Polynomial.fit(
-            times, arp[:, axis], min(FORMATION_MAX_TRAJECTORY_DEGREE, len(times) - 1)
+            times,
+            aperture_positions[:, axis],
+            min(FORMATION_MAX_TRAJECTORY_DEGREE, len(times) - 1),
         )
         .convert()
         .coef
         for axis in range(3)
     ]
     fitted = np.stack(
-        [np.polynomial.polynomial.polyval(times, poly) for poly in polynomials], axis=1
+        [
+            np.polynomial.polynomial.polyval(times, polynomial)
+            for polynomial in polynomials
+        ],
+        axis=1,
     )
 
-    if np.max(np.linalg.norm(fitted - arp, axis=1)) > MAX_TRAJECTORY_FIT_ERROR_METERS:
+    if (
+        np.max(np.linalg.norm(fitted - aperture_positions, axis=1))
+        > MAX_TRAJECTORY_FIT_ERROR_METERS
+    ):
         raise ValueError(
             "Selected aperture trajectory cannot be represented accurately; choose a smaller aperture"
         )
@@ -809,16 +886,28 @@ def channel_polarization(meta: ScientificMetadata) -> tuple[str, str]:
         None,
     )
     polarization = getattr(channel, "Polarization", None)
-    tx, rx = (
+    transmit_polarization, receive_polarization = (
         getattr(polarization, "TxPol", "UNKNOWN"),
         getattr(polarization, "RcvPol", "UNKNOWN"),
     )
     # SICD does not accept CPHD's extended polarization vocabulary verbatim.
-    tx = tx if tx in ("H", "V", "RHC", "LHC") else "UNKNOWN"
-    rx = rx if rx in ("H", "V", "RHC", "LHC") else "UNKNOWN"
-    combined = f"{tx}:{rx}" if tx != "UNKNOWN" and rx != "UNKNOWN" else "UNKNOWN"
+    transmit_polarization = (
+        transmit_polarization
+        if transmit_polarization in ("H", "V", "RHC", "LHC")
+        else "UNKNOWN"
+    )
+    receive_polarization = (
+        receive_polarization
+        if receive_polarization in ("H", "V", "RHC", "LHC")
+        else "UNKNOWN"
+    )
+    combined = (
+        f"{transmit_polarization}:{receive_polarization}"
+        if transmit_polarization != "UNKNOWN" and receive_polarization != "UNKNOWN"
+        else "UNKNOWN"
+    )
 
-    return tx, combined
+    return transmit_polarization, combined
 
 
 def grid_directions(
@@ -831,7 +920,7 @@ def grid_directions(
         settings: Validated CPU backprojection settings.
     """
 
-    meta, _, _, _, _, _, row, column, spacing, bandwidths, spectra = prepared
+    metadata, _, _, _, _, _, row, column, spacing, bandwidths, spectra = prepared
     directions = []
     uses_hann_window = settings["window"] == FormationWindow.HANN
     window_name = "HANNING" if uses_hann_window else "UNIFORM"
@@ -846,7 +935,7 @@ def grid_directions(
             dict(
                 UVectECF=vector,
                 SS=spacing,
-                Sgn=meta.Global.SGN,
+                Sgn=metadata.Global.SGN,
                 ImpRespBW=bandwidth,
                 ImpRespWid=impulse_response_factor / bandwidth,
                 KCtr=(float(spectrum.min()) + float(spectrum.max())) / 2,
@@ -881,13 +970,18 @@ def image_corners(
     size = settings["imageSize"]
     corners = []
 
-    for r, c in ((0, 0), (0, size - 1), (size - 1, size - 1), (size - 1, 0)):
-        llh = ecf_to_geodetic(
+    for row_index, column_index in (
+        (0, 0),
+        (0, size - 1),
+        (size - 1, size - 1),
+        (size - 1, 0),
+    ):
+        geodetic_coordinates = ecf_to_geodetic(
             center
-            + (r - size // 2) * spacing * row
-            + (c - size // 2) * spacing * column
+            + (row_index - size // 2) * spacing * row
+            + (column_index - size // 2) * spacing * column
         )
-        corners.append(llh[:2])
+        corners.append(geodetic_coordinates[:2])
 
     return corners
 
@@ -983,7 +1077,10 @@ def sicd_acquisition_fields(
     """
 
     pvp, times = prepared.pvp, prepared.times
-    low, high = float(pvp["FX1"].min()), float(pvp["FX2"].max())
+    minimum_frequency, maximum_frequency = (
+        float(pvp["FX1"].min()),
+        float(pvp["FX2"].max()),
+    )
 
     return {
         "Timeline": {
@@ -992,7 +1089,7 @@ def sicd_acquisition_fields(
         },
         "Position": {"ARPPoly": dict(zip(("X", "Y", "Z"), polynomials))},
         "RadarCollection": {
-            "TxFrequency": {"Min": low, "Max": high},
+            "TxFrequency": {"Min": minimum_frequency, "Max": maximum_frequency},
             "TxPolarization": tx,
             "RcvChannels": [{"index": 1, "TxRcvPolarization": combined}],
         },
@@ -1001,7 +1098,10 @@ def sicd_acquisition_fields(
             "TxRcvPolarizationProc": combined,
             "TStartProc": float(times[0]),
             "TEndProc": float(times[-1]),
-            "TxFrequencyProc": {"MinProc": low, "MaxProc": high},
+            "TxFrequencyProc": {
+                "MinProc": minimum_frequency,
+                "MaxProc": maximum_frequency,
+            },
             "ImageFormAlgo": "OTHER",
             "STBeamComp": "NO",
             "ImageBeamComp": "NO",
@@ -1026,23 +1126,27 @@ def sicd_metadata(
 
     from sarpy.io.complex.sicd_elements.SICD import SICDType
 
-    meta = prepared.metadata
+    metadata = prepared.metadata
     polynomials = fit_trajectory(prepared.pvp, prepared.times)
     collection_start = getattr(
-        getattr(meta.Global, "Timeline", None), "CollectionStart", None
+        getattr(metadata.Global, "Timeline", None), "CollectionStart", None
     )
 
     if collection_start is None:
         raise ValueError("CPHD is missing its collection start time")
 
-    tx, combined = channel_polarization(meta)
+    transmit_polarization, combined_polarization = channel_polarization(metadata)
     directions = grid_directions(prepared, settings)
     corners = image_corners(prepared, settings)
     result = SICDType(
-        **sicd_collection_fields(meta, prepared.indices),
+        **sicd_collection_fields(metadata, prepared.indices),
         **sicd_image_fields(prepared, settings, directions, corners),
         **sicd_acquisition_fields(
-            prepared, collection_start, polynomials, tx, combined
+            prepared,
+            collection_start,
+            polynomials,
+            transmit_polarization,
+            combined_polarization,
         ),
     )
     result.derive()

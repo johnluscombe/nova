@@ -399,19 +399,23 @@ class IceyeHdf5(NativeSlc):
             squeeze: Whether singleton source dimensions may be removed.
         """
 
-        r0, r1, rs = rows.indices(self.shape[0])
-        c0, c1, cs = columns.indices(self.shape[1])
-        if rs <= 0 or cs <= 0:
+        row_start, row_stop, row_step = rows.indices(self.shape[0])
+        column_start, column_stop, column_step = columns.indices(self.shape[1])
+        if row_step <= 0 or column_step <= 0:
             raise ValueError("ICEYE reads require positive strides")
 
-        output = np.empty(
-            (len(range(r0, r1, rs)), len(range(c0, c1, cs))), dtype=np.complex128
-        )
+        row_indices = range(row_start, row_stop, row_step)
+        column_indices = range(column_start, column_stop, column_step)
+        output = np.empty((len(row_indices), len(column_indices)), dtype=np.complex128)
 
-        for out, row in enumerate(range(r0, r1, rs)):
-            output[out] = self.i[row, c0:c1:cs].astype("float64") + 1j * self.q[
-                row, c0:c1:cs
-            ].astype("float64")
+        for output_row, row in enumerate(row_indices):
+            real_values = self.i[row, column_start:column_stop:column_step].astype(
+                "float64"
+            )
+            imaginary_values = self.q[row, column_start:column_stop:column_step].astype(
+                "float64"
+            )
+            output[output_row] = real_values + 1j * imaginary_values
 
         return output
 

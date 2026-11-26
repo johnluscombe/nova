@@ -154,21 +154,29 @@ def validate_polygon(polygon: object, width: int, height: int) -> None:
 
     area = 0
 
-    for i, a in enumerate(polygon):
-        b = polygon[(i + 1) % len(polygon)]
+    for edge_index, edge_start in enumerate(polygon):
+        edge_end = polygon[(edge_index + 1) % len(polygon)]
 
-        if a == b:
+        if edge_start == edge_end:
             raise ValueError("Polygon vertices must be distinct")
 
-        area += a["column"] * b["row"] - b["column"] * a["row"]
+        area += (
+            edge_start["column"] * edge_end["row"]
+            - edge_end["column"] * edge_start["row"]
+        )
 
-        for j in range(i + 1, len(polygon)):
-            if j == i + 1 or (i == 0 and j == len(polygon) - 1):
+        for other_index in range(edge_index + 1, len(polygon)):
+            if other_index == edge_index + 1 or (
+                edge_index == 0 and other_index == len(polygon) - 1
+            ):
                 continue
 
-            c, d = polygon[j], polygon[(j + 1) % len(polygon)]
+            other_start, other_end = (
+                polygon[other_index],
+                polygon[(other_index + 1) % len(polygon)],
+            )
 
-            if edges_intersect(a, b, c, d):
+            if edges_intersect(edge_start, edge_end, other_start, other_end):
                 raise ValueError("Polygon edges must not cross")
 
     if abs(area) < GEOMETRY_TOLERANCE:
@@ -186,25 +194,38 @@ def polygon_row_mask(row: int, columns: IndexArray, polygon: list[Vertex]) -> Bo
 
     import numpy as np
 
-    x = columns + 0.5
-    y = row + 0.5
-    inside = np.zeros(x.shape, dtype=bool)
-    boundary = np.zeros(x.shape, dtype=bool)
+    column_centers = columns + 0.5
+    row_center = row + 0.5
+    inside = np.zeros(column_centers.shape, dtype=bool)
+    boundary = np.zeros(column_centers.shape, dtype=bool)
 
-    for i, a in enumerate(polygon):
-        b = polygon[(i + 1) % len(polygon)]
-        ax, ay, bx, by = a["column"], a["row"], b["column"], b["row"]
-        cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+    for edge_index, edge_start in enumerate(polygon):
+        edge_end = polygon[(edge_index + 1) % len(polygon)]
+        start_column, start_row, end_column, end_row = (
+            edge_start["column"],
+            edge_start["row"],
+            edge_end["column"],
+            edge_end["row"],
+        )
+        cross_product = (end_column - start_column) * (row_center - start_row) - (
+            end_row - start_row
+        ) * (column_centers - start_column)
         boundary |= (
-            (np.abs(cross) < GEOMETRY_TOLERANCE)
-            & (x >= min(ax, bx))
-            & (x <= max(ax, bx))
-            & (y >= min(ay, by))
-            & (y <= max(ay, by))
+            (np.abs(cross_product) < GEOMETRY_TOLERANCE)
+            & (column_centers >= min(start_column, end_column))
+            & (column_centers <= max(start_column, end_column))
+            & (row_center >= min(start_row, end_row))
+            & (row_center <= max(start_row, end_row))
         )
 
-        if (ay > y) != (by > y):
-            inside ^= x < (bx - ax) * (y - ay) / (by - ay) + ax
+        if (start_row > row_center) != (end_row > row_center):
+            inside ^= (
+                column_centers
+                < (end_column - start_column)
+                * (row_center - start_row)
+                / (end_row - start_row)
+                + start_column
+            )
 
     return inside | boundary
 
@@ -229,17 +250,21 @@ def region_grid(polygon: list[Vertex], width: int, height: int) -> SamplingGrid:
         height: Source or output row count.
     """
 
-    top = max(0, math.floor(min(p["row"] for p in polygon)))
-    bottom = min(height, math.ceil(max(p["row"] for p in polygon)))
-    left = max(0, math.floor(min(p["column"] for p in polygon)))
-    right = min(width, math.ceil(max(p["column"] for p in polygon)))
-    row_span, col_span = bottom - top, right - left
+    top = max(0, math.floor(min(vertex["row"] for vertex in polygon)))
+    bottom = min(height, math.ceil(max(vertex["row"] for vertex in polygon)))
+    left = max(0, math.floor(min(vertex["column"] for vertex in polygon)))
+    right = min(width, math.ceil(max(vertex["column"] for vertex in polygon)))
+    row_span, column_span = bottom - top, right - left
 
-    step = max(1, math.ceil(math.sqrt(row_span * col_span / MAX_REGION_SAMPLES)))
+    step = max(1, math.ceil(math.sqrt(row_span * column_span / MAX_REGION_SAMPLES)))
 
-    while math.ceil(row_span / step) * math.ceil(col_span / step) > MAX_REGION_SAMPLES:
-        count = math.ceil(row_span / step) * math.ceil(col_span / step)
-        step = max(step + 1, math.ceil(step * math.sqrt(count / MAX_REGION_SAMPLES)))
+    while (
+        math.ceil(row_span / step) * math.ceil(column_span / step) > MAX_REGION_SAMPLES
+    ):
+        sample_count = math.ceil(row_span / step) * math.ceil(column_span / step)
+        step = max(
+            step + 1, math.ceil(step * math.sqrt(sample_count / MAX_REGION_SAMPLES))
+        )
 
     return SamplingGrid(top, bottom, left, right, step)
 
@@ -268,18 +293,21 @@ class RegionAnalysis:
         left, right = self.grid.left, self.grid.right
         step = self.grid.step
         columns = np.arange(left, right, step)
-        selected = []
+        selected_blocks = []
         label = self._value_label()
         block_rows = REGION_BLOCK_ROWS if step == 1 else 1
 
         for row in range(top, bottom, step * block_rows):
             stop = min(bottom, row + step * block_rows)
             rows = np.arange(row, stop, step)
-            mask = np.stack(
-                [polygon_row_mask(int(r), columns, self.polygon) for r in rows]
+            inside_polygon = np.stack(
+                [
+                    polygon_row_mask(int(source_row), columns, self.polygon)
+                    for source_row in rows
+                ]
             )
 
-            if not mask.any():
+            if not inside_polygon.any():
                 continue
 
             # SarPy's segmented readers can turn a strided intersection into
@@ -292,11 +320,13 @@ class RegionAnalysis:
 
             values, label = self._block_values(samples, rows, columns)
 
-            values = values[mask]
-            selected.append(values[np.isfinite(values)])
+            values = values[inside_polygon]
+            selected_blocks.append(values[np.isfinite(values)])
 
         values = (
-            np.concatenate(selected) if selected else np.array([], dtype=np.float64)
+            np.concatenate(selected_blocks)
+            if selected_blocks
+            else np.array([], dtype=np.float64)
         )
 
         return {

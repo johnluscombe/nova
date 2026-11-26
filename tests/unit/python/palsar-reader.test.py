@@ -1,10 +1,12 @@
 """Native CEOS records, paired products, numerical operations and invalid inputs."""
 
+from itertools import product
 from pathlib import Path
 import runpy
 import sys
 import tempfile
 import unittest
+
 import numpy as np
 
 sys.dont_write_bytecode = True
@@ -29,90 +31,91 @@ class PalsarTests(unittest.TestCase):
     def tearDown(self):
         set_tiff_band(1)
 
+    def assert_native_source_entries(self, entry: Path, level: str) -> None:
+        """Check each supported entry point against the same stored samples."""
+
+        for prefix in ("LED-", "VOL-", "IMG-HH-", "IMG-HV-"):
+            source = entry.with_name(prefix + entry.name[4:])
+            reader = open_image_reader(source)
+            try:
+                samples = reader.read(slice(1, 4, 2), slice(1, 8, 3))
+                expected = np.array(
+                    [[102, 105, 108], [302, 305, 308]], dtype=np.float64
+                )
+                if level == "1.1":
+                    expected = expected + 1j * np.array([[3, 6, 9], [3, 6, 9]])
+                np.testing.assert_array_equal(samples, expected)
+                self.assertEqual(
+                    reader.output_info()["rasterBandNames"],
+                    ["HH", "HV"],
+                )
+            finally:
+                reader.close()
+
     def test_native_entries_and_all_supported_layouts(self):
         with tempfile.TemporaryDirectory() as directory:
-            for mission in ("ALOS", "ALOS2"):
-                for level in ("1.1", "1.5"):
-                    with self.subTest(mission=mission, level=level):
-                        entry = write_product(
-                            Path(directory), mission, level, width=8, height=4
-                        )
-                        for prefix in ("LED-", "VOL-", "IMG-HH-", "IMG-HV-"):
-                            source = entry.with_name(prefix + entry.name[4:])
-                            reader = open_image_reader(source)
-                            try:
-                                samples = reader.read(slice(1, 4, 2), slice(1, 8, 3))
-                                expected = np.array(
-                                    [[102, 105, 108], [302, 305, 308]], dtype=np.float64
-                                )
-                                if level == "1.1":
-                                    expected = expected + 1j * np.array(
-                                        [[3, 6, 9], [3, 6, 9]]
-                                    )
-                                np.testing.assert_array_equal(samples, expected)
-                                self.assertEqual(
-                                    reader.output_info()["rasterBandNames"],
-                                    ["HH", "HV"],
-                                )
-                            finally:
-                                reader.close()
-                        result = render(str(entry))
-                        self.assertEqual((result["width"], result["height"]), (8, 4))
-                        self.assertFalse(result["supportsCrop"])
-                        self.assertEqual(result["rasterBandCount"], 2)
-                        self.assertNotIn("axes", result)
-                        self.assertNotIn("supportsSiddCreation", result)
-                        self.assertEqual(result["metadata"]["Product level"], level)
-                        if level == "1.1":
-                            self.assertEqual(len(result["scalingOptions"]), 7)
-                            self.assertEqual(
-                                pixel_image(str(entry), 2, 3, "real", 1)["value"], 204
-                            )
-                            self.assertEqual(
-                                pixel_image(str(entry), 2, 3, "imaginary", 1)["value"],
-                                5,
-                            )
-                            self.assertAlmostEqual(
-                                pixel_image(str(entry), 2, 3, "power", 1)["value"],
-                                204**2 + 25,
-                            )
-                        else:
-                            self.assertNotIn("scalingOptions", result)
-                            self.assertEqual(
-                                pixel_image(str(entry), 2, 3, "amplitude", 1)["value"],
-                                204,
-                            )
-                        scaling = "real" if level == "1.1" else "amplitude"
+            for mission, level in product(("ALOS", "ALOS2"), ("1.1", "1.5")):
+                with self.subTest(mission=mission, level=level):
+                    entry = write_product(
+                        Path(directory), mission, level, width=8, height=4
+                    )
+                    self.assert_native_source_entries(entry, level)
+
+                    source_path = str(entry)
+                    result = render(source_path)
+                    self.assertEqual((result["width"], result["height"]), (8, 4))
+                    self.assertFalse(result["supportsCrop"])
+                    self.assertEqual(result["rasterBandCount"], 2)
+                    self.assertNotIn("axes", result)
+                    self.assertNotIn("supportsSiddCreation", result)
+                    self.assertEqual(result["metadata"]["Product level"], level)
+                    if level == "1.1":
+                        self.assertEqual(len(result["scalingOptions"]), 7)
                         self.assertEqual(
-                            slice_image(str(entry), "horizontal", 2, scaling)["points"][
-                                3
-                            ]["value"],
+                            pixel_image(str(entry), 2, 3, "real", 1)["value"], 204
+                        )
+                        self.assertEqual(
+                            pixel_image(str(entry), 2, 3, "imaginary", 1)["value"],
+                            5,
+                        )
+                        self.assertAlmostEqual(
+                            pixel_image(str(entry), 2, 3, "power", 1)["value"],
+                            204**2 + 25,
+                        )
+                    else:
+                        self.assertNotIn("scalingOptions", result)
+                        self.assertEqual(
+                            pixel_image(str(entry), 2, 3, "amplitude", 1)["value"],
                             204,
                         )
-                        polygon = [
-                            {"column": 0, "row": 0},
-                            {"column": 7, "row": 0},
-                            {"column": 7, "row": 3},
-                            {"column": 0, "row": 3},
-                        ]
-                        self.assertGreater(
-                            region_image(str(entry), polygon, scaling, 1)[
-                                "sampleCount"
-                            ],
-                            0,
-                        )
-                        output = Path(directory) / "export.png"
-                        export_image(str(entry), output, scaling)
-                        self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
-                        set_tiff_band(2)
-                        self.assertEqual(
-                            render(str(entry), scaling)["metadata"]["Polarization"],
-                            "HV",
-                        )
-                        self.assertEqual(
-                            pixel_image(str(entry), 2, 3, scaling, 1)["value"], 10204
-                        )
-                        set_tiff_band(1)
+                    scaling = "real" if level == "1.1" else "amplitude"
+                    horizontal_slice = slice_image(
+                        source_path, "horizontal", 2, scaling
+                    )
+                    self.assertEqual(horizontal_slice["points"][3]["value"], 204)
+
+                    polygon = [
+                        {"column": 0, "row": 0},
+                        {"column": 7, "row": 0},
+                        {"column": 7, "row": 3},
+                        {"column": 0, "row": 3},
+                    ]
+                    region = region_image(source_path, polygon, scaling, 1)
+                    self.assertGreater(region["sampleCount"], 0)
+
+                    output = Path(directory) / "export.png"
+                    export_image(str(entry), output, scaling)
+                    self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
+
+                    set_tiff_band(2)
+                    self.assertEqual(
+                        render(str(entry), scaling)["metadata"]["Polarization"],
+                        "HV",
+                    )
+                    self.assertEqual(
+                        pixel_image(str(entry), 2, 3, scaling, 1)["value"], 10204
+                    )
+                    set_tiff_band(1)
 
     def test_long_rows_keep_exact_strides_across_chunk_boundaries(self):
         with tempfile.TemporaryDirectory() as directory:

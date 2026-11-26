@@ -63,6 +63,8 @@ class ReaderSession:
     def close(self) -> None:
         """Release the owned reader; repeated calls do not close it again."""
 
-        reader, self._reader = self._reader, None
+        reader = self._reader
+        self._reader = None
+
         if reader is not None:
             reader.close()

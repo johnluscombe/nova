@@ -20,6 +20,7 @@ from imaging import png_preview
 from readers import image_axes, image_metadata, reader_session
 from readers.derived import render_derived
 from source_context import SourceContext
+from source_validation import validate_image_source
 
 from ribbon.edit.scaling import SCALING_LABELS, scale_samples, scaling_options
 from ribbon.view.statistics import image_statistics
@@ -34,9 +35,6 @@ if TYPE_CHECKING:
         Samples,
         ScientificMetadata,
     )
-
-
-from source_validation import validate_image_source
 
 
 def complex_preview_samples(
@@ -188,6 +186,7 @@ def render_complex(
     )
 
     pixels = stretch_complex_preview(values, scaling)
+
     if color_scale is not None:
         from ribbon.edit.color_scale import colorize
 
@@ -225,6 +224,7 @@ def render(
     with reader_session(file_path) as reader:
         if scaling is None:
             scaling = getattr(reader, "default_scaling", ScalingMode.AMPLITUDE)
+
         if reader.reader_type in (ReaderType.SIDD, ReaderType.TIFF):
             if scaling != ScalingMode.AMPLITUDE:
                 raise ValueError(ERROR_COMPLEX_SCALING_UNAVAILABLE)

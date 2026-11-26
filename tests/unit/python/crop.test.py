@@ -23,7 +23,8 @@ modules = []
 
 for name in ("reader", "crop"):
     spec = importlib.util.spec_from_file_location(
-        "test_" + name, plugin / ("ribbon/edit/crop.py" if name == "crop" else "reader.py")
+        "test_" + name,
+        plugin / ("ribbon/edit/crop.py" if name == "crop" else "reader.py"),
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

@@ -211,21 +211,17 @@ class UavsarReader:
         if encoding not in supported_encodings:
             raise ValueError("Unsupported UAVSAR sample encoding")
 
-        if (
-            self.fields.get(
-                f"{self.prefix}.val_endi", self.fields.get("val_endi", "LITTLE ENDIAN")
-            ).upper()
-            != "LITTLE ENDIAN"
-        ):
+        byte_order = self.fields.get(
+            f"{self.prefix}.val_endi", self.fields.get("val_endi", "LITTLE ENDIAN")
+        ).upper()
+        if byte_order != "LITTLE ENDIAN":
             raise ValueError("Only little-endian UAVSAR samples are supported")
 
         if self._integer("set_hddr", 0) or self._integer("set_tail", 0):
             raise ValueError("UAVSAR header/trailer bytes are not supported")
 
-        if (
-            self.product["file"].stat().st_size
-            != math.prod(self.shape) * dtype.itemsize
-        ):
+        expected_bytes = math.prod(self.shape) * dtype.itemsize
+        if self.product["file"].stat().st_size != expected_bytes:
             raise ValueError(
                 "UAVSAR binary size does not match annotated dimensions and sample type"
             )
@@ -270,8 +266,8 @@ class UavsarReader:
             rasterBand=self.selection,
             rasterBandCount=len(self.products),
             rasterBandNames=[
-                f"{item['kind'].upper()} / {item['term']} ({i + 1})"
-                for i, item in enumerate(self.products)
+                f"{item['kind'].upper()} / {item['term']} ({selection_index + 1})"
+                for selection_index, item in enumerate(self.products)
             ],
             supportsCrop=False,
         )
