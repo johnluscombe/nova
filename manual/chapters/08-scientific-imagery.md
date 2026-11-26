@@ -208,3 +208,20 @@ source DN; calibration/rescaling is not applied and axes remain source pixel
 indices. Native cropping, SICD/SIDD generation, detected product variants, and
 multi-beam assembly are unavailable. Bundled examples are synthetic; real
 acquisition products still need validation.
+
+### NISAR standalone offsets
+
+Open ROFF or GOFF HDF5 products with **Add Image**, drag and drop, or ZIP import.
+Use the **NISAR layer** selector to choose frequency, polarization, estimation
+layer and quantity. ROFF uses slant-range/zero-Doppler-time axes; GOFF uses each
+layer's own map grid when coordinates and projection are available.
+
+Along-track and slant-range offsets are signed meters. Their variances and
+cross-offset covariance are square meters; correlation peak and SNR are
+unitless. Masks remain separately viewable integer codes and are not automatically
+applied. Fill values and nonfinite samples are excluded from analysis.
+
+Pixel values, slices, polygon statistics, color scales and visual raster export
+use stored source values. These are image-matching offsets; Nova does not convert
+them into velocity or three-dimensional motion. Complex scaling and native
+product cropping are unavailable. Layer selections persist in scenarios.

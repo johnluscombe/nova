@@ -346,7 +346,7 @@ class NisarTests(unittest.TestCase):
             with h5py.File(file, "a") as product:
                 identification = product["science/LSAR/identification"]
                 del identification["productType"]
-                identification["productType"] = np.bytes_("ROFF")
+                identification["productType"] = np.bytes_("RRSD")
             with self.assertRaisesRegex(ValueError, "not supported"):
                 render(str(file))
             with h5py.File(file, "w") as product:

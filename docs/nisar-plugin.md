@@ -87,8 +87,8 @@ selected layer using its current display scaling and palette. Display exports
 are visual rasters, not scientific NISAR products. Native cropping, SICD/SIDD
 creation, terrain correction, geocoding, and InSAR processing are unavailable.
 RSLC legacy sample files using a `SLC` group instead of `RSLC`, raw L0 products,
-standalone ROFF/GOFF offset products, and Level-3 products are outside this
-reader's scope. RIFG/RUNW/GUNW support is described below.
+and Level-3 products are outside this reader's scope. Interferometric and
+standalone offset products are described below.
 
 Source data is read by windows or bounded sample grids rather than loading whole
 rasters. HDF5 compression may still require decoding complete source chunks.
@@ -177,3 +177,46 @@ References: [NISAR RIFG](https://nisar-docs.asf.alaska.edu/rifg/),
 [NISAR RUNW](https://nisar-docs.asf.alaska.edu/runw/),
 [NISAR GUNW](https://nisar-docs.asf.alaska.edu/gunw/), and
 [ISCE3 product writers](https://github.com/isce-framework/isce3/tree/develop/python/packages/nisar/products/insar).
+
+## Standalone pixel-offset products: ROFF and GOFF
+
+Open `ROFF` (radar-grid offsets) or `GOFF` (geocoded offsets) HDF5 files with
+**Add Image**, drag and drop, or ZIP import. Both LSAR/SSAR and frequencies A/B
+are supported. No ISCE3 installation is required.
+
+The NISAR layer selector exposes each polarization and numbered estimation layer
+(`layer1`, `layer2`, etc., in numeric order). Available measurements are:
+
+| Dataset                                                | Interpretation                                               |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `alongTrackOffset`, `slantRangeOffset`                 | Signed stored offsets in meters                              |
+| `alongTrackOffsetVariance`, `slantRangeOffsetVariance` | Variances in square meters                                   |
+| `crossOffsetVariance`                                  | Off-diagonal covariance in square meters, potentially signed |
+| `correlationSurfacePeak`                               | Unitless normalized correlation peak                         |
+| `snr`                                                  | Stored unitless signal-to-noise ratio                        |
+| `validDataMask`, shared `mask`                         | Raw categorical flags/codes, separately viewable             |
+
+Pixel values, slices, region statistics, color scales and display-raster export
+operate on the stored real values. Complex scaling, SICD/SIDD formation and native
+product cropping are unavailable. Explicit fill values and nonfinite samples are
+excluded; quality masks are **not automatically applied**. Mask percentiles are
+numeric summaries of codes, not physical measurements. Nova does not convert
+offsets to velocity, line-of-sight motion or three-dimensional displacement.
+
+ROFF uses the `pixelOffsets` section's slant-range/zero-Doppler-time vectors.
+GOFF uses each estimation layer's own map-coordinate vectors and projection;
+polarization masks and shared masks use their respective grids. Missing or
+unsupported coordinates fall back to pixels without borrowing another layer's
+grid. Variance units are validated independently from offset units.
+
+Generate the two synthetic examples with:
+
+```sh
+python examples/data/nisar/generate-nisar-offsets.py
+```
+
+These examples exercise multiple frequencies, polarizations, estimation layers,
+quality fields and distinct GOFF grids. Real acquisition validation remains
+outstanding. Layouts follow the official ISCE3
+[ROFF writer](https://github.com/isce-framework/isce3/blob/develop/python/packages/nisar/products/insar/ROFF_writer.py)
+and [GOFF writer](https://github.com/isce-framework/isce3/blob/develop/python/packages/nisar/products/insar/GOFF_writer.py).

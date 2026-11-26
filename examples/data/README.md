@@ -5,26 +5,26 @@ acquisitions. Format aliases such as `.nitf`/`.ntf` and `.h5`/`.hdf5` do not nee
 duplicate files. Create or open a scenario, then use **Add Image** or drag a sample
 into Nova. Keep paired files and SAFE directories intact.
 
-| Folder          | Open                                                       | Demonstrates                                                                      |
-| --------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `radarsat/`     | `rs2/product.xml` or `rcm/metadata/product.xml`            | Native SLC XML/TIFF products; packed/two-band I/Q and polarization selection      |
-| `cosmo-skymed/` | Either `.h5` file                                          | Native CSK int16 and CSG float32 paired I/Q with swath selection                  |
+| Folder          | Open                                                           | Demonstrates                                                                               |
+| --------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `radarsat/`     | `rs2/product.xml` or `rcm/metadata/product.xml`                | Native SLC XML/TIFF products; packed/two-band I/Q and polarization selection               |
+| `cosmo-skymed/` | Either `.h5` file                                              | Native CSK int16 and CSG float32 paired I/Q with swath selection                           |
 | `terrasar/`     | Native `TSX1_SAR__{SSC,MGD,GEC,EEC}…xml`, `TDX1` XML or `.cos` | COSAR v1/v2 I/Q plus detected GeoTIFF packages; masks, map axes and polarization selection |
-| `palsar/`       | `LED-`, `VOL-`, or `IMG-` in each subdirectory             | ALOS PALSAR / PALSAR-2 CEOS Level 1.1 I/Q and Level 1.5 detected DN               |
-| `uavsar/`       | `synthetic-polsar.ann`                                     | Four complex SLC channels and six MLC/GRD covariance terms each                   |
-| `capella/`      | `synthetic-capella-slc.tif`                                | Native complex TIFF with embedded metadata                                        |
-| `iceye/`        | `.h5` or complex `.tif`                                    | Legacy I/Q and explicit complex-band COG layouts                                  |
-| `cphd/`         | `point-target.cphd`                                        | Complex phase history with geometry; try Create SICD                              |
-| `sicd/`         | `point-target.sicd`                                        | Formed point target, complex scaling, meter axes, crop, Create SIDD               |
-| `sidd/`         | `point-target.sidd`                                        | Detected NITF product generated from the SICD                                     |
-| `crsd/`         | `synthetic.crsd`                                           | Synthetic receive signals; complex values and vector/sample axes                  |
-| `sentinel1/`    | Either `.SAFE/manifest.safe` or its folder                 | GRD/SLC measurements and annotations                                              |
-| `nisar/`        | Any `.h5`                                                  | RSLC/GSLC, GCOV, and interferometric science layers                               |
-| `geotiff/`      | Either `.tif`                                              | Multiband source values, coordinates, NoData; tiled TIFF and local COG            |
-| `envi/`         | `envi/envi-demo.hdr`                                       | Paired multiband data with georeferencing                                         |
-| `raster/`       | PNG, JPG, or TIFF                                          | Color raster and unreferenced 16-bit intensity                                    |
-| `vector/`       | `pattern.svg`                                              | Vector rendering                                                                  |
-| `metadata/`     | Attach `color-pattern.json` to a color-pattern image       | External JSON metadata                                                            |
+| `palsar/`       | `LED-`, `VOL-`, or `IMG-` in each subdirectory                 | ALOS PALSAR / PALSAR-2 CEOS Level 1.1 I/Q and Level 1.5 detected DN                        |
+| `uavsar/`       | `synthetic-polsar.ann`                                         | Four complex SLC channels and six MLC/GRD covariance terms each                            |
+| `capella/`      | `synthetic-capella-slc.tif`                                    | Native complex TIFF with embedded metadata                                                 |
+| `iceye/`        | `.h5` or complex `.tif`                                        | Legacy I/Q and explicit complex-band COG layouts                                           |
+| `cphd/`         | `point-target.cphd`                                            | Complex phase history with geometry; try Create SICD                                       |
+| `sicd/`         | `point-target.sicd`                                            | Formed point target, complex scaling, meter axes, crop, Create SIDD                        |
+| `sidd/`         | `point-target.sidd`                                            | Detected NITF product generated from the SICD                                              |
+| `crsd/`         | `synthetic.crsd`                                               | Synthetic receive signals; complex values and vector/sample axes                           |
+| `sentinel1/`    | Either `.SAFE/manifest.safe` or its folder                     | GRD/SLC measurements and annotations                                                       |
+| `nisar/`        | Any `.h5`                                                      | RSLC/GSLC, GCOV, interferometric science layers, and ROFF/GOFF multi-layer offsets         |
+| `geotiff/`      | Either `.tif`                                                  | Multiband source values, coordinates, NoData; tiled TIFF and local COG                     |
+| `envi/`         | `envi/envi-demo.hdr`                                           | Paired multiband data with georeferencing                                                  |
+| `raster/`       | PNG, JPG, or TIFF                                              | Color raster and unreferenced 16-bit intensity                                             |
+| `vector/`       | `pattern.svg`                                                  | Vector rendering                                                                           |
+| `metadata/`     | Attach `color-pattern.json` to a color-pattern image           | External JSON metadata                                                                     |
 
 Regenerate all binary examples from the repository root with the configured
 Scientific Imagery Python environment and both plugins’ requirements installed:

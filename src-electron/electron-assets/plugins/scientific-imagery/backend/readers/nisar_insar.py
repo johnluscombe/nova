@@ -10,6 +10,16 @@ from .nisar import POLARIZATIONS, complex_dtype, local
 
 # A real phase raster is a stored angle, never an I/Q amplitude.
 LAYER_TYPES: Final = {
+    "alongTrackOffsetVariance": (
+        "real",
+        "Along-track offset variance (square meters)",
+    ),
+    "slantRangeOffsetVariance": (
+        "real",
+        "Slant-range offset variance (square meters)",
+    ),
+    "crossOffsetVariance": ("real", "Cross-offset covariance (square meters)"),
+    "snr": ("real", "Offset signal-to-noise ratio (unitless)"),
     "wrappedInterferogram": ("complex", "Complex wrapped interferogram"),
     "unwrappedPhase": ("real", "Unwrapped phase (radians)"),
     "coherenceMagnitude": ("real", "Coherence magnitude (unitless)"),
@@ -107,6 +117,16 @@ def validate_layer(data: h5py.Group | h5py.Dataset, name: str) -> None:
 
         if "Phase" in name:
             expected = {"radian", "radians", "rad"}
+        elif name.endswith("Variance"):
+            expected = {
+                "meters^2",
+                "meters squared",
+                "meter^2",
+                "metres^2",
+                "m^2",
+                "m2",
+                "m**2",
+            }
         elif name.endswith("Offset"):
             expected = {"meter", "meters", "metre", "metres", "m"}
         else:

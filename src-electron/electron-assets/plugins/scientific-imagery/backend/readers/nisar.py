@@ -31,7 +31,8 @@ PRODUCT_RSLC: Final = "RSLC"
 PRODUCT_GSLC: Final = "GSLC"
 PRODUCT_GCOV: Final = "GCOV"
 INTERFEROMETRIC_PRODUCTS: Final = ("RIFG", "RUNW", "GUNW")
-RADAR_GRID_PRODUCTS: Final = (PRODUCT_RSLC, "RIFG", "RUNW")
+OFFSET_PRODUCTS: Final = ("ROFF", "GOFF")
+RADAR_GRID_PRODUCTS: Final = (PRODUCT_RSLC, "RIFG", "RUNW", "ROFF")
 HDF5_IDENTIFICATION_GROUP: Final = "identification"
 HDF5_SWATHS_GROUP: Final = "swaths"
 HDF5_GRIDS_GROUP: Final = "grids"
@@ -372,6 +373,12 @@ class NisarReader:
                     if isinstance(units, bytes)
                     else str(units)
                 )[:NISAR_MAX_METADATA_CHARACTERS]
+        if "estimation_layer" in product:
+            info["Offset estimation layer"] = product["estimation_layer"]
+            info["Offset interpretation"] = (
+                "Stored image-matching offsets, not velocity or a three-dimensional displacement vector"
+            )
+
         for key, label in (
             (HDF5_PRODUCT_TYPE_FIELD, "Product type"),
             ("productVersion", "Product version"),
@@ -470,9 +477,10 @@ class NisarReader:
             PRODUCT_GSLC,
             PRODUCT_GCOV,
             *INTERFEROMETRIC_PRODUCTS,
+            *OFFSET_PRODUCTS,
         ):
             raise ValueError(
-                f"NISAR {kind} is not supported; choose RSLC, GSLC, GCOV, RIFG, RUNW, or GUNW"
+                f"NISAR {kind} is not supported; choose RSLC, GSLC, GCOV, RIFG, RUNW, GUNW, ROFF, or GOFF"
             )
 
         storage_group = (
@@ -512,6 +520,16 @@ class NisarReader:
 
         group = local(container, f"{NISAR_FREQUENCY_PREFIX}{frequency}")
         if not isinstance(group, h5py.Group):
+            return
+
+        if kind in OFFSET_PRODUCTS:
+            from .nisar_offsets import discover_offsets
+
+            self.products.extend(
+                discover_offsets(
+                    group, kind, instrument, frequency, identification
+                )
+            )
             return
 
         if kind in INTERFEROMETRIC_PRODUCTS:
