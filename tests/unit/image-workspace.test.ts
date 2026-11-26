@@ -231,8 +231,8 @@ test("pointer gestures distinguish move and resize and ignore wrong pointers", a
     await pointer(title, "pointerdown", {
         button: 0,
         pointerId: 1,
-        clientX: 0,
-        clientY: 0
+        clientX: 100,
+        clientY: 100
     });
     await pointer(title, "pointermove", {
         pointerId: 2,
@@ -242,8 +242,8 @@ test("pointer gestures distinguish move and resize and ignore wrong pointers", a
     expect(api.snapshot()[0]!.rect).toEqual(initial);
     await pointer(title, "pointermove", {
         pointerId: 1,
-        clientX: 20,
-        clientY: 20
+        clientX: 120,
+        clientY: 120
     });
     await pointer(title, "pointerup");
     expect(api.snapshot()[0]!.rect.x).toBe(initial.x + 20);
@@ -268,6 +268,48 @@ test("pointer gestures distinguish move and resize and ignore wrong pointers", a
     });
     await pointer(handle, "pointercancel");
     expect(api.snapshot()[0]!.rect.width).toBe(width + 20);
+});
+
+test("release position selects the final snap target even without a matching last move", async () => {
+    const api = workspace();
+    api.add(image);
+    await nextTick();
+    const title = wrapper.get(".widget-titlebar");
+    title.element.setPointerCapture = vi.fn();
+    await pointer(title, "pointerdown", {
+        button: 0,
+        pointerId: 7,
+        clientX: 200,
+        clientY: 200
+    });
+    await pointer(title, "pointermove", {
+        pointerId: 7,
+        clientX: 300,
+        clientY: 220
+    });
+    await pointer(title, "pointerup", {
+        pointerId: 7,
+        clientX: 1100,
+        clientY: 220
+    });
+    expect(api.snapshot()[0]!.placement).toEqual({
+        x: 0.5,
+        y: 0,
+        width: 0.5,
+        height: 1
+    });
+    await pointer(title, "pointerdown", {
+        button: 0,
+        pointerId: 8,
+        clientX: 600,
+        clientY: 12
+    });
+    await pointer(title, "pointerup", {
+        pointerId: 8,
+        clientX: 500,
+        clientY: -40
+    });
+    expect(api.snapshot()[0]!.maximized).toBe(true);
 });
 
 test("clearing a region ignores late statistics and restores the whole-image panel", async () => {

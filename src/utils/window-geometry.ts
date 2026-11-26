@@ -83,3 +83,125 @@ export function resizeWindow(
 
     return { x, y, width, height };
 }
+
+/** A normalized workspace region that follows canvas resizing, including half-window snaps. */
+export type WindowRegion = WindowRect;
+
+/** Validate normalized arrangement geometry stored in a scenario. */
+export function isWindowRegion(value: unknown): value is WindowRegion {
+    if (!value || typeof value !== "object") {
+        return false;
+    }
+    const rect = value as WindowRegion;
+    return (
+        [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite) &&
+        rect.x >= 0 &&
+        rect.y >= 0 &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.x + rect.width <= 1.00000001 &&
+        rect.y + rect.height <= 1.00000001
+    );
+}
+
+/** Convert an arrangement region to exact workspace pixels without imposing overlapping minimum sizes. */
+export function regionRect(
+    region: WindowRegion,
+    bounds: CanvasSize
+): WindowRect {
+    return {
+        x: region.x * bounds.width,
+        y: region.y * bounds.height,
+        width: region.width * bounds.width,
+        height: region.height * bounds.height
+    };
+}
+
+/** Equal workspace halves used by ribbon commands and drag previews. */
+export function halfRegion(side: "left" | "right"): WindowRegion {
+    return { x: side === "left" ? 0 : 0.5, y: 0, width: 0.5, height: 1 };
+}
+
+/** Produce a compact grid, filling each row without leaving a blank last-row cell. */
+export function tileRegions(count: number, bounds: CanvasSize): WindowRegion[] {
+    if (count < 1 || !bounds.width || !bounds.height) {
+        return [];
+    }
+    const columns = Math.min(
+        count,
+        Math.max(
+            1,
+            count === 2
+                ? bounds.width >= bounds.height
+                    ? 2
+                    : 1
+                : Math.round(
+                      Math.sqrt((count * bounds.width) / bounds.height / 1.5)
+                  )
+        )
+    );
+    const rows = Math.ceil(count / columns);
+    return Array.from({ length: count }, (_, index) => {
+        const row = Math.floor(index / columns);
+        const rowCount = Math.min(columns, count - row * columns);
+        return {
+            x: (index % columns) / rowCount,
+            y: row / rows,
+            width: 1 / rowCount,
+            height: 1 / rows
+        };
+    });
+}
+
+/** Snap only when a deliberately dragged window reaches or crosses an actual workspace edge. */
+export function windowSnapTarget(
+    rect: WindowRect,
+    bounds: CanvasSize,
+    movement: { x: number; y: number }
+): "left" | "right" | "maximize" | undefined {
+    if (
+        ![
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            movement.x,
+            movement.y
+        ].every(Number.isFinite) ||
+        bounds.width <= 0 ||
+        bounds.height <= 0 ||
+        rect.width <= 0 ||
+        rect.height <= 0
+    ) {
+        return;
+    }
+    const deliberate = 12;
+    const overlapsVertically =
+        rect.y < bounds.height && rect.y + rect.height > 0;
+    const left = overlapsVertically && movement.x <= -deliberate && rect.x <= 0;
+    const right =
+        overlapsVertically &&
+        movement.x >= deliberate &&
+        rect.x + rect.width >= bounds.width;
+    const top =
+        movement.y <= -deliberate &&
+        rect.x < bounds.width &&
+        rect.x + rect.width > 0 &&
+        rect.y <= 0;
+    // At corners, the main direction of the drag determines whether to snap or maximize.
+    if (
+        top &&
+        (!(left || right) || Math.abs(movement.y) > Math.abs(movement.x))
+    ) {
+        return "maximize";
+    }
+    if (left) {
+        return "left";
+    }
+    if (right) {
+        return "right";
+    }
+    if (top) {
+        return "maximize";
+    }
+}

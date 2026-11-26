@@ -1,3 +1,9 @@
+import {
+    isWindowRegion,
+    type WindowRegion,
+    type WindowRect
+} from "../utils/window-geometry";
+import type { WindowArrangement, WindowLayoutState } from "./window-layout";
 import { isVideoAppearance, type VideoAppearance } from "./video-view";
 import { isImageLinkView, type ImageLinkView } from "./image-link";
 import { validateColorScale, type ColorScale } from "./color-scale";
@@ -10,6 +16,11 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
+    /** Normalized arrangement region and reversible free-window geometry. */
+    placement?: WindowRegion;
+
+    restoreRect?: WindowRect;
+
     /** Saved non-destructive video display edits, separate from encoded media. */
     videoAppearance?: VideoAppearance;
 
@@ -93,6 +104,19 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
     for (const item of value) {
         if (
             !item ||
+            (item.placement !== undefined && !isWindowRegion(item.placement)) ||
+            (item.restoreRect !== undefined &&
+                (!item.restoreRect ||
+                    ![
+                        item.restoreRect.x,
+                        item.restoreRect.y,
+                        item.restoreRect.width,
+                        item.restoreRect.height
+                    ].every(Number.isFinite) ||
+                    item.restoreRect.x < 0 ||
+                    item.restoreRect.y < 0 ||
+                    item.restoreRect.width <= 0 ||
+                    item.restoreRect.height <= 0)) ||
             (item.videoAppearance !== undefined &&
                 !isVideoAppearance(item.videoAppearance)) ||
             (item.displayName !== undefined &&
@@ -280,6 +304,9 @@ export interface ImageWorkspaceAPI {
     /** Zoom the active image and any linked peers, or reset their views to fit. */
     zoomImage(action: "in" | "out" | "fit"): void;
 
+    /** Arrange workspace windows, snap the active window, or restore earlier geometry. */
+    arrangeWindows(action: WindowArrangement): void;
+
     /** Open the active video display adjustment dialog. */
     adjustVideo(): void;
 
@@ -309,6 +336,9 @@ export interface ImageWorkspaceAPI {
  * enable product creation.
  */
 export interface ImageContext {
+    /** Home-tab layout commands apply across all media window types. */
+    windowLayout?: WindowLayoutState;
+
     /** Playback controls reflect the active video window. */
     videoSpeed?: number;
 

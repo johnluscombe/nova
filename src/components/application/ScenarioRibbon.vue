@@ -125,6 +125,10 @@
                         Image
                     </div>
                 </div>
+                <WindowRibbonGroup
+                    :state="imageContext.windowLayout"
+                    :busy="busy"
+                    @arrange="$emit('arrangeWindows', $event)" />
             </template>
             <template
                 v-if="activeTab === 'image-tools' && imageContext.available">
@@ -692,6 +696,7 @@
 </template>
 
 <script setup lang="ts">
+import WindowRibbonGroup from "@/components/workspace/WindowRibbonGroup.vue";
 import PlaybackSpeedButton from "@/components/video/PlaybackSpeedButton.vue";
 import { mdiEraser } from "@quasar/extras/mdi-v7";
 import { imageEditorTools, type ImageEditorTool } from "@/types/image-edit";
@@ -780,6 +785,8 @@ defineEmits<{
     formSicd: [];
 
     createSidd: [];
+
+    arrangeWindows: [action: import("@/types/window-layout").WindowArrangement];
 
     videoAdjust: [];
 

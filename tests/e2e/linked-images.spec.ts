@@ -36,8 +36,8 @@ test("selected image windows link zoom, pan and cursor, and retain membership in
         await page.mouse.move(title.x + 90, title.y + 12);
         await page.mouse.down();
         await page.mouse.move(
-            canvas.x + (i === 2 ? 650 : 0) + 90,
-            canvas.y + (i === 3 ? 460 : 0) + 12
+            canvas.x + (i === 2 ? 650 : 0) + 130,
+            canvas.y + (i === 3 ? 460 : 0) + 50
         );
         await page.mouse.up();
     }

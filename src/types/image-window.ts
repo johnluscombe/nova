@@ -2,13 +2,18 @@ import type { ColorScale } from "./color-scale";
 import type { ImageInfo } from "./image";
 import type { PolygonPoint, RegionStatistics } from "./region";
 import type { SliceData, SliceSelection } from "./slice";
-import type { WindowRect } from "@/utils/window-geometry";
+import type { WindowRect, WindowRegion } from "@/utils/window-geometry";
 
 /**
  * Runtime widget state; persistence is deliberately limited by
  * SavedImageWindow.
  */
 export interface ImageWindow {
+    /** Responsive arranged area and the preceding free-window geometry. */
+    placement?: WindowRegion;
+
+    restoreRect?: WindowRect;
+
     /** Non-destructive video display edits and runtime decode readiness. */
     videoAppearance?: import("./video-view").VideoAppearance;
 

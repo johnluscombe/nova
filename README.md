@@ -107,7 +107,12 @@ the reader packages. See [runtime packaging](docs/python-runtime.md) and
 Create or open a `.scenario` SQLite file from the Scenario ribbon group. Image widgets
 autosave their file references, positions, sizes, and window states. Nova restores
 the last scenario on startup; explicitly closing it clears that preference.
-Source images remain separate from the scenario file.
+Source images remain separate from the scenario file. **Home → Window** offers
+Tile, Side by Side, Cascade, minimize/restore, and left/right half snapping.
+Dragging a window against a workspace side previews a half-window snap; reaching
+the top maximizes it. Snapping uses actual window-edge contact, so the cursor can stay inside the workspace. Dragging away restores its free-window size.
+Side by Side prefers a linked partner; snapped regions resize with the workspace
+and persist in scenarios.
 
 Use **Home → Image → Save** to save the active image. Save opens a destination
 dialog every time, letting you choose the filename and output format.

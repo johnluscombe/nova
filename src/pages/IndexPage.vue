@@ -36,6 +36,7 @@
             @form-sicd="formSicd"
             @create-sidd="createSidd"
             @zoom="workspace?.zoomImage($event)"
+            @arrange-windows="workspace?.arrangeWindows($event)"
             @video-adjust="workspace?.adjustVideo()"
             @capture-frame="workspace?.captureVideoFrame()"
             @video-speed="workspace?.setVideoSpeed($event)"

@@ -36,3 +36,34 @@ diagnostic previews cannot join the group.
 
 Zoom controls are available for ordinary and scientific images, even when no
 windows are linked. Each image window shows its zoom relative to fit in a bottom-right status readout.
+
+## Arrange and snap windows
+
+The **Home → Window** group has **Arrange** and **Snap** menus for all image,
+graph, and video windows.
+
+- **Tile** fills the workspace with the visible windows in a grid.
+- **Side by Side** places the active window on the left and its most recently
+  used linked partner on the right. A minimized linked partner is restored. If
+  the active window has no linked partner, another visible window is used. Other
+  windows keep their positions.
+- **Cascade** offsets the visible windows so their title bars remain accessible.
+- **Minimize All** and **Restore All** hide and restore the workspace windows.
+- **Restore Previous Layout** returns to the arrangement before the last command.
+  This single previous layout is kept for the current session.
+
+**Snap → Left Half/Right Half** fills that half of the workspace with the active
+window. **Snap → Maximize** fills the workspace. You can also drag a title bar
+until the window itself reaches a side or top edge. The cursor can stay inside
+the workspace. Snapping starts only when the window reaches the actual edge;
+there is no contact or release margin. A small deliberate-drag threshold avoids
+triggering on tiny movements. A blue preview shows the target, and releasing
+applies it. Moving back away from the edge clears the preview. At corners, the main drag
+direction chooses between a half-window snap and maximizing. Dragging away from
+a snapped or maximized position restores the free-window size. **Restore Window**
+also returns it to its saved free rectangle.
+
+Snapped and tiled regions follow workspace resizing, including sidebar changes,
+and persist in scenarios together with free-window restore sizes. Arranging
+windows keeps their image navigation, content, and link membership. For a linked
+comparison pair, use Side by Side to fill both halves in one action.

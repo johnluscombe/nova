@@ -51,6 +51,11 @@
                     </p>
                     <p v-else>Open an image from the ribbon to begin.</p>
                 </div>
+                <div
+                    v-if="snapPreview"
+                    class="snap-preview"
+                    aria-label="Window snap preview"
+                    :style="snapPreviewStyle" />
                 <ImageWidget
                     v-for="widget in windows"
                     :key="widget.id"
@@ -208,6 +213,8 @@
 </template>
 
 <script setup lang="ts">
+import { useWindowLayout } from "@/composables/useWindowLayout";
+import { regionRect } from "@/utils/window-geometry";
 import VideoAdjustDialog from "@/components/video/VideoAdjustDialog.vue";
 import {
     defaultVideoAppearance,
@@ -281,6 +288,16 @@ const activeWidget = computed(() =>
     )
 );
 
+const windowLayout = useWindowLayout(windows, activeWidget, bounds, activate);
+const arrangeWindows = windowLayout.arrange;
+
+const snapPreviewStyle = computed(() => ({
+    left: snapPreview.value === "right" ? "50%" : "0",
+    top: "0",
+    width: snapPreview.value === "maximize" ? "100%" : "50%",
+    height: "100%"
+}));
+
 const { colorScaleTarget, openColorScale, cancelColorScale, applyColorScale } =
     useColorScale(windows, activeWidget, message =>
         emit("scalingError", message)
@@ -309,9 +326,15 @@ const {
     endGesture,
     moveWithKeyboard,
     resizeWithKeyboard,
-    isGesturing
-} = useWidgetGestures(canvas, windows, bounds, activate, () =>
-    emit("change", snapshot())
+    isGesturing,
+    snapPreview
+} = useWidgetGestures(
+    canvas,
+    windows,
+    bounds,
+    activate,
+    () => emit("change", snapshot()),
+    windowLayout.snap
 );
 
 const { cropImage, createSliceGraph, formSicd, createSidd, setScaling } =
@@ -1094,6 +1117,10 @@ function snapshot(): SavedImageWindow[] {
         .filter(widget => widget.image.pluginId && !widget.graph)
         .map(widget => ({
             id: widget.id,
+            ...(widget.placement ? { placement: { ...widget.placement } } : {}),
+            ...(widget.restoreRect
+                ? { restoreRect: { ...widget.restoreRect } }
+                : {}),
             ...(widget.displayName ? { displayName: widget.displayName } : {}),
             ...(widget.videoAppearance
                 ? { videoAppearance: { ...widget.videoAppearance } }
@@ -1144,11 +1171,16 @@ function snapshot(): SavedImageWindow[] {
  * and formation navigation.
  */
 function hydrate(saved: RestoredImageWindow[]) {
+    windowLayout.clear();
     editHistory.clear();
     videoHistory.clear();
     formationSource.value = undefined;
     windows.value = saved.map(widget => ({
         id: widget.id,
+        ...(widget.placement ? { placement: { ...widget.placement } } : {}),
+        ...(widget.restoreRect
+            ? { restoreRect: { ...widget.restoreRect } }
+            : {}),
         ...(widget.displayName ? { displayName: widget.displayName } : {}),
         ...(widget.videoAppearance
             ? { videoAppearance: { ...widget.videoAppearance } }
@@ -1178,7 +1210,9 @@ function hydrate(saved: RestoredImageWindow[]) {
               }
             : {}),
         loading: widget.loading ?? false,
-        rect: fitWindow(widget.rect, bounds),
+        rect: widget.placement
+            ? regionRect(widget.placement, bounds)
+            : fitWindow(widget.rect, bounds),
         minimized: widget.minimized,
         maximized: widget.maximized,
         z: widget.z,
@@ -1273,6 +1307,7 @@ watch(
                 !!widget.image.path &&
                 !savingImage.value,
             available: !!widget,
+            windowLayout: windowLayout.state.value,
             video: source?.media?.kind === "video",
             videoSpeed: widget?.videoSpeed ?? 1,
             videoLoop: !!widget?.videoLoop,
@@ -1395,6 +1430,7 @@ defineExpose({
     saveImage,
     adjustVideo,
     captureVideoFrame,
+    arrangeWindows,
     setVideoSpeed,
     toggleVideoLoop,
     openColorScale
@@ -1443,6 +1479,15 @@ function close(widget: ImageWindow) {
 </script>
 
 <style scoped>
+.snap-preview {
+    position: absolute;
+    z-index: 2147483647;
+    pointer-events: none;
+    border: 2px solid var(--q-primary);
+    background: color-mix(in srgb, var(--q-primary) 16%, transparent);
+    border-radius: 6px;
+}
+
 .image-workspace {
     display: flex;
     flex-direction: column;

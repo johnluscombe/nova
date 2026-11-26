@@ -13,9 +13,8 @@
             :aria-label="`${widget.image.name} window title. Use arrow keys to move.`"
             @pointerdown="$emit('moveStart', $event)"
             @pointermove="$emit('gestureMove', $event)"
-            @pointerup="$emit('gestureEnd')"
-            @pointercancel="$emit('gestureEnd')"
-            @lostpointercapture="$emit('gestureEnd')"
+            @pointerup="$emit('gestureEnd', false, $event)"
+            @pointercancel="$emit('gestureEnd', true, $event)"
             @dblclick="$emit('toggleMaximize')"
             @keydown="$emit('moveKey', $event)">
             <q-icon
@@ -82,9 +81,8 @@
                 :class="`resize-${edge}`"
                 @pointerdown.stop="$emit('resizeStart', $event, edge)"
                 @pointermove="$emit('gestureMove', $event)"
-                @pointerup="$emit('gestureEnd')"
-                @pointercancel="$emit('gestureEnd')"
-                @lostpointercapture="$emit('gestureEnd')" />
+                @pointerup="$emit('gestureEnd', false, $event)"
+                @pointercancel="$emit('gestureEnd', true, $event)" />
             <button
                 class="resize-keyboard"
                 :aria-label="`Resize ${widget.image.name} with arrow keys`"
@@ -98,7 +96,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ImageWindow } from "@/types/image-window";
-import type { CanvasSize } from "@/utils/window-geometry";
+import { regionRect, type CanvasSize } from "@/utils/window-geometry";
 
 const props = defineProps<{
     widget: ImageWindow;
@@ -126,7 +124,7 @@ defineEmits<{
 
     gestureMove: [event: PointerEvent];
 
-    gestureEnd: [];
+    gestureEnd: [cancelled?: boolean, event?: PointerEvent];
 
     moveKey: [event: KeyboardEvent];
 
@@ -139,7 +137,9 @@ const edges = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 const windowStyle = computed(() => {
     const rect = props.widget.maximized
         ? { x: 0, y: 0, ...props.bounds }
-        : props.widget.rect;
+        : props.widget.placement
+          ? regionRect(props.widget.placement, props.bounds)
+          : props.widget.rect;
     return {
         left: `${rect.x}px`,
         top: `${rect.y}px`,

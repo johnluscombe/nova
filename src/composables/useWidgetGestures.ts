@@ -1,7 +1,10 @@
-import { onMounted, onBeforeUnmount, type Ref } from "vue";
+import type { WindowSnapTarget } from "@/types/window-layout";
+import { onMounted, onBeforeUnmount, ref, type Ref } from "vue";
 import type { ImageWindow } from "@/types/image-window";
 import {
     fitWindow,
+    windowSnapTarget,
+    regionRect,
     resizeWindow,
     type WindowRect,
     type CanvasSize
@@ -16,8 +19,11 @@ export function useWidgetGestures(
     windows: Ref<ImageWindow[]>,
     bounds: CanvasSize,
     activate: (widget: ImageWindow) => void,
-    onChange: () => void
+    onChange: () => void,
+    onSnap?: (widget: ImageWindow, side: WindowSnapTarget) => void
 ) {
+    const snapPreview = ref<WindowSnapTarget>();
+    let lastMove: PointerEvent | undefined;
     let observer: ResizeObserver | undefined;
     let gesture:
         | {
@@ -44,19 +50,30 @@ export function useWidgetGestures(
         widget: ImageWindow,
         action: string
     ) {
-        if (event.button !== 0 || widget.maximized) {
+        if (event.button !== 0 || (widget.maximized && action !== "move")) {
             return;
         }
 
         event.preventDefault();
         activate(widget);
         (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+        lastMove = undefined;
+        snapPreview.value = undefined;
+        const rect = widget.maximized
+            ? { x: 0, y: 0, ...bounds }
+            : widget.placement
+              ? regionRect(widget.placement, bounds)
+              : widget.rect;
+        if (action !== "move") {
+            delete widget.placement;
+            delete widget.restoreRect;
+        }
         gesture = {
             widget,
             pointerId: event.pointerId,
             x: event.clientX,
             y: event.clientY,
-            rect: { ...widget.rect },
+            rect: { ...rect },
             action
         };
     }
@@ -70,22 +87,92 @@ export function useWidgetGestures(
             return;
         }
 
-        const { widget, rect, action, x, y } = gesture;
+        if (event === lastMove) {
+            return;
+        }
+        lastMove = event;
+        if (event.type === "pointermove" && event.buttons === 0) {
+            endGesture();
+            return;
+        }
+        const { widget, action, x, y } = gesture;
         const dx = event.clientX - x;
         const dy = event.clientY - y;
-
+        let rect = gesture.rect;
+        if (action === "move" && (widget.placement || widget.maximized)) {
+            if (Math.hypot(dx, dy) < 6) {
+                return;
+            }
+            const canvasRect = canvas.value!.getBoundingClientRect();
+            const restored = fitWindow(
+                widget.restoreRect ?? widget.rect,
+                bounds
+            );
+            const grab = Math.max(
+                0,
+                Math.min(1, (x - canvasRect.left - rect.x) / rect.width)
+            );
+            rect = {
+                ...restored,
+                x: x - canvasRect.left - restored.width * grab,
+                y:
+                    y -
+                    canvasRect.top -
+                    Math.min(24, Math.max(0, y - canvasRect.top - rect.y))
+            };
+            gesture.rect = rect;
+            widget.maximized = false;
+            delete widget.placement;
+            delete widget.restoreRect;
+        }
         widget.rect =
             action === "move"
                 ? fitWindow({ ...rect, x: rect.x + dx, y: rect.y + dy }, bounds)
                 : resizeWindow(rect, action, dx, dy, bounds);
+        if (
+            action === "move" &&
+            onSnap &&
+            Math.hypot(dx, dy) >= 6 &&
+            canvas.value
+        ) {
+            snapPreview.value = windowSnapTarget(
+                { ...rect, x: rect.x + dx, y: rect.y + dy },
+                bounds,
+                { x: dx, y: dy }
+            );
+        }
     }
 
     /**
      * Release the current gesture and publish the resulting window layout.
      */
-    function endGesture() {
+    function endGesture(cancelled = false, event?: PointerEvent) {
+        if (
+            gesture &&
+            event &&
+            typeof event.pointerId === "number" &&
+            event.pointerId !== gesture.pointerId
+        ) {
+            return;
+        }
+        if (
+            gesture &&
+            !cancelled &&
+            event &&
+            Number.isFinite(event.clientX) &&
+            Number.isFinite(event.clientY)
+        ) {
+            moveGesture(event);
+        }
         if (gesture) {
+            const widget = gesture.widget;
+            const side = snapPreview.value;
             gesture = undefined;
+            lastMove = undefined;
+            snapPreview.value = undefined;
+            if (!cancelled && side) {
+                onSnap?.(widget, side);
+            }
             onChange();
         }
     }
@@ -117,6 +204,8 @@ export function useWidgetGestures(
         }
 
         event.preventDefault();
+        delete widget.placement;
+        delete widget.restoreRect;
         widget.rect = fitWindow(
             {
                 ...widget.rect,
@@ -139,6 +228,8 @@ export function useWidgetGestures(
         }
 
         event.preventDefault();
+        delete widget.placement;
+        delete widget.restoreRect;
         widget.rect = resizeWindow(
             widget.rect,
             "se",
@@ -148,7 +239,26 @@ export function useWidgetGestures(
         );
     }
 
+    /** Finish even when capture is lost or the release lands outside the title bar. */
+    function releasePointer(event: PointerEvent) {
+        endGesture(false, event);
+    }
+
+    /** Cancellation must never commit a pending snap or maximize. */
+    function cancelPointer(event: PointerEvent) {
+        endGesture(true, event);
+    }
+
+    /** Clear stale drag state when the application loses focus. */
+    function cancelGesture() {
+        endGesture(true);
+    }
+
     onMounted(() => {
+        window.addEventListener("pointermove", moveGesture, true);
+        window.addEventListener("pointerup", releasePointer, true);
+        window.addEventListener("pointercancel", cancelPointer, true);
+        window.addEventListener("blur", cancelGesture);
         observer = new ResizeObserver(entries => {
             const size = entries[0]?.contentRect;
 
@@ -158,10 +268,12 @@ export function useWidgetGestures(
 
             bounds.width = size.width;
             bounds.height = size.height;
-            endGesture();
+            endGesture(true);
 
             for (const widget of windows.value) {
-                widget.rect = fitWindow(widget.rect, bounds);
+                widget.rect = widget.placement
+                    ? regionRect(widget.placement, bounds)
+                    : fitWindow(widget.rect, bounds);
             }
         });
 
@@ -172,10 +284,15 @@ export function useWidgetGestures(
         }
     });
     onBeforeUnmount(() => {
+        window.removeEventListener("pointermove", moveGesture, true);
+        window.removeEventListener("pointerup", releasePointer, true);
+        window.removeEventListener("pointercancel", cancelPointer, true);
+        window.removeEventListener("blur", cancelGesture);
         observer?.disconnect();
-        endGesture();
+        endGesture(true);
     });
     return {
+        snapPreview,
         startGesture,
         moveGesture,
         endGesture,
