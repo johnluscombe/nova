@@ -302,3 +302,27 @@ test("TerraSAR-X SSC Save exports the selected raster without copying a detached
         await rm(directory, { recursive: true, force: true });
     }
 });
+
+test("RADARSAT Save rejects an isolated XML copy and exports a visualization", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "nova-radarsat-save-"));
+    try {
+        const source = path.join(directory, "product.xml");
+        await writeFile(source, "source");
+        const saver = new ImageSaver();
+        await expect(
+            saver.save(source, async () => path.join(directory, "copy.xml"))
+        ).rejects.toThrow("multi-file product");
+        const output = path.join(directory, "selected.png");
+        await saver.save(
+            source,
+            async () => output,
+            async (_source, target) => {
+                await writeFile(target, "converted");
+            }
+        );
+        expect(await readFile(output, "utf8")).toBe("converted");
+        expect(await readFile(source, "utf8")).toBe("source");
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});

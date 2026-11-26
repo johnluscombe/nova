@@ -1,4 +1,8 @@
-import { isPalsarSource, isTerraSarSource } from "./image-save";
+import {
+    isPalsarSource,
+    isTerraSarSource,
+    isRadarsatSource
+} from "./image-save";
 import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
 import { validateCrop, type ImageCrop } from "../src/types/crop";
@@ -203,6 +207,7 @@ export class ImagePlugins {
             nativeTiff ||
             isPalsarSource(filePath) ||
             isTerraSarSource(filePath) ||
+            isRadarsatSource(filePath) ||
             [
                 ".ann",
                 ".slc",
@@ -216,7 +221,8 @@ export class ImagePlugins {
                 ".crsd",
                 ".safe",
                 ".h5",
-                ".hdf5"
+                ".hdf5",
+                ".hdf"
             ].includes(path.extname(filePath).toLowerCase())
                 ? "nova.sicd"
                 : "nova.raster";
@@ -303,6 +309,9 @@ export class ImagePlugins {
             plugins: this.plugins.map(({ manifest }) => ({
                 ...manifest,
                 extensions: [...manifest.extensions],
+                ...(manifest.filenames
+                    ? { filenames: [...manifest.filenames] }
+                    : {}),
                 ...(manifest.filenamePrefixes
                     ? { filenamePrefixes: [...manifest.filenamePrefixes] }
                     : {})
@@ -370,6 +379,17 @@ export class ImagePlugins {
                                     typeof prefix === "string" &&
                                     /^[a-z0-9_-]{2,64}$/i.test(prefix)
                             ))) ||
+                    (manifest.filenames !== undefined &&
+                        (!Array.isArray(manifest.filenames) ||
+                            manifest.filenames.length > 32 ||
+                            !manifest.filenames.every(
+                                name =>
+                                    typeof name === "string" &&
+                                    /^[a-z0-9][a-z0-9_.-]{1,127}$/i.test(
+                                        name
+                                    ) &&
+                                    !name.includes("..")
+                            ))) ||
                     !Array.isArray(manifest.extensions) ||
                     !manifest.extensions.every(
                         extension =>
@@ -414,6 +434,7 @@ export class ImagePlugins {
                 if (
                     !manifest.extensions.length &&
                     !manifest.filenamePrefixes?.length &&
+                    !manifest.filenames?.length &&
                     !manifest.ribbon?.tabs.length
                 ) {
                     throw new Error(
@@ -455,7 +476,8 @@ export class ImagePlugins {
                 if (
                     !module.default ||
                     ((manifest.extensions.length > 0 ||
-                        !!manifest.filenamePrefixes?.length) &&
+                        !!manifest.filenamePrefixes?.length ||
+                        !!manifest.filenames?.length) &&
                         typeof module.default.open !== "function") ||
                     (manifest.ribbon?.tabs.some(tab =>
                         tab.groups.some(group => group.buttons.length > 0)
@@ -520,7 +542,8 @@ export class ImagePlugins {
             !this.plugins.some(
                 plugin =>
                     plugin.manifest.extensions.length ||
-                    plugin.manifest.filenamePrefixes?.length
+                    plugin.manifest.filenamePrefixes?.length ||
+                    plugin.manifest.filenames?.length
             )
         ) {
             return [];
@@ -530,7 +553,9 @@ export class ImagePlugins {
             {
                 name: "Supported images",
                 extensions: this.plugins.some(
-                    plugin => plugin.manifest.filenamePrefixes?.length
+                    plugin =>
+                        plugin.manifest.filenamePrefixes?.length ||
+                        plugin.manifest.filenames?.length
                 )
                     ? ["*"]
                     : [
@@ -545,13 +570,16 @@ export class ImagePlugins {
                 .filter(
                     plugin =>
                         plugin.manifest.extensions.length ||
-                        plugin.manifest.filenamePrefixes?.length
+                        plugin.manifest.filenamePrefixes?.length ||
+                        plugin.manifest.filenames?.length
                 )
                 .map(({ manifest }) => ({
                     name: manifest.name,
-                    extensions: manifest.filenamePrefixes?.length
-                        ? ["*"]
-                        : manifest.extensions
+                    extensions:
+                        manifest.filenamePrefixes?.length ||
+                        manifest.filenames?.length
+                            ? ["*"]
+                            : manifest.extensions
                 }))
         ];
     }
@@ -1048,6 +1076,11 @@ export class ImagePlugins {
         const candidates = this.plugins.filter(
             plugin =>
                 (plugin.manifest.extensions.includes(extension) ||
+                    plugin.manifest.filenames?.some(
+                        name =>
+                            name.toLowerCase() ===
+                            path.basename(filePath).toLowerCase()
+                    ) ||
                     plugin.manifest.filenamePrefixes?.some(prefix =>
                         path
                             .basename(filePath)

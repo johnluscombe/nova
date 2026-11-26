@@ -33,6 +33,7 @@ ARG_REGION: Final = "--region"
 ARG_CROP: Final = "--crop"
 ARG_EXPORT: Final = "--export"
 ARG_PROBE_VENDOR: Final = "--probe-vendor"
+ARG_PROBE_RADARSAT: Final = "--probe-radarsat"
 ARG_CREATE_SIDD: Final = "--create-sidd"
 ARG_FORM_SICD: Final = "--form-sicd"
 
@@ -66,7 +67,11 @@ def dispatch(argv: list[str]) -> JsonValue:
         argv: Worker arguments, including executable script and source path.
     """
 
-    if len(argv) == 3 and argv[2] == ARG_PROBE_VENDOR:
+    if len(argv) == 3 and argv[2] == ARG_PROBE_RADARSAT:
+        from readers.radarsat import probe_product
+
+        result = probe_product(argv[1])
+    elif len(argv) == 3 and argv[2] == ARG_PROBE_VENDOR:
         from readers.native_slc import probe_tiff
 
         result = probe_tiff(argv[1])

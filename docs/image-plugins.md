@@ -508,3 +508,16 @@ plugin still needs an `open` handler. Matching inputs are routed to that plugin
 and retained during ZIP extraction. A native file picker uses an all-files filter
 for these plugins because Electron cannot filter by basename prefix. This does
 not make unsupported files eligible for import or skip decoder validation.
+
+### Exact native filenames
+
+A manifest may also declare `filenames`, for example `"filenames": ["product.xml"]`.
+These match complete basenames case-insensitively and are independent of extension
+matching. They do not claim every XML file. A decoder can use `canOpen` to inspect
+product identity before accepting a shared filename. Nova's Scientific Imagery
+plugin does this for RADARSAT-2 and RCM.
+
+Up to 32 literal names are allowed, each 2–128 characters long, beginning with an
+ASCII letter or digit and containing letters, digits, underscores, hyphens, or
+dots. Paths and consecutive dots are rejected. Exact-name image plugins require
+an `open` handler and participate in picker filters, ZIP extraction, and import.

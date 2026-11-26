@@ -19,9 +19,11 @@
         "safe",
         "h5",
         "hdf5",
+        "hdf",
         "tif",
         "tiff"
     ],
+    "filenames": ["product.xml"],
     "filenamePrefixes": [
         "TSX1_SAR__SSC",
         "TDX1_SAR__SSC",

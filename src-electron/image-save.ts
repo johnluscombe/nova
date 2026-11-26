@@ -45,6 +45,11 @@ export function isTerraSarSource(source: string): boolean {
     );
 }
 
+/** RADARSAT XML entry points own multi-file products; Save exports a visualization. */
+export function isRadarsatSource(source: string): boolean {
+    return path.basename(source).toLowerCase() === "product.xml";
+}
+
 /** Confirm the actual container before allowing alternate NITF filename suffixes. */
 async function isNitf(source: string): Promise<boolean> {
     const file = await open(source, "r");
@@ -132,6 +137,14 @@ export class ImageSaver {
         ) {
             throw new Error(
                 "TerraSAR-X SSC Save exports a raster visualization. Preserve the original XML/COSAR product separately."
+            );
+        }
+        if (
+            isRadarsatSource(sourcePath) &&
+            !rasterExportExtensions.includes(targetExtension.slice(1))
+        ) {
+            throw new Error(
+                "RADARSAT is a multi-file product. Choose a raster format to export the selected polarization."
             );
         }
         const sameEncoding = [

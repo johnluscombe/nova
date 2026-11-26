@@ -45,9 +45,17 @@
                                   'TerraSAR-X'
                               )
                             ? 'TerraSAR-X measurement'
-                            : widget.image.metadata?.Format === 'ENVI'
-                              ? 'ENVI band'
-                              : 'GeoTIFF band'
+                            : /^(RADARSAT|RCM)/.test(
+                                    String(widget.image.metadata?.Format ?? '')
+                                )
+                              ? 'RADARSAT measurement'
+                              : String(
+                                      widget.image.metadata?.Format ?? ''
+                                  ).startsWith('COSMO-SkyMed')
+                                ? 'COSMO-SkyMed measurement'
+                                : widget.image.metadata?.Format === 'ENVI'
+                                  ? 'ENVI band'
+                                  : 'GeoTIFF band'
             "
             emit-value
             map-options

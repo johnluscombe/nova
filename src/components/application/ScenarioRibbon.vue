@@ -502,7 +502,9 @@ const hasImageDecoders = computed(
     () =>
         pluginStatus.value?.plugins.some(
             plugin =>
-                plugin.extensions.length || plugin.filenamePrefixes?.length
+                plugin.extensions.length ||
+                plugin.filenamePrefixes?.length ||
+                plugin.filenames?.length
         ) ?? false
 );
 const pluginTabs = computed(() =>

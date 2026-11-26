@@ -489,3 +489,61 @@ Examples under `examples/data/terrasar/` are explicitly synthetic. Tests compare
 valid source samples against GDAL and exercise both validity dimensions, XML
 namespace handling, missing/unsafe companions, truncation, scenario restoration,
 and exports. Real acquisition products still need validation.
+
+## RADARSAT-2 and RCM SLC
+
+Open the native **product.xml** entry point or import a ZIP containing the complete
+product. Keep the original measurement and calibration directories intact. RCM's
+`metadata/product.xml` may reference sibling `imagery/` files; those references
+remain within the product boundary. ZIP and multi-file imports group a product's
+TIFF/NITF measurements into one widget. Unrelated XML files are not image inputs.
+
+Initial support targets **RADARSAT-2 SLC** and **single-beam RCM SLC** products.
+Metadata identifies the mission, acquisition annotations, stored sampling context,
+and selected polarization. Use **Metadata → RADARSAT measurement** to select a
+polarization. Selection, complex scaling, and color scale persist in scenarios.
+RADARSAT-2 packed 32-bit I/Q TIFFs and two-band I/Q TIFFs are decoded through the
+native GDAL product driver. Already-complex companion rasters are read directly
+to preserve I/Q values without reinterpretation. Both RS2 and RCM drivers must be
+present in the configured rasterio/GDAL build; the bundled runtime checks both.
+
+Values are stored complex DN. Calibration/noise LUTs are not applied, and
+calibrated backscatter/RCS scaling is not offered. Source pixel axes are retained;
+geolocation tiepoints do not imply separable map coordinates. Detected products,
+RCM multi-beam assembly, native cropping, and SICD/SIDD generation are outside
+this reader's current scope. **Save** exports the selected visualization to a
+raster format; it does not write a new native RADARSAT package.
+
+The readers build on GDAL's [RS2](https://gdal.org/en/stable/drivers/raster/rs2.html)
+and [RCM](https://gdal.org/en/stable/drivers/raster/rcm.html) support. Synthetic
+examples are in `examples/data/radarsat/`; real acquisition files still need
+validation, including additional provider-specific container variants.
+
+## COSMO-SkyMed and CSG SCS
+
+Open a native `.h5`, `.hdf5`, or `.hdf` file, or a ZIP containing it. Nova identifies
+COSMO-SkyMed/CSG through the HDF5 `Mission ID` and requires a complex `SCS` product.
+It recognizes native `S*/SBI` measurements for CSK and `S*/IMG` measurements for
+CSG, stored as **row × column × 2** int16 or float32 I/Q arrays. External/soft links,
+virtual/external datasets, detected products, and other encodings are rejected.
+
+Use **Metadata → COSMO-SkyMed measurement** to select a swath/polarization.
+Metadata retains mission, product, acquisition annotations, swath, and
+polarization. Reads are bounded, preserve original source order and strides, and
+promote components before complex arithmetic. Nonfinite samples are excluded;
+explicit scalar `_FillValue` pairs are honored. Default HDF5 allocation fill does
+not make valid zero samples invalid.
+
+Shared complex scaling, color scales, percentile and polygon statistics, pixel
+values, slices, scenario restoration, and display exports use the selected
+measurement. Saving with the original HDF5 extension copies the complete source
+product; raster exports use the selected measurement. Calibration/rescaling
+attributes are not applied; source pixel axes
+remain in place. Native SCS cropping, geometric reorientation, geocoding,
+calibrated backscatter/RCS, and SICD/SIDD generation are unavailable.
+
+The native layout follows the mission handling in
+[SarPy's CSK/CSG reader](https://github.com/ngageoint/sarpy/blob/master/sarpy/io/complex/csk.py).
+Examples in `examples/data/cosmo-skymed/` exercise both missions and numerical
+encodings. They are synthetic reader fixtures, not certified mission products;
+real acquisition files still need validation.

@@ -39,7 +39,7 @@ CRSD_SIGNATURE: Final[bytes] = ReaderType.CRSD.encode("ascii")
 NITF_VERSION: Final = "NITF02.10"
 NITF_SIGNATURE: Final[bytes] = NITF_VERSION.encode("ascii")
 TIFF_SIGNATURES: Final = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
-NISAR_EXTENSIONS: Final = (".h5", ".hdf5")
+NISAR_EXTENSIONS: Final = (".h5", ".hdf5", ".hdf")
 ENVI_EXTENSIONS: Final = (
     ".hdr",
     ".dat",

@@ -108,6 +108,11 @@ def open_image_reader(file_path: PathInput) -> Reader:
         file_path: Local source product path; the input is never overwritten.
     """
 
+    from .radarsat import RadarsatReader, is_radarsat_path
+
+    if is_radarsat_path(file_path):
+        return RadarsatReader(file_path, _tiff_band, _source_pixel_limit())
+
     from .terrasar import TerraSarReader, is_terrasar_path
 
     if is_terrasar_path(file_path):
@@ -136,6 +141,11 @@ def open_image_reader(file_path: PathInput) -> Reader:
         )
 
     if Path(file_path).suffix.lower() in NISAR_EXTENSIONS:
+        from .cosmo import CosmoReader, is_cosmo_hdf5
+
+        if is_cosmo_hdf5(file_path):
+            return CosmoReader(file_path, _tiff_band, _source_pixel_limit())
+
         from .native_slc import IceyeHdf5, is_iceye_hdf5
         from .nisar import NisarReader
 

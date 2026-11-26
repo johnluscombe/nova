@@ -19,6 +19,10 @@ TerraSAR-X SSC products open from their native XML or standalone COSAR measureme
 with complex scaling and validity-aware statistics. See
 [SSC support and limits](docs/scientific-imagery-plugin.md#terrasar-x-ssc--cosar).
 
+RADARSAT-2/RCM SLC and COSMO-SkyMed/CSG SCS products support native import,
+measurement selection, complex analysis, and visual raster export. See
+[native mission support](docs/scientific-imagery-plugin.md#radarsat-2-and-rcm-slc).
+
 ![Nova workspace displaying a synthetic radar image with metadata and percentile statistics](docs/images/nova-workspace.png)
 
 _Nova displaying synthetic SICD radar data with the Metadata and Statistics panels open._

@@ -1368,3 +1368,30 @@ test("native filename prefixes route extensionless products and remain validated
         assert.equal(status.plugins.length, 1);
         assert.match(status.errors.join(" "), /Invalid image plugin manifest/);
     }));
+
+test("exact native filenames route product.xml without claiming unrelated XML", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "native-name",
+            `export default { open() { return { width: 8, height: 4 }; } };`,
+            { extensions: [], filenames: ["product.xml"] }
+        );
+        assert.equal((await host.reload()).plugins.length, 1);
+        assert.equal(
+            (await host.open(path.join(directory, "PRODUCT.XML"))).pluginId,
+            "native-name"
+        );
+        await assert.rejects(
+            host.open(path.join(directory, "annotation.xml")),
+            /No installed image plugin/
+        );
+        assert.ok(host.filters.some(filter => filter.extensions.includes("*")));
+        await plugin(directory, "bad-name", `export default {};`, {
+            extensions: [],
+            filenames: ["../product.xml"]
+        });
+        const state = await host.reload();
+        assert.equal(state.plugins.length, 1);
+        assert.match(state.errors.join(" "), /Invalid image plugin manifest/);
+    }));

@@ -441,3 +441,57 @@ test("TerraSAR-X SSC ZIP groups its COSAR measurements under the native XML", as
         expect(direct.entries).toHaveLength(1);
     });
 });
+
+test("RADARSAT product.xml imports one widget and preserves RCM sibling imagery", async () => {
+    await fixture(async directory => {
+        const archive = path.join(directory, "radar.zip");
+        await writeFile(
+            archive,
+            zipSync({
+                "rs2/product.xml": strToU8(
+                    '<product xmlns="http://www.rsi.ca/rs2/prod/xml/schemas" />'
+                ),
+                "rs2/image_HH.tif": strToU8("HH"),
+                "rcm/metadata/product.xml": strToU8(
+                    '<product xmlns="http://www.rsi.ca/rcm/prod/xml/schemas" />'
+                ),
+                "rcm/imagery/image_HH.tif": strToU8("RCM-HH"),
+                "rcm/metadata/calibration/lut.xml": strToU8("<lut />"),
+                "other.tif": strToU8("other"),
+                "unknown.xml": strToU8("<unknown />")
+            })
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["tif"]),
+            [],
+            ["product.xml"]
+        );
+        expect(result.errors).toEqual([]);
+        expect(result.entries).toHaveLength(3);
+        expect(
+            result.entries.filter(
+                entry => path.basename(entry.filePath) === "product.xml"
+            )
+        ).toHaveLength(2);
+        const entry = result.entries.find(
+            entry => path.basename(path.dirname(entry.filePath)) === "metadata"
+        )!;
+        expect(
+            await readFile(
+                path.resolve(
+                    path.dirname(entry.filePath),
+                    "../imagery/image_HH.tif"
+                ),
+                "utf8"
+            )
+        ).toBe("RCM-HH");
+        expect(
+            await readFile(
+                path.join(path.dirname(entry.filePath), "calibration/lut.xml"),
+                "utf8"
+            )
+        ).toBe("<lut />");
+    });
+});

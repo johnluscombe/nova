@@ -6,6 +6,7 @@ import {
     rasterExportExtensions,
     enviExtensions,
     isPalsarSource,
+    isRadarsatSource,
     isTerraSarSource,
     uavsarExtensions
 } from "./image-save";
@@ -554,7 +555,8 @@ async function createWindow() {
                                 enviExtensions.has(`.${extension}`) ||
                                 uavsarExtensions.has(`.${extension}`) ||
                                 isPalsarSource(filePath) ||
-                                isTerraSarSource(filePath)
+                                isTerraSarSource(filePath) ||
+                                isRadarsatSource(filePath)
                               ? []
                               : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
@@ -568,7 +570,8 @@ async function createWindow() {
                                     : enviExtensions.has(`.${extension}`) ||
                                         uavsarExtensions.has(`.${extension}`) ||
                                         isPalsarSource(filePath) ||
-                                        isTerraSarSource(filePath)
+                                        isTerraSarSource(filePath) ||
+                                        isRadarsatSource(filePath)
                                       ? path.join(
                                             path.dirname(filePath),
                                             `${path.parse(filePath).name}.png`
@@ -899,7 +902,15 @@ async function createWindow() {
                     plugin => plugin.filenamePrefixes ?? []
                 );
 
-                if (!extensions.size && !filenamePrefixes.length) {
+                const filenames = imagePlugins.status.plugins.flatMap(
+                    plugin => plugin.filenames ?? []
+                );
+
+                if (
+                    !extensions.size &&
+                    !filenamePrefixes.length &&
+                    !filenames.length
+                ) {
                     throw new Error(
                         "Install an image plugin before opening images."
                     );
@@ -912,9 +923,11 @@ async function createWindow() {
                               filters: [
                                   {
                                       name: "Images, ZIP and metadata",
-                                      extensions: filenamePrefixes.length
-                                          ? ["*"]
-                                          : [...extensions, "zip", "json"]
+                                      extensions:
+                                          filenamePrefixes.length ||
+                                          filenames.length
+                                              ? ["*"]
+                                              : [...extensions, "zip", "json"]
                                   },
                                   ...imagePlugins.filters,
                                   { name: "ZIP archives", extensions: ["zip"] },
@@ -949,7 +962,8 @@ async function createWindow() {
                     selected.filePaths,
                     path.join(app.getPath("userData"), "imports"),
                     extensions,
-                    filenamePrefixes
+                    filenamePrefixes,
+                    filenames
                 );
 
                 if (batch.entries.length > 1000) {

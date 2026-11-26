@@ -9,6 +9,31 @@ import type { MetadataAttachment } from "../src/types/metadata";
 const maxJsonBytes = 5 * 1024 * 1024;
 const maxArchiveBytes = 50 * 1024 ** 3;
 
+/** Read only the XML header to group native RADARSAT companions during import. */
+async function radarsatProductRoot(file: string): Promise<string | undefined> {
+    let source: Awaited<ReturnType<typeof open>> | undefined;
+    try {
+        source = await open(file, "r");
+        const buffer = Buffer.alloc(65536);
+        const { bytesRead } = await source.read(buffer, 0, buffer.length, 0);
+        const header = buffer.toString("utf8", 0, bytesRead);
+        if (
+            !/<(?:\w+:)?product\b/i.test(header) ||
+            !/xmlns[^=]*=\s*["'][^"']*\/(?:rs2|rcm)(?:[/"'])/i.test(header)
+        ) {
+            return undefined;
+        }
+        return path.basename(path.dirname(file)).toLowerCase() === "metadata"
+            ? path.dirname(path.dirname(file))
+            : path.dirname(file);
+    } catch {
+        // The decoder reports an unreadable or invalid selected XML per image.
+        return undefined;
+    } finally {
+        await source?.close();
+    }
+}
+
 /** Identify annotation-owned polarimetric rasters to keep ZIP products in one widget. */
 async function uavsarReferences(files: string[]): Promise<Set<string>> {
     const referenced = new Set<string>();
@@ -180,7 +205,8 @@ export async function extractImages(
     archive: string,
     importsDirectory: string,
     extensions: Set<string>,
-    filenamePrefixes: string[] = []
+    filenamePrefixes: string[] = [],
+    filenames: string[] = []
 ): Promise<string[]> {
     const destination = path.join(importsDirectory, randomUUID());
 
@@ -213,6 +239,11 @@ export async function extractImages(
             if (
                 extension !== "json" &&
                 !extensions.has(extension) &&
+                !filenames.some(
+                    filename =>
+                        filename.toLowerCase() ===
+                        path.basename(name).toLowerCase()
+                ) &&
                 !filenamePrefixes.some(prefix =>
                     path
                         .basename(name)
@@ -224,7 +255,13 @@ export async function extractImages(
                     /^TRL-(?:ALPSR|ALOS2)/i.test(path.basename(name))
                 ) &&
                 !(extensions.has("hdr") && extension === "") &&
-                !(extensions.has("safe") && extension === "xml")
+                !(extensions.has("safe") && extension === "xml") &&
+                !(
+                    extension === "xml" &&
+                    filenames.some(
+                        filename => filename.toLowerCase() === "product.xml"
+                    )
+                )
             ) {
                 return;
             }
@@ -339,7 +376,8 @@ export async function prepareImport(
     paths: string[],
     importsDirectory: string,
     extensions: Set<string>,
-    filenamePrefixes: string[] = []
+    filenamePrefixes: string[] = [],
+    filenames: string[] = []
 ) {
     const files: string[] = [];
     const errors: string[] = [];
@@ -352,7 +390,8 @@ export async function prepareImport(
                         file,
                         importsDirectory,
                         extensions,
-                        filenamePrefixes
+                        filenamePrefixes,
+                        filenames
                     ))
                 );
             } else {
@@ -440,7 +479,42 @@ export async function prepareImport(
               )
               .map(file => path.join(path.dirname(file), "IMAGEDATA"))
         : [];
+    // Native RADARSAT product.xml owns its TIFF/NITF measurements.
+    const radarRoots: string[] = [];
+    if (filenames.some(name => name.toLowerCase() === "product.xml")) {
+        for (const file of unique.filter(
+            file => path.basename(file).toLowerCase() === "product.xml"
+        )) {
+            const root = await radarsatProductRoot(file);
+            if (root) {
+                radarRoots.push(root);
+            }
+        }
+    }
     const images = unique.filter(file => {
+        if (
+            [".tif", ".tiff", ".nitf", ".ntf"].includes(
+                path.extname(file).toLowerCase()
+            ) &&
+            radarRoots.some(root => {
+                const relative = path.relative(root, file);
+                return (
+                    relative !== ".." &&
+                    !relative.startsWith(`..${path.sep}`) &&
+                    !path.isAbsolute(relative)
+                );
+            })
+        ) {
+            return false;
+        }
+        if (
+            filenames.some(
+                name => name.toLowerCase() === path.basename(file).toLowerCase()
+            )
+        ) {
+            return true;
+        }
+
         if (
             [".cos", ".cosar"].includes(path.extname(file).toLowerCase()) &&
             sscRoots.some(root => {

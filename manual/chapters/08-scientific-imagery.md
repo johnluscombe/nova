@@ -189,3 +189,22 @@ to a distance. **Save** exports a visual raster. Native SSC cropping, SICD/SIDD
 creation, radiometric calibration, ScanSAR burst assembly, and bistatic CoSSC
 processing are unavailable. Bundled examples are synthetic; real acquisitions
 still need validation.
+
+## RADARSAT-2, RCM, and COSMO-SkyMed
+
+Add RADARSAT-2 or single-beam RCM SLC products through their **product.xml** file,
+or import a ZIP containing the full product. Preserve all relative paths,
+including RCM's sibling `metadata/` and `imagery/` directories. In Metadata, use
+**RADARSAT measurement** to select a polarization.
+
+COSMO-SkyMed and CSG complex SCS products open from their native HDF5 files.
+Use **COSMO-SkyMed measurement** to select a swath/polarization. Native int16 and
+float32 paired I/Q layouts are supported. Selection and scaling persist in the
+scenario for all three families.
+
+Complex scaling, color scales, statistics, polygon regions, slices, pixel values,
+and visual raster exports work on the selected measurement. Values remain stored
+source DN; calibration/rescaling is not applied and axes remain source pixel
+indices. Native cropping, SICD/SIDD generation, detected product variants, and
+multi-beam assembly are unavailable. Bundled examples are synthetic; real
+acquisition products still need validation.

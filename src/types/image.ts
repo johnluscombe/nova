@@ -42,6 +42,9 @@ export interface ImagePluginManifest {
     /** Literal, case-insensitive native filename prefixes (for example IMG-). */
     filenamePrefixes?: string[];
 
+    /** Exact, case-insensitive native basenames, such as product.xml. */
+    filenames?: string[];
+
     ribbon?: PluginRibbon;
 
     /** Plugin-specific settings, such as the Python interpreter path. */

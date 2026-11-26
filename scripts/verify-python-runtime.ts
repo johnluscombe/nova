@@ -82,6 +82,10 @@ try {
     );
     for (const sample of [
         "uavsar/synthetic-polsar.ann",
+        "radarsat/rs2/product.xml",
+        "radarsat/rcm/metadata/product.xml",
+        "cosmo-skymed/synthetic-csk-scs.h5",
+        "cosmo-skymed/synthetic-csg-scs.h5",
         "terrasar/cosar-v1/TSX1_SAR__SSC___SM_S_SRA_20240101T000000_20240101T000001.xml",
         "terrasar/cosar-v2/TDX1_SAR__SSC___SM_S_SRA_20240101T000000_20240101T000001.xml",
         "palsar/alos-l1.1/LED-ALPSR000000000-P1.1__A",
