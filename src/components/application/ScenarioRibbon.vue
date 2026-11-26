@@ -403,11 +403,6 @@
                 <div class="ribbon-group-label">{{ group.label }}</div>
             </div>
         </div>
-        <q-linear-progress
-            v-if="busy"
-            indeterminate
-            color="primary"
-            class="ribbon-progress" />
     </section>
 </template>
 
@@ -640,10 +635,5 @@ function homeButtons(groupId: string) {
     font-size: 10px;
     color: var(--nova-muted);
     padding-top: 2px;
-}
-
-.ribbon-progress {
-    position: absolute;
-    bottom: 0;
 }
 </style>
