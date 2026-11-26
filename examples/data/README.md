@@ -12,7 +12,7 @@ into Nova. Keep paired files and SAFE directories intact.
 | `terrasar/`     | Native `TSX1_SAR__{SSC,MGD,GEC,EEC}…xml`, `TDX1` XML or `.cos` | COSAR v1/v2 I/Q plus detected GeoTIFF packages; masks, map axes and polarization selection |
 | `palsar/`       | `LED-`, `VOL-`, or `IMG-` in each subdirectory                 | ALOS PALSAR / PALSAR-2 CEOS Level 1.1 I/Q and Level 1.5 detected DN                        |
 | `uavsar/`       | `synthetic-polsar.ann`                                         | Four complex SLC channels and six MLC/GRD covariance terms each                            |
-| `capella/`      | `synthetic-capella-slc.tif`                                    | Native complex TIFF with embedded metadata                                                 |
+| `capella/`      | `synthetic-capella-{slc,gec,geo}.tif`                          | Native complex and detected/geocoded TIFFs with embedded metadata                          |
 | `iceye/`        | `.h5` or complex `.tif`                                        | Legacy I/Q and explicit complex-band COG layouts                                           |
 | `cphd/`         | `point-target.cphd`                                            | Complex phase history with geometry; try Create SICD                                       |
 | `sicd/`         | `point-target.sicd`                                            | Formed point target, complex scaling, meter axes, crop, Create SIDD                        |

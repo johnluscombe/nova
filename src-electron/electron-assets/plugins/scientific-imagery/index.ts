@@ -402,7 +402,7 @@ export async function cropImage(
 }
 
 export default {
-    /** Claim only recognized vendor SLC TIFFs; leave ordinary TIFFs with Raster. */
+    /** Claim recognized vendor complex/detected TIFFs; leave ordinary TIFFs with Raster. */
     canOpen: async (filePath, parameters) => {
         if (path.basename(filePath).toLowerCase() === "product.xml") {
             return (

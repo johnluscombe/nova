@@ -1,0 +1,16 @@
+{
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "id": "synthetic-capella-gec",
+    "properties": {
+        "constellation": "capella",
+        "sar:product_type": "GEC"
+    },
+    "geometry": null,
+    "links": [],
+    "assets": {
+        "image": {
+            "href": "synthetic-capella-gec.tif"
+        }
+    }
+}

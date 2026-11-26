@@ -71,3 +71,34 @@ integration tests also cover scientific controls, save/restore, and display expo
 Format references: [Capella's metadata reader](https://github.com/capellaspace/capella-reader),
 [ICEYE products](https://sar.iceye.com/latest/productspecification/dataproducts/),
 and [ICEYE metadata](https://sar.iceye.com/latest/productFormats/metadata/).
+
+## Capella detected/geocoded companions
+
+Capella **GEC** and **GEO** GeoTIFF/COG files are also recognized by Scientific
+Imagery from their embedded extended JSON metadata (`product_type` plus collection
+or Capella identity). Open the TIFF using Add Image, drag and drop, or import its
+ZIP bundle. JSON files are optional for recognition: the reader uses the embedded
+metadata and does not follow sidecar asset URLs. TIFFs without recognized embedded
+metadata continue through ordinary Raster handling.
+
+GEC/GEO require one real detected band and matching annotated dimensions when
+provided. GEC is ellipsoid corrected; GEO is terrain corrected by the producer
+using a DEM. Nova retains source georeferencing and exposes pixel-center map axes
+for a supported unrotated affine CRS. Rotated, GCP/RPC or unsupported geometry
+uses pixel indices; its georeferencing remains visible in Metadata.
+
+Pixel values, slices, polygon statistics and color scales operate on **stored
+DN**. Nova reports supplied `radiometry` and `scale_factor` without applying the
+factor or GeoTIFF scale/offset, and does not infer calibrated sigma-zero, beta-zero,
+gamma-zero or RCS values. NoData/masked/nonfinite samples are excluded from
+statistics. Complex scaling and native product cropping are unavailable; Save
+exports a visualization rather than a regenerated Capella product.
+
+The example directory includes `synthetic-capella-gec.tif` and
+`synthetic-capella-geo.tif`, with matching extended/STAC JSON companions.
+Regenerate them with `python examples/data/capella/generate-capella.py`.
+These are synthetic layout/numerical fixtures; real acquisition validation remains
+outstanding. Three-band CSI/CSIDD interpretation is outside this reader's scope.
+
+See Capella's [product overview](https://support.capellaspace.com/what-sar-imagery-products-are-available-with-capella)
+and [format specification](https://support.capellaspace.com/hubfs/Capella_Space_SAR_Products_Format_Specification_v1.8.pdf?hsLang=en).

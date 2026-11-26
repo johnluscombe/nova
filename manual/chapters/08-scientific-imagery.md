@@ -225,3 +225,16 @@ Pixel values, slices, polygon statistics, color scales and visual raster export
 use stored source values. These are image-matching offsets; Nova does not convert
 them into velocity or three-dimensional motion. Complex scaling and native
 product cropping are unavailable. Layer selections persist in scenarios.
+
+### Capella detected/geocoded imagery
+
+Open native GEC or GEO TIFF/COG products with **Add Image**, drag and drop, or ZIP
+import. Embedded extended metadata identifies the product without requiring
+sidecar JSON. GEC is ellipsoid corrected; GEO is terrain corrected by its producer.
+
+Metadata includes source radiometry, scale factor and acquisition details.
+Readouts and statistics use stored DN; Nova does not apply the vendor scale factor
+or convert these samples to calibrated backscatter. Map axes use supported source
+GeoTIFF coordinates and otherwise fall back to pixels. Pixel values, slices,
+polygon statistics and color scales are available. Save exports a visualization;
+complex scaling and native product cropping are unavailable.

@@ -105,14 +105,16 @@ def tiff_metadata(
     capella = str(
         metadata.get("satellite", metadata.get("platform", ""))
     ).upper()
-    if kind == "SLC" and (collect or capella.startswith("CAPELLA")):
+    if kind in ("SLC", "GEC", "GEO") and (
+        collect or capella.startswith("CAPELLA")
+    ):
         return "Capella", {**metadata, **collect, **image}
 
     return None, properties
 
 
 def probe_tiff(file_path: PathInput) -> bool:
-    """Identify vendor SLC TIFFs cheaply without reading image pixels.
+    """Identify native vendor TIFFs cheaply without reading image pixels.
 
     Args:
         file_path: Local source product path; the input is never overwritten.
@@ -332,7 +334,15 @@ def open_tiff(file_path: PathInput, max_pixels: int) -> Reader | None:
     import rasterio
 
     with rasterio.open(file_path) as dataset:
-        vendor, _ = tiff_metadata(dataset)
+        vendor, info = tiff_metadata(dataset)
+
+    if vendor == "Capella" and info.get("product_type", "").upper() in (
+        "GEC",
+        "GEO",
+    ):
+        from .capella_detected import CapellaDetectedReader
+
+        return CapellaDetectedReader(file_path, max_pixels)
 
     return VendorTiff() if vendor else None
 
