@@ -12,7 +12,7 @@
             <q-tab
                 v-if="imageContext.available"
                 name="image-tools"
-                label="Image" />
+                :label="imageContext.video ? 'Video' : 'Image'" />
             <q-tab
                 v-if="hasFamilyTools"
                 name="family-tools"
@@ -146,10 +146,15 @@
                             flat
                             stack
                             no-caps
-                            v-if="!imageContext.standard"
+                            v-if="!imageContext.standard && !imageContext.video"
                             icon="square_foot"
                             label="Axes"
-                            :disable="!hasSliceImage"
+                            :disable="
+                                !(
+                                    hasSliceImage ||
+                                    (imageContext.video && imageContext.canZoom)
+                                )
+                            "
                             :aria-pressed="axesActive"
                             :color="axesActive ? 'primary' : undefined"
                             @click="$emit('axes')" />
@@ -158,16 +163,21 @@
                             stack
                             no-caps
                             :icon="
-                                imageContext.standard
+                                imageContext.standard || imageContext.video
                                     ? 'colorize'
                                     : 'my_location'
                             "
                             :label="
-                                imageContext.standard
+                                imageContext.standard || imageContext.video
                                     ? 'Eyedropper'
                                     : 'Pixel Values'
                             "
-                            :disable="!hasSliceImage"
+                            :disable="
+                                !(
+                                    hasSliceImage ||
+                                    (imageContext.video && imageContext.canZoom)
+                                )
+                            "
                             :aria-pressed="pixelValuesActive"
                             :color="pixelValuesActive ? 'primary' : undefined"
                             @click="$emit('pixelValues')" />
@@ -175,7 +185,7 @@
                             flat
                             stack
                             no-caps
-                            v-if="!imageContext.standard"
+                            v-if="!imageContext.standard && !imageContext.video"
                             icon="bar_chart"
                             label="Statistics"
                             :disable="!hasActiveStatistics"
@@ -226,7 +236,7 @@
                     </div>
                 </div>
                 <div
-                    v-if="!imageContext.standard"
+                    v-if="!imageContext.standard && !imageContext.video"
                     class="ribbon-group"
                     role="group"
                     aria-labelledby="edit-group-label">
@@ -235,7 +245,7 @@
                             flat
                             stack
                             no-caps
-                            v-if="!imageContext.standard"
+                            v-if="!imageContext.standard && !imageContext.video"
                             icon="tune"
                             label="Scaling"
                             :disable="
@@ -282,7 +292,7 @@
                             flat
                             stack
                             no-caps
-                            v-if="!imageContext.standard"
+                            v-if="!imageContext.standard && !imageContext.video"
                             icon="palette"
                             label="Color Scale"
                             :disable="busy || !hasSliceImage"
@@ -292,6 +302,7 @@
                             stack
                             no-caps
                             icon="crop"
+                            v-if="!imageContext.video"
                             label="Crop"
                             :disable="busy || !cropState.available"
                             :aria-pressed="cropState.active"
@@ -302,7 +313,7 @@
                         Edit
                     </div>
                 </div>
-                <template v-if="imageContext.standard">
+                <template v-if="imageContext.standard || imageContext.video">
                     <div
                         class="ribbon-group"
                         role="group"
@@ -351,6 +362,7 @@
                                 stack
                                 no-caps
                                 icon="crop"
+                                v-if="!imageContext.video"
                                 label="Crop"
                                 :disable="busy || !cropState.available"
                                 :aria-pressed="cropState.active"
@@ -363,6 +375,7 @@
                                 stack
                                 no-caps
                                 icon="photo_size_select_large"
+                                v-if="!imageContext.video"
                                 label="Resize"
                                 :disable="busy || !imageContext.canSave"
                                 @click="$emit('editImage', 'resize')" />
@@ -415,6 +428,7 @@
                                 stack
                                 no-caps
                                 icon="brush"
+                                v-if="!imageContext.video"
                                 label="Draw"
                                 :disable="busy || !imageContext.canSave"
                                 @click="$emit('editImage', 'draw')" />
@@ -423,10 +437,30 @@
                                 stack
                                 no-caps
                                 :icon="mdiEraser"
+                                v-if="!imageContext.video"
                                 label="Erase"
                                 :disable="busy || !imageContext.canSave"
                                 @click="$emit('editImage', 'erase')" />
                             <q-btn
+                                v-if="imageContext.video"
+                                flat
+                                stack
+                                no-caps
+                                icon="tune"
+                                label="Adjust"
+                                :disable="!imageContext.canZoom"
+                                @click="$emit('videoAdjust')" />
+                            <q-btn
+                                v-if="imageContext.video"
+                                flat
+                                stack
+                                no-caps
+                                icon="photo_camera"
+                                label="Capture Frame"
+                                :disable="!imageContext.canZoom"
+                                @click="$emit('captureFrame')" />
+                            <q-btn
+                                v-if="!imageContext.video"
                                 flat
                                 stack
                                 no-caps
@@ -463,7 +497,7 @@
                     </div>
                 </template>
                 <div
-                    v-if="!imageContext.standard"
+                    v-if="!imageContext.standard && !imageContext.video"
                     class="ribbon-group"
                     role="group"
                     aria-labelledby="data-group-label">
@@ -482,7 +516,7 @@
                     </div>
                 </div>
                 <div
-                    v-if="!imageContext.standard"
+                    v-if="!imageContext.standard && !imageContext.video"
                     class="ribbon-group"
                     role="group"
                     aria-labelledby="analysis-group-label">
@@ -512,16 +546,49 @@
                             flat
                             stack
                             no-caps
-                            v-if="!imageContext.standard"
+                            v-if="!imageContext.standard && !imageContext.video"
                             icon="content_cut"
                             label="Slice"
-                            :disable="!hasSliceImage"
+                            :disable="
+                                !(
+                                    hasSliceImage ||
+                                    (imageContext.video && imageContext.canZoom)
+                                )
+                            "
                             :aria-pressed="sliceModeActive"
                             :color="sliceModeActive ? 'primary' : undefined"
                             @click="$emit('slice')" />
                     </div>
                     <div id="analysis-group-label" class="ribbon-group-label">
                         Analysis
+                    </div>
+                </div>
+            </template>
+            <template v-if="activeTab === 'image-tools' && imageContext.video">
+                <div
+                    class="ribbon-group"
+                    role="group"
+                    aria-labelledby="playback-group-label">
+                    <div class="ribbon-actions">
+                        <PlaybackSpeedButton
+                            :speed="imageContext.videoSpeed ?? 1"
+                            :disabled="busy || !imageContext.canSave"
+                            @update="$emit('videoSpeed', $event)" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="repeat"
+                            label="Loop"
+                            :aria-pressed="!!imageContext.videoLoop"
+                            :color="
+                                imageContext.videoLoop ? 'primary' : undefined
+                            "
+                            :disable="busy || !imageContext.canSave"
+                            @click="$emit('videoLoop')" />
+                    </div>
+                    <div id="playback-group-label" class="ribbon-group-label">
+                        Playback
                     </div>
                 </div>
             </template>
@@ -625,6 +692,7 @@
 </template>
 
 <script setup lang="ts">
+import PlaybackSpeedButton from "@/components/video/PlaybackSpeedButton.vue";
 import { mdiEraser } from "@quasar/extras/mdi-v7";
 import { imageEditorTools, type ImageEditorTool } from "@/types/image-edit";
 import { computed, ref, toRefs, watch } from "vue";
@@ -712,6 +780,14 @@ defineEmits<{
     formSicd: [];
 
     createSidd: [];
+
+    videoAdjust: [];
+
+    captureFrame: [];
+
+    videoSpeed: [speed: number];
+
+    videoLoop: [];
 
     editHistory: [direction: "undo" | "redo"];
 

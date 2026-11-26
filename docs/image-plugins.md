@@ -591,3 +591,11 @@ not sandboxed code.
 User copies with the same plugin ID override that family only. Restart after
 installing or changing a plugin. Existing development scenarios referring to the
 old all-formats `nova.sicd` decoder should be recreated.
+
+## Video sources
+
+The bundled `nova.video` plugin returns a validated media descriptor instead of
+an image preview. The host issues a local streaming URL, and the renderer opens
+a video player with its own controls and contextual Video tab. See
+[Video plugin and streaming contract](video-plugin.md) for supported containers,
+codec limits, source metadata, and examples.

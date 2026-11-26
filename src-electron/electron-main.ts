@@ -1,3 +1,5 @@
+import { videoFiles } from "./video-stream";
+import { videoFormat } from "./electron-assets/video-formats";
 import { decodeStandardImage } from "./electron-assets/standard-image";
 import { standardImageFormat } from "../src/types/image-edit";
 import { transformImage } from "./image-transform";
@@ -24,7 +26,14 @@ import type { ImageImportUpdate } from "../src/types/image-import";
 import type { ImageInfo } from "../src/types/image";
 import type { Scaling } from "../src/types/scaling";
 import type { SliceOrientation } from "../src/types/slice";
-import { BrowserWindow, app, dialog, nativeImage, screen } from "electron";
+import {
+    BrowserWindow,
+    app,
+    dialog,
+    nativeImage,
+    screen,
+    protocol
+} from "electron";
 import { loadWindowState, saveWindowState } from "./window-state";
 import { ImagePlugins } from "./image-plugins";
 import { ScenarioDatabase } from "./scenario-database";
@@ -36,6 +45,20 @@ import {
     registerQuasarRuntime,
     resolveElectronAssetsPath
 } from "#q-app/electron/main";
+
+// Streaming privilege lets Chromium media elements request byte ranges from local sources.
+protocol.registerSchemesAsPrivileged([
+    {
+        scheme: "nova-media",
+        privileges: {
+            standard: true,
+            secure: true,
+            supportFetchAPI: true,
+            stream: true,
+            corsEnabled: true
+        }
+    }
+]);
 
 // needed in case process is undefined under Linux
 const platform = process.platform || os.platform();
@@ -564,7 +587,9 @@ async function createWindow() {
                               ? []
                               : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
-                            title: "Save Image",
+                            title: videoFormat(filePath)
+                                ? "Save Video"
+                                : "Save Image",
                             defaultPath:
                                 extension === "safe"
                                     ? path.join(
@@ -578,31 +603,49 @@ async function createWindow() {
                                         isRadarsatSource(filePath)
                                       ? path.join(
                                             path.dirname(filePath),
-                                            `${path.parse(filePath).name}.png`
+                                            `${path.parse(filePath).name}${videoFormat(filePath) ? "-frame" : ""}.png`
                                         )
                                       : suggestedPath,
-                            filters: [
-                                {
-                                    name: "Supported image formats",
-                                    extensions: [
-                                        ...new Set([
-                                            ...nativeExtensions.filter(Boolean),
-                                            ...rasterExportExtensions
-                                        ])
-                                    ]
-                                },
-                                { name: "PNG image", extensions: ["png"] },
-                                {
-                                    name: "JPEG image",
-                                    extensions: ["jpg", "jpeg"]
-                                },
-                                {
-                                    name: "TIFF image",
-                                    extensions: ["tif", "tiff"]
-                                },
-                                { name: "BMP image", extensions: ["bmp"] },
-                                { name: "WebP image", extensions: ["webp"] }
-                            ],
+                            filters: videoFormat(filePath)
+                                ? [
+                                      {
+                                          name: "Original video",
+                                          extensions: [extension]
+                                      }
+                                  ]
+                                : [
+                                      {
+                                          name: "Supported image formats",
+                                          extensions: [
+                                              ...new Set([
+                                                  ...nativeExtensions.filter(
+                                                      Boolean
+                                                  ),
+                                                  ...rasterExportExtensions
+                                              ])
+                                          ]
+                                      },
+                                      {
+                                          name: "PNG image",
+                                          extensions: ["png"]
+                                      },
+                                      {
+                                          name: "JPEG image",
+                                          extensions: ["jpg", "jpeg"]
+                                      },
+                                      {
+                                          name: "TIFF image",
+                                          extensions: ["tif", "tiff"]
+                                      },
+                                      {
+                                          name: "BMP image",
+                                          extensions: ["bmp"]
+                                      },
+                                      {
+                                          name: "WebP image",
+                                          extensions: ["webp"]
+                                      }
+                                  ],
                             properties: [
                                 "showOverwriteConfirmation",
                                 "createDirectory"
@@ -614,6 +657,11 @@ async function createWindow() {
                             : (result.filePath ?? null);
                     },
                     async (source, output) => {
+                        if (videoFormat(source)) {
+                            throw new Error(
+                                "Video Save preserves the original container. Use Capture Frame to export a PNG; video conversion is not supported."
+                            );
+                        }
                         const extension = path.extname(output).toLowerCase();
                         const vector = options.pluginId === "nova.vector";
                         const standard =
@@ -735,7 +783,8 @@ async function createWindow() {
                     throw new Error("Open a scenario before editing images.");
                 }
                 if (
-                    !standardImageFormat(filePath) ||
+                    (!standardImageFormat(filePath) &&
+                        !videoFormat(filePath)) ||
                     typeof png !== "string" ||
                     !png.startsWith("data:image/png;base64,") ||
                     png.length > 360_000_000
@@ -1229,6 +1278,7 @@ async function createWindow() {
 
 void app.whenReady().then(() => {
     registerQuasarRuntime();
+    protocol.handle("nova-media", request => videoFiles.respond(request));
 
     if (platform === "darwin") {
         app.dock?.setIcon(resolveElectronAssetsPath("icons/nova.png"));

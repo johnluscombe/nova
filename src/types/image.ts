@@ -59,6 +59,9 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
+    /** Video sources use the built-in player rather than an image preview. */
+    media?: { kind: "video"; mimeType: string };
+
     /** Whether this source can be processed into a SICD by its owning plugin. */
     supportsFormSicd?: boolean;
 
@@ -131,6 +134,9 @@ export interface ImagePluginResult {
  * attachments, axis selection, and source-operation capabilities.
  */
 export interface ImageInfo extends ImagePluginResult {
+    /** Host-issued streaming URL, recreated when a scenario reloads the source file. */
+    mediaUrl?: string;
+
     /** Host-validated family processing label from the owning manifest. */
     imageTab?: string;
 

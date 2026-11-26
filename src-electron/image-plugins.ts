@@ -1,3 +1,5 @@
+import { videoFiles } from "./video-stream";
+import { videoFormat } from "./electron-assets/video-formats";
 import { isStandardImage, standardImageFormat } from "../src/types/image-edit";
 import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
@@ -1183,6 +1185,16 @@ export class ImagePlugins {
                     }
                 }
 
+                if (
+                    result.media !== undefined &&
+                    (!result.media ||
+                        result.media.kind !== "video" ||
+                        typeof result.media.mimeType !== "string" ||
+                        result.media.mimeType !== videoFormat(filePath)?.mime)
+                ) {
+                    throw new Error("Invalid video media descriptor.");
+                }
+
                 for (const capability of [
                     "supportsSourcePixels",
                     "supportsSourceSlices",
@@ -1284,6 +1296,18 @@ export class ImagePlugins {
                 }
 
                 const info: ImageInfo = {
+                    ...(result.media
+                        ? {
+                              media: {
+                                  kind: "video",
+                                  mimeType: result.media.mimeType
+                              },
+                              mediaUrl: videoFiles.register(
+                                  filePath,
+                                  result.media.mimeType
+                              )
+                          }
+                        : {}),
                     ...(manifest.imageTab
                         ? { imageTab: manifest.imageTab }
                         : {}),

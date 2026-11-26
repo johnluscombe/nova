@@ -9,6 +9,16 @@ import type { WindowRect } from "@/utils/window-geometry";
  * SavedImageWindow.
  */
 export interface ImageWindow {
+    /** Non-destructive video display edits and runtime decode readiness. */
+    videoAppearance?: import("./video-view").VideoAppearance;
+
+    videoReady?: boolean;
+
+    /** Per-window playback preferences for the current session. */
+    videoSpeed?: number;
+
+    videoLoop?: boolean;
+
     /** Original display name retained by in-window edits. */
     displayName?: string;
 

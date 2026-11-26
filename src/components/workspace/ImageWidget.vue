@@ -18,7 +18,9 @@
             @lostpointercapture="$emit('gestureEnd')"
             @dblclick="$emit('toggleMaximize')"
             @keydown="$emit('moveKey', $event)">
-            <q-icon name="image" size="16px" />
+            <q-icon
+                :name="widget.image.media?.kind === 'video' ? 'movie' : 'image'"
+                size="16px" />
             <span class="widget-title" :title="widget.image.path">
                 {{ widget.image.name }}
             </span>

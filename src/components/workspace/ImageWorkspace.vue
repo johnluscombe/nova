@@ -1,5 +1,14 @@
 <template>
     <section class="image-workspace" aria-label="Image workspace">
+        <VideoAdjustDialog
+            v-if="videoAdjustment"
+            :appearance="
+                videoAdjustment.widget.videoAppearance ??
+                defaultVideoAppearance()
+            "
+            :preview="videoAdjustment.preview"
+            @close="videoAdjustment = undefined"
+            @apply="applyVideoAdjustment" />
         <ImageEditorDialog
             v-if="editorSession"
             :image="editorSession.image"
@@ -78,6 +87,19 @@
                                     }}
                                 </span>
                             </div>
+                            <VideoView
+                                :ref="value => setVideoRef(widget.id, value)"
+                                v-else-if="widget.image.media?.kind === 'video'"
+                                :image="widget.image"
+                                :minimized="widget.minimized"
+                                :navigation="widget.navigation"
+                                :appearance="widget.videoAppearance"
+                                :inspect="!!widget.pixelValuesEnabled"
+                                @navigation="updateView(widget, $event)"
+                                @ready="widget.videoReady = $event"
+                                :speed="widget.videoSpeed ?? 1"
+                                :loop="!!widget.videoLoop"
+                                @metadata="setVideoMetadata(widget, $event)" />
                             <LineGraph
                                 v-else-if="widget.graph?.data"
                                 :data="widget.graph.data" />
@@ -186,6 +208,13 @@
 </template>
 
 <script setup lang="ts">
+import VideoAdjustDialog from "@/components/video/VideoAdjustDialog.vue";
+import {
+    defaultVideoAppearance,
+    type VideoAppearance
+} from "@/types/video-view";
+import { useVideoHistory } from "@/composables/useVideoHistory";
+import VideoView from "@/components/video/VideoView.vue";
 import { useImageEditHistory } from "@/composables/useImageEditHistory";
 import { undoShortcut } from "@/utils/edit-history";
 import ImageEditorDialog from "@/components/image/ImageEditorDialog.vue";
@@ -297,6 +326,122 @@ const { cropImage, createSliceGraph, formSicd, createSidd, setScaling } =
         diagnosticProduct,
         onError: message => emit("scalingError", message)
     });
+
+const videoHistory = useVideoHistory();
+const videoViews = new Map<
+    number,
+    { captureFrame(adjusted?: boolean): { png: string; time: number } }
+>();
+const videoAdjustment = ref<{ widget: ImageWindow; preview: string }>();
+
+/** Keep handles to decoded players without serializing DOM references into scenarios. */
+function setVideoRef(id: number, value: unknown) {
+    if (
+        value &&
+        typeof (value as { captureFrame?: unknown }).captureFrame === "function"
+    ) {
+        videoViews.set(
+            id,
+            value as {
+                captureFrame(adjusted?: boolean): { png: string; time: number };
+            }
+        );
+    } else {
+        videoViews.delete(id);
+    }
+}
+
+/** Preview current-frame display adjustments without rewriting the source movie. */
+function adjustVideo() {
+    const widget = activeWidget.value;
+    if (!widget || widget.image.media?.kind !== "video") {
+        return;
+    }
+    try {
+        const frame = videoViews.get(widget.id)?.captureFrame(false);
+        if (frame) {
+            videoAdjustment.value = { widget, preview: frame.png };
+        }
+    } catch (cause) {
+        emit(
+            "scalingError",
+            cause instanceof Error ? cause.message : String(cause)
+        );
+    }
+}
+
+/** Commit one video viewing edit to its independent history. */
+function applyVideoAdjustment(appearance: VideoAppearance) {
+    if (
+        videoAdjustment.value &&
+        windows.value.includes(videoAdjustment.value.widget)
+    ) {
+        videoHistory.change(videoAdjustment.value.widget, appearance);
+    }
+    videoAdjustment.value = undefined;
+}
+
+/** Persist an adjusted frame as a new ordinary image with its source time in the title. */
+async function captureVideoFrame() {
+    const widget = activeWidget.value;
+    if (!widget || widget.image.media?.kind !== "video") {
+        return;
+    }
+    try {
+        const frame = videoViews.get(widget.id)?.captureFrame();
+        if (!frame) {
+            return;
+        }
+        const image = await window.images!.edit(widget.image.path, frame.png);
+        image.name = `${widget.image.name.replace(/\.[^.]+$/, "")}-frame-${frame.time.toFixed(3)}s.png`;
+        const id = add(image);
+        const captured = windows.value.find(item => item.id === id);
+        if (captured) {
+            captured.displayName = image.name;
+        }
+    } catch (cause) {
+        emit(
+            "scalingError",
+            cause instanceof Error ? cause.message : String(cause)
+        );
+    }
+}
+
+/** Apply the ribbon speed choice only to the active video. */
+function setVideoSpeed(speed: number) {
+    const widget = activeWidget.value;
+    if (
+        widget?.image.media?.kind === "video" &&
+        Number.isFinite(speed) &&
+        speed >= 0.25 &&
+        speed <= 2
+    ) {
+        widget.videoSpeed = speed;
+    }
+}
+
+/** Toggle the active video's loop preference independently from other windows. */
+function toggleVideoLoop() {
+    const widget = activeWidget.value;
+    if (widget?.image.media?.kind === "video") {
+        widget.videoLoop = !widget.videoLoop;
+    }
+}
+
+/** Store runtime media metadata alongside the host-provided file details. */
+function setVideoMetadata(
+    widget: ImageWindow,
+    value: { width: number; height: number; duration: number | null }
+) {
+    widget.image.width = value.width;
+    widget.image.height = value.height;
+    widget.image.metadata = {
+        ...widget.image.metadata,
+        "Duration (seconds)": value.duration,
+        "Video width (pixels)": value.width,
+        "Video height (pixels)": value.height
+    };
+}
 
 /** Save the native source or export its selected display scaling without workspace overlays. */
 async function saveImage() {
@@ -527,7 +672,10 @@ function toggleSlice() {
     if (
         canSlice.value &&
         activeWidget.value &&
-        !isStandardImage(activeWidget.value.image)
+        !(
+            isStandardImage(activeWidget.value.image) ||
+            activeWidget.value.image.media?.kind === "video"
+        )
     ) {
         activeWidget.value.sliceEnabled = !activeWidget.value.sliceEnabled;
     }
@@ -624,7 +772,10 @@ function toggleAxes() {
     if (
         canSlice.value &&
         activeWidget.value &&
-        !isStandardImage(activeWidget.value.image)
+        !(
+            isStandardImage(activeWidget.value.image) ||
+            activeWidget.value.image.media?.kind === "video"
+        )
     ) {
         activeWidget.value.axesEnabled = !activeWidget.value.axesEnabled;
     }
@@ -635,7 +786,10 @@ function toggleAxes() {
  * image.
  */
 function togglePixelValues() {
-    if (canSlice.value && activeWidget.value) {
+    if (
+        (canSlice.value || activeWidget.value?.image.media?.kind === "video") &&
+        activeWidget.value
+    ) {
         activeWidget.value.pixelValuesEnabled =
             !activeWidget.value.pixelValuesEnabled;
     }
@@ -652,11 +806,15 @@ async function moveEditHistory(direction: "undo" | "redo") {
         !widget ||
         widget.graph ||
         editorSession.value ||
-        !isStandardImage(widget.image)
+        videoAdjustment.value
     ) {
         return;
     }
-    await editHistory.move(widget, direction);
+    if (widget.image.media?.kind === "video") {
+        videoHistory.move(widget, direction);
+    } else if (isStandardImage(widget.image)) {
+        await editHistory.move(widget, direction);
+    }
 }
 
 /** Route editing shortcuts to the active image only when no dialog or text input owns them. */
@@ -668,7 +826,10 @@ function editHistoryKey(event: KeyboardEvent) {
     if (
         !direction ||
         !activeWidget.value ||
-        !isStandardImage(activeWidget.value.image)
+        !(
+            isStandardImage(activeWidget.value.image) ||
+            activeWidget.value.image.media?.kind === "video"
+        )
     ) {
         return;
     }
@@ -751,6 +912,24 @@ function replaceEditedImage(
 /** Replace the current window with a persistent edit while preserving the source file. */
 async function transformImage(operation: ImageTransform) {
     const widget = activeWidget.value;
+    if (widget?.image.media?.kind === "video") {
+        const value = {
+            ...(widget.videoAppearance ?? defaultVideoAppearance())
+        };
+        if (operation.startsWith("rotate")) {
+            value.rotation = ((value.rotation +
+                (operation === "rotate-right" ? 90 : 270)) %
+                360) as VideoAppearance["rotation"];
+        } else {
+            const horizontal = operation === "flip-horizontal";
+            const key =
+                horizontal === (value.rotation % 180 === 0) ? "flipX" : "flipY";
+            value[key] = !value[key];
+        }
+        videoHistory.change(widget, value);
+        return;
+    }
+
     if (
         !widget ||
         widget.graph ||
@@ -789,7 +968,7 @@ async function transformImage(operation: ImageTransform) {
 /** Apply ribbon zoom to the active image, broadcasting only when it is linked. */
 function zoomImage(action: "in" | "out" | "fit") {
     const widget = activeWidget.value;
-    if (!widget || !canSlice.value) {
+    if (!widget || !(canSlice.value || widget.image.media?.kind === "video")) {
         return;
     }
     const view = widget.navigation ?? DEFAULT_IMAGE_VIEW;
@@ -916,6 +1095,9 @@ function snapshot(): SavedImageWindow[] {
         .map(widget => ({
             id: widget.id,
             ...(widget.displayName ? { displayName: widget.displayName } : {}),
+            ...(widget.videoAppearance
+                ? { videoAppearance: { ...widget.videoAppearance } }
+                : {}),
             ...(widget.linked ? { linked: true } : {}),
             ...(widget.navigation
                 ? { navigation: { ...widget.navigation } }
@@ -963,10 +1145,14 @@ function snapshot(): SavedImageWindow[] {
  */
 function hydrate(saved: RestoredImageWindow[]) {
     editHistory.clear();
+    videoHistory.clear();
     formationSource.value = undefined;
     windows.value = saved.map(widget => ({
         id: widget.id,
         ...(widget.displayName ? { displayName: widget.displayName } : {}),
+        ...(widget.videoAppearance
+            ? { videoAppearance: { ...widget.videoAppearance } }
+            : {}),
         ...(widget.linked ? { linked: true } : {}),
         ...(widget.navigation ? { navigation: { ...widget.navigation } } : {}),
         ...(widget.colorScale ? { colorScale: widget.colorScale } : {}),
@@ -1087,8 +1273,13 @@ watch(
                 !!widget.image.path &&
                 !savingImage.value,
             available: !!widget,
-            ...editHistory.state(widget),
-            canZoom: canSlice.value,
+            video: source?.media?.kind === "video",
+            videoSpeed: widget?.videoSpeed ?? 1,
+            videoLoop: !!widget?.videoLoop,
+            ...(source?.media?.kind === "video"
+                ? videoHistory.state(widget)
+                : editHistory.state(widget)),
+            canZoom: canSlice.value || !!widget?.videoReady,
             zoom: widget?.navigation?.zoom ?? 1,
             scientific: !!source?.imageTab,
             standard: !!source && !widget?.graph && isStandardImage(source),
@@ -1202,6 +1393,10 @@ defineExpose({
     formSicd,
     createSidd,
     saveImage,
+    adjustVideo,
+    captureVideoFrame,
+    setVideoSpeed,
+    toggleVideoLoop,
     openColorScale
 } satisfies ImageWorkspaceAPI);
 

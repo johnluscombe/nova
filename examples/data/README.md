@@ -23,6 +23,7 @@ into Nova. Keep paired files and SAFE directories intact.
 | `geotiff/`      | Either `.tif`                                                  | Multiband source values, coordinates, NoData; tiled TIFF and local COG                     |
 | `envi/`         | `envi/envi-demo.hdr`                                           | Paired multiband data with georeferencing                                                  |
 | `raster/`       | PNG, JPG, WebP, GIF, BMP, AVIF, ICO, or TIFF                   | Standard images, an animated GIF still-frame example, and 16-bit intensity                 |
+| `video/`        | `moving-chart.mp4` or `moving-chart.webm`                      | Synthetic moving color chart for video playback and seeking                                |
 | `vector/`       | `pattern.svg`                                                  | Vector rendering                                                                           |
 | `metadata/`     | Attach `color-pattern.json` to a color-pattern image           | External JSON metadata                                                                     |
 

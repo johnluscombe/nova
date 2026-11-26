@@ -1,3 +1,4 @@
+import { isVideoAppearance, type VideoAppearance } from "./video-view";
 import { isImageLinkView, type ImageLinkView } from "./image-link";
 import { validateColorScale, type ColorScale } from "./color-scale";
 import { validatePolygon, type PolygonPoint } from "./region";
@@ -9,6 +10,9 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
+    /** Saved non-destructive video display edits, separate from encoded media. */
+    videoAppearance?: VideoAppearance;
+
     /** Original display name retained by in-window edits. */
     displayName?: string;
 
@@ -89,6 +93,8 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
     for (const item of value) {
         if (
             !item ||
+            (item.videoAppearance !== undefined &&
+                !isVideoAppearance(item.videoAppearance)) ||
             (item.displayName !== undefined &&
                 (typeof item.displayName !== "string" ||
                     !item.displayName.length ||
@@ -274,6 +280,18 @@ export interface ImageWorkspaceAPI {
     /** Zoom the active image and any linked peers, or reset their views to fit. */
     zoomImage(action: "in" | "out" | "fit"): void;
 
+    /** Open the active video display adjustment dialog. */
+    adjustVideo(): void;
+
+    /** Capture an adjusted, full-resolution frame as an editable PNG window. */
+    captureVideoFrame(): Promise<void>;
+
+    /** Set the active video window's playback rate. */
+    setVideoSpeed(speed: number): void;
+
+    /** Toggle repeat playback for the active video window. */
+    toggleVideoLoop(): void;
+
     /** Undo or redo an applied standard-image edit in the current session. */
     moveEditHistory(direction: "undo" | "redo"): Promise<void>;
 
@@ -291,6 +309,14 @@ export interface ImageWorkspaceAPI {
  * enable product creation.
  */
 export interface ImageContext {
+    /** Playback controls reflect the active video window. */
+    videoSpeed?: number;
+
+    videoLoop?: boolean;
+
+    /** A video player is active instead of an image canvas. */
+    video?: boolean;
+
     /** Session-local applied editing history availability. */
     canUndo?: boolean;
 

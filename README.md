@@ -7,7 +7,7 @@
 
 An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
 
-**Included:** SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, Raster and SVG.
+**Included:** SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, Raster, SVG, and Video.
 **Optional:** NISAR, Sentinel-1, ICEYE, PALSAR, TerraSAR-X, RADARSAT-2, RCM and
 COSMO-SkyMed/CSG. Optional families live in [`plugins/`](plugins/README.md), outside
 application assets. Copy a family folder into Nova's user plugins directory and
@@ -37,6 +37,10 @@ ENVI header/data pairs also open through Raster, with named band selection,
 source values, and available spectral/geographic metadata. See
 [Raster format support](docs/raster-plugin.md#envi-headerdata-pairs) and the
 [synthetic ENVI example](examples/data/README.md#synthetic-envi-cube).
+
+Built-in video playback opens MP4/M4V, WebM, Ogg video, MOV, and MKV containers
+with seeking, volume, fullscreen, speed, and loop controls. Codec support depends
+on the bundled decoder; see [Video support](docs/video-plugin.md).
 
 ## Development
 
