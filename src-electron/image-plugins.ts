@@ -1,4 +1,4 @@
-import { isPalsarSource } from "./image-save";
+import { isPalsarSource, isTerraSarSource } from "./image-save";
 import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
 import { validateCrop, type ImageCrop } from "../src/types/crop";
@@ -202,6 +202,7 @@ export class ImagePlugins {
         const preferred =
             nativeTiff ||
             isPalsarSource(filePath) ||
+            isTerraSarSource(filePath) ||
             [
                 ".ann",
                 ".slc",

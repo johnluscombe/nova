@@ -15,6 +15,10 @@ ALOS PALSAR and PALSAR-2 CEOS Level 1.1/1.5 products open from their native
 leader, volume, or measurement files, with saved polarization selection. See
 [CEOS support and limits](docs/scientific-imagery-plugin.md#alos-palsar--palsar-2-ceos).
 
+TerraSAR-X SSC products open from their native XML or standalone COSAR measurements,
+with complex scaling and validity-aware statistics. See
+[SSC support and limits](docs/scientific-imagery-plugin.md#terrasar-x-ssc--cosar).
+
 ![Nova workspace displaying a synthetic radar image with metadata and percentile statistics](docs/images/nova-workspace.png)
 
 _Nova displaying synthetic SICD radar data with the Metadata and Statistics panels open._

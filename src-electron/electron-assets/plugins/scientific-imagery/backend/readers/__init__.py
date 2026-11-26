@@ -98,6 +98,17 @@ def open_image_reader(file_path: PathInput) -> Reader:
         file_path: Local source product path; the input is never overwritten.
     """
 
+    from .terrasar import TerraSarReader, is_terrasar_path
+
+    if is_terrasar_path(file_path):
+        return TerraSarReader(
+            file_path,
+            _tiff_band,
+            _tiff_pixel_limit
+            if _tiff_pixel_limit is not None
+            else DEFAULT_SOURCE_PIXEL_LIMIT,
+        )
+
     from .palsar import PalsarReader, is_palsar_path
 
     if is_palsar_path(file_path):
@@ -208,6 +219,11 @@ def complex_metadata(reader: Reader) -> ScientificMetadata:
             otherwise.
     """
 
+    if reader.reader_type == ReaderType.TERRASAR:
+        from .terrasar import complex_metadata
+
+        return complex_metadata(reader)
+
     if reader.reader_type == ReaderType.PALSAR:
         from .palsar import complex_metadata
 
@@ -250,6 +266,9 @@ def image_metadata(metadata: ScientificMetadata) -> Metadata:
             interpretation.
     """
 
+    if hasattr(metadata, "terrasar"):
+        return metadata.terrasar.metadata()
+
     if hasattr(metadata, "palsar"):
         return metadata.palsar.metadata()
 
@@ -281,6 +300,9 @@ def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
         metadata: Source metadata or the format adapter used for numerical
             interpretation.
     """
+
+    if hasattr(metadata, "terrasar"):
+        return metadata.terrasar.axes()
 
     if hasattr(metadata, "palsar"):
         return metadata.palsar.axes()

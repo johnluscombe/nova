@@ -395,3 +395,49 @@ test("CEOS ZIP retains native companions and imports each product once", async (
         ).toEqual(["plain.png"]);
     });
 });
+
+test("TerraSAR-X SSC ZIP groups its COSAR measurements under the native XML", async () => {
+    await fixture(async directory => {
+        const name = "TSX1_SAR__SSC___SM_S_SRA_demo.xml";
+        const archive = path.join(directory, "ssc.zip");
+        await writeFile(
+            archive,
+            zipSync({
+                [`product/${name}`]: strToU8("<level1Product />"),
+                "product/IMAGEDATA/image_HH.cos": strToU8("HH"),
+                "product/IMAGEDATA/image_HV.cos": strToU8("HV"),
+                "product/ANNOTATION/GEOREF.xml": strToU8("<geolocationGrid />"),
+                "other.cos": strToU8("standalone")
+            })
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["cos", "safe"]),
+            ["TSX1_SAR__SSC"]
+        );
+        expect(result.errors).toEqual([]);
+        expect(
+            result.entries.map(entry => path.basename(entry.filePath)).sort()
+        ).toEqual([name, "other.cos"]);
+        const entry = result.entries.find(
+            entry => path.basename(entry.filePath) === name
+        )!;
+        expect(
+            await readFile(
+                path.join(
+                    path.dirname(entry.filePath),
+                    "IMAGEDATA/image_HV.cos"
+                ),
+                "utf8"
+            )
+        ).toBe("HV");
+        const direct = await prepareImport(
+            [path.join(path.dirname(entry.filePath), "IMAGEDATA/image_HH.cos")],
+            path.join(directory, "imports"),
+            new Set(["cos"]),
+            ["TSX1_SAR__SSC"]
+        );
+        expect(direct.entries).toHaveLength(1);
+    });
+});

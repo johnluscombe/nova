@@ -15,6 +15,7 @@ from constants import (
 )
 from readers import NISAR_EXTENSIONS, TIFF_SIGNATURES
 from readers.palsar import is_palsar_path
+from readers.terrasar import is_terrasar_path
 
 if TYPE_CHECKING:
     from contracts import (
@@ -33,7 +34,8 @@ def validate_image_source(file_path: PathInput) -> None:
         header = source.read(len(NITF_SIGNATURE))
 
         if (
-            not is_palsar_path(file_path)
+            not is_terrasar_path(file_path)
+            and not is_palsar_path(file_path)
             and Path(file_path).name.lower() != SAFE_MANIFEST_NAME
             and Path(file_path).suffix.lower() not in NISAR_EXTENSIONS
             and Path(file_path).suffix.lower()

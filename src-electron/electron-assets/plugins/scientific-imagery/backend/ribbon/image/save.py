@@ -31,6 +31,7 @@ from readers import (
 )
 from readers.derived import derived_values
 from readers.palsar import is_palsar_path
+from readers.terrasar import is_terrasar_path
 from source_context import SourceContext
 
 from ribbon.edit.color_scale import apply_colors
@@ -111,7 +112,8 @@ def is_scientific_source(source: PathInput) -> bool:
         header = stream.read(len(NITF_SIGNATURE))
 
     scientific = (
-        is_palsar_path(source)
+        is_terrasar_path(source)
+        or is_palsar_path(source)
         or Path(source).name.lower() == SAFE_MANIFEST_NAME
         or Path(source).suffix.lower() in NISAR_EXTENSIONS
         or Path(source).suffix.lower() in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)

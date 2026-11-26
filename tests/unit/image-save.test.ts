@@ -270,3 +270,35 @@ test("PALSAR Save exports a raster and rejects detached native copies", async ()
         await rm(directory, { recursive: true, force: true });
     }
 });
+
+test("TerraSAR-X SSC Save exports the selected raster without copying a detached XML", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "nova-ssc-save-"));
+    try {
+        for (const name of [
+            "TSX1_SAR__SSC___demo.xml",
+            "image_HH.cos",
+            "image_HH.cosar"
+        ]) {
+            const source = path.join(directory, name);
+            await writeFile(source, "source");
+            const saver = new ImageSaver();
+            await expect(
+                saver.save(source, async () =>
+                    path.join(directory, `copy-${name}`)
+                )
+            ).rejects.toThrow("raster visualization");
+            const output = path.join(directory, "selected.png");
+            await saver.save(
+                source,
+                async () => output,
+                async (_source, target) => {
+                    await writeFile(target, "converted");
+                }
+            );
+            expect(await readFile(output, "utf8")).toBe("converted");
+            expect(await readFile(source, "utf8")).toBe("source");
+        }
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});

@@ -52,6 +52,7 @@ class ReaderType(StringEnum):
     NATIVE_SLC = "NATIVE_SLC"
     UAVSAR = "UAVSAR"
     PALSAR = "PALSAR"
+    TERRASAR = "TERRASAR"
 
 
 class SiddContrast(StringEnum):

@@ -6,6 +6,7 @@ import {
     rasterExportExtensions,
     enviExtensions,
     isPalsarSource,
+    isTerraSarSource,
     uavsarExtensions
 } from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
@@ -552,7 +553,8 @@ async function createWindow() {
                             : extension === "safe" ||
                                 enviExtensions.has(`.${extension}`) ||
                                 uavsarExtensions.has(`.${extension}`) ||
-                                isPalsarSource(filePath)
+                                isPalsarSource(filePath) ||
+                                isTerraSarSource(filePath)
                               ? []
                               : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
@@ -565,7 +567,8 @@ async function createWindow() {
                                       )
                                     : enviExtensions.has(`.${extension}`) ||
                                         uavsarExtensions.has(`.${extension}`) ||
-                                        isPalsarSource(filePath)
+                                        isPalsarSource(filePath) ||
+                                        isTerraSarSource(filePath)
                                       ? path.join(
                                             path.dirname(filePath),
                                             `${path.parse(filePath).name}.png`

@@ -6,12 +6,13 @@ import math
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
-from urllib.parse import unquote, urlsplit
 
 import numpy as np
 from constants import DEFAULT_SOURCE_PIXEL_LIMIT
 from enums import ReaderType
 from lxml import etree
+
+from .xml_sources import read_xml, referenced_file
 
 if TYPE_CHECKING:
     from typing import Any
@@ -50,25 +51,6 @@ SAFE_MAX_FILE_REFERENCES: Final = 10_000
 SAFE_MAX_MEASUREMENTS: Final = 4096
 
 
-def read_xml(file: Path, limit: int = SAFE_MAX_XML_BYTES) -> etree._ElementTree:
-    """Parse bounded local XML without DTDs, network access, or entity expansion.
-
-    Args:
-        file: Local file being inspected.
-        limit: Maximum permitted XML file size in bytes.
-    """
-
-    if not file.is_file() or file.stat().st_size > limit:
-        raise ValueError(f"Missing or oversized SAFE XML file: {file.name}")
-
-    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
-    tree = etree.parse(str(file), parser)
-    if tree.docinfo.doctype:
-        raise ValueError("SAFE XML must not contain a document type declaration")
-
-    return tree
-
-
 def text(tree: etree._ElementTree | etree._Element, section: str, name: str) -> str:
     """Read one annotation value independently of XML namespace prefixes.
 
@@ -81,29 +63,6 @@ def text(tree: etree._ElementTree | etree._Element, section: str, name: str) -> 
     query = SAFE_ANNOTATION_VALUE_XPATH.format(section=section, name=name)
 
     return tree.xpath(query).strip()
-
-
-def referenced_file(root: Path, href: str) -> Path:
-    """Resolve manifest references within their product, rejecting remote/escaped paths.
-
-    Args:
-        root: Owning product directory or HDF5 container.
-        href: Manifest reference to a local product file.
-    """
-
-    address = urlsplit(href)
-    if address.scheme or address.netloc or address.query or address.fragment:
-        raise ValueError("SAFE references must be local product files")
-
-    name = unquote(address.path).replace("\\", "/")
-    if not name or name.startswith("/") or ":" in name or "\0" in name:
-        raise ValueError("Unsafe SAFE file reference")
-
-    file = (root / name).resolve()
-    if not file.is_relative_to(root):
-        raise ValueError("SAFE file reference escapes the product directory")
-
-    return file
 
 
 def measurements(manifest: Path) -> list[dict[str, Any]]:

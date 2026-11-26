@@ -64,6 +64,7 @@ jobs:
                   python tests/unit/python/nisar-insar-reader.test.py
                   python tests/unit/python/native-slc-reader.test.py
                   python tests/unit/python/palsar-reader.test.py
+                  python tests/unit/python/terrasar-reader.test.py
                   python tests/unit/python/uavsar-reader.test.py
                   python tests/unit/python/cphd-reader.test.py
                   python tests/unit/python/crsd-reader.test.py

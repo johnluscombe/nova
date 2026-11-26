@@ -37,6 +37,14 @@ export function isPalsarSource(source: string): boolean {
     );
 }
 
+/** SSC XML products and COSAR measurements export the selected visualization. */
+export function isTerraSarSource(source: string): boolean {
+    return (
+        [".cos", ".cosar"].includes(path.extname(source).toLowerCase()) ||
+        /^(?:TSX1|TDX1)_SAR__SSC.*\.xml$/i.test(path.basename(source))
+    );
+}
+
 /** Confirm the actual container before allowing alternate NITF filename suffixes. */
 async function isNitf(source: string): Promise<boolean> {
     const file = await open(source, "r");
@@ -116,6 +124,14 @@ export class ImageSaver {
         ) {
             throw new Error(
                 "PALSAR CEOS is a multi-file product. Choose a raster format to export the selected polarization."
+            );
+        }
+        if (
+            isTerraSarSource(sourcePath) &&
+            !rasterExportExtensions.includes(targetExtension.slice(1))
+        ) {
+            throw new Error(
+                "TerraSAR-X SSC Save exports a raster visualization. Preserve the original XML/COSAR product separately."
             );
         }
         const sameEncoding = [

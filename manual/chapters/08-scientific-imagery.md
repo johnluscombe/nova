@@ -167,3 +167,25 @@ Nova reads existing products; it does not unwrap phase, estimate coherence,
 apply phase corrections, or convert phase to displacement. Save can preserve the
 complete HDF5 source or export the current display as a raster. Try the synthetic
 `examples/data/nisar/nisar-demo-gunw.h5` example.
+
+## TerraSAR-X SSC
+
+Add the main **TSX1_SAR__SSC…xml** file with its original `IMAGEDATA` directory
+beside it, or import a ZIP containing the complete product. Individual TanDEM-X
+**TDX1_SAR__SSC…xml** products also work. Choose **Metadata → TerraSAR-X
+measurement** to select a polarization/beam layer. Nova saves the selection and
+complex scaling in the scenario.
+
+SSC measurements use the COSAR binary format. Nova supports single-burst version
+1 integer I/Q and version 2 half-float I/Q, with complex scaling, statistics,
+polygon analysis, slices, pixel values, and color scales. Invalid samples marked
+by COSAR's range or azimuth annotations are excluded from readouts and statistics.
+Standalone `.cos`/`.cosar` measurements open with their binary metadata; use the
+main XML for mission and acquisition context.
+
+Values remain uncalibrated source DN, and axes remain source pixel indices. XML
+sample spacing is shown with its original units; azimuth time is not converted
+to a distance. **Save** exports a visual raster. Native SSC cropping, SICD/SIDD
+creation, radiometric calibration, ScanSAR burst assembly, and bistatic CoSSC
+processing are unavailable. Bundled examples are synthetic; real acquisitions
+still need validation.

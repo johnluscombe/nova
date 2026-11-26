@@ -4,6 +4,8 @@
     "name": "Scientific Imagery",
     "main": "index.ts",
     "extensions": [
+        "cos",
+        "cosar",
         "ann",
         "slc",
         "mlc",
@@ -21,6 +23,8 @@
         "tiff"
     ],
     "filenamePrefixes": [
+        "TSX1_SAR__SSC",
+        "TDX1_SAR__SSC",
         "VOL-ALPSR",
         "LED-ALPSR",
         "IMG-HH-ALPSR",

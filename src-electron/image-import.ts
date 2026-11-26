@@ -430,7 +430,31 @@ export async function prepareImport(
             }
         }
     }
+    // SSC's main XML owns its IMAGEDATA measurements; ancillary XML is not an image.
+    const sscRoots = filenamePrefixes.some(prefix =>
+        /^(?:TSX1|TDX1)_SAR__SSC$/i.test(prefix)
+    )
+        ? unique
+              .filter(file =>
+                  /^(?:TSX1|TDX1)_SAR__SSC.*\.xml$/i.test(path.basename(file))
+              )
+              .map(file => path.join(path.dirname(file), "IMAGEDATA"))
+        : [];
     const images = unique.filter(file => {
+        if (
+            [".cos", ".cosar"].includes(path.extname(file).toLowerCase()) &&
+            sscRoots.some(root => {
+                const relative = path.relative(root, file);
+                return (
+                    relative !== ".." &&
+                    !relative.startsWith(`..${path.sep}`) &&
+                    !path.isAbsolute(relative)
+                );
+            })
+        ) {
+            return false;
+        }
+
         if (ceos.has(ceosKey(file))) {
             return ceos.get(ceosKey(file)) === file;
         }

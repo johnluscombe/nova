@@ -449,3 +449,43 @@ and its standard fixed-record structure. Tiny synthetic binary examples for both
 missions and supported levels are in `examples/data/palsar/`. These validate byte
 order, record offsets, companion resolution, and numerical behavior; validation
 against real acquisition products is still needed.
+
+## TerraSAR-X SSC / COSAR
+
+Open the main **TSX1_SAR__SSC…xml** product file with **Add Image**, or drop it
+into Nova. Keep its `IMAGEDATA` directory and original relative paths intact. ZIP
+import retains the XML and COSAR files and opens one widget per product. Use
+**Metadata → TerraSAR-X measurement** to select a polarization/beam layer;
+selection, scaling, and color scale persist in a scenario. Individual TanDEM-X
+`TDX1_SAR__SSC…xml` SSC products use the same reader.
+
+Standalone `.cos` and `.cosar` files also open. Their binary headers provide the
+sample encoding, dimensions, and validity annotations, but do not supply the
+mission, polarization, acquisition time, or geometry from the product XML.
+
+The reader supports single-burst COSAR version 1 (big-endian signed int16 I/Q)
+and version 2 (big-endian IEEE float16 I/Q). It preserves stored azimuth rows and
+slant-range columns, without transposing, reversing, geocoding, or deskewing.
+Both per-line range validity and per-column azimuth validity are honored. Invalid
+samples are excluded from pixel readouts, slices, and statistics; valid zero
+samples remain valid. Reads use bounded chunks and retain exact source strides.
+
+Amplitude, real, imaginary, phase, linear/log/relative power, color scales,
+percentile statistics, polygon statistics, slices, pixel values, and visual raster
+exports work on the selected measurement. The source values are uncalibrated DN:
+XML radiometric factors and the COSAR inverse SPECAN scaling rate are not applied.
+Native-product cropping, calibrated backscatter/RCS, SICD/SIDD creation,
+ScanSAR multi-burst assembly, and bistatic CoSSC processing are not implemented.
+
+Metadata retains the mission, orbit, acquisition mode/time, look direction, and
+XML sample spacing with its supplied units. SSC spacing is normally annotated in
+seconds; Nova keeps pixel axes rather than relabeling azimuth time as meters.
+**Save** exports the selected visualization as PNG, JPEG, TIFF, BMP, or WebP;
+it does not produce a replacement SSC package or copy an isolated XML file.
+
+The implementation follows DLR's [Level 1b Product Format Specification](https://sss.terrasar-x.dlr.de/docs/TX-GS-DD-3307.pdf)
+and the [GDAL COSAR implementation](https://github.com/OSGeo/gdal/blob/master/frmts/cosar/cosar_dataset.cpp).
+Examples under `examples/data/terrasar/` are explicitly synthetic. Tests compare
+valid source samples against GDAL and exercise both validity dimensions, XML
+namespace handling, missing/unsafe companions, truncation, scenario restoration,
+and exports. Real acquisition products still need validation.
