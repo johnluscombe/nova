@@ -204,9 +204,9 @@ class NativeMissionTests(unittest.TestCase):
 
                 source.write_text(
                     original.replace(
-                        'encoding="UTF-8"?>',
-                        'encoding="UTF-8"?><!DOCTYPE product '
-                        '[<!ENTITY x SYSTEM "file:///etc/passwd">]>',
+                        "<product ",
+                        '<!DOCTYPE product [<!ENTITY x SYSTEM "file:///etc/passwd">]><product ',
+                        1,
                     )
                 )
                 with self.assertRaisesRegex(ValueError, "document type"):

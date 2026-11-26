@@ -5,23 +5,13 @@ import warnings
 
 import numpy as np
 import rasterio
+from lxml import etree
+from lxml.builder import ElementMaker
 
 ROOT = Path(__file__).resolve().parent
 POLARIZATIONS = ("HH", "HV")
 IQ_COMPONENT_BITS = 16
 IQ_COMPONENT_MASK = 0xFFFF
-
-PROCESSING_XML = (
-    "<imageGenerationParameters>"
-    "<generalProcessingInformation>"
-    "<productType>SLC</productType>"
-    "</generalProcessingInformation>"
-    "<sarProcessingInformation>"
-    "<zeroDopplerTimeFirstLine>2024-01-01T00:00:00Z</zeroDopplerTimeFirstLine>"
-    "<zeroDopplerTimeLastLine>2024-01-01T00:00:01Z</zeroDopplerTimeLastLine>"
-    "</sarProcessingInformation>"
-    "</imageGenerationParameters>"
-)
 
 
 def write_measurement(
@@ -65,75 +55,123 @@ def write_measurement(
                 image.write(packed_samples, 1)
 
 
-def source_attributes_xml(satellite: str) -> str:
-    """Describe the synthetic mission and its two polarization channels.
+class ProductXml:
+    """Build the native product tree with namespace-aware lxml elements."""
 
-    Args:
-        satellite: Mission-specific satellite identifier.
-    """
+    def __init__(self, mission: str) -> None:
+        """Configure the mission's namespace and element factory.
 
-    return (
-        "<sourceAttributes>"
-        f"<satellite>{satellite}</satellite>"
-        "<radarParameters>"
-        "<polarizations>HH HV</polarizations>"
-        "<acquisitionType>Fine</acquisitionType>"
-        "</radarParameters>"
-        "</sourceAttributes>"
-    )
+        Args:
+            mission: Mission identifier used in the native namespace.
+        """
 
-
-def image_attributes_xml(mission: str, width: int, height: int) -> str:
-    """Describe native raster dimensions and references in the mission's XML layout.
-
-    Args:
-        mission: RS2 for RADARSAT-2, otherwise the RCM layout is used.
-        width: Number of source samples per image line.
-        height: Number of source image lines.
-    """
-
-    if mission == "RS2":
-        references = "".join(
-            f'<fullResolutionImageData pole="{polarization}">'
-            f"image_{polarization}.tif"
-            "</fullResolutionImageData>"
-            for polarization in POLARIZATIONS
-        )
-        return (
-            "<imageAttributes>"
-            "<rasterAttributes>"
-            f"<numberOfSamplesPerLine>{width}</numberOfSamplesPerLine>"
-            f"<numberofLines>{height}</numberofLines>"
-            "<bitsPerSample>16</bitsPerSample>"
-            "<dataType>Complex</dataType>"
-            "</rasterAttributes>"
-            f"{references}"
-            "</imageAttributes>"
+        self.mission = mission
+        namespace = f"http://www.rsi.ca/{mission.lower()}/prod/xml/schemas"
+        self.elements = ElementMaker(
+            namespace=namespace, nsmap={None: namespace}
         )
 
-    references = "".join(
-        f'<ipdf pole="{polarization}">'
-        f"../imagery/image_{polarization}.tif"
-        "</ipdf>"
-        for polarization in POLARIZATIONS
-    )
-    return (
-        "<sceneAttributes>"
-        "<numberOfEntries>1</numberOfEntries>"
-        "<imageAttributes>"
-        f"<samplesPerLine>{width}</samplesPerLine>"
-        f"<numLines>{height}</numLines>"
-        f"{references}"
-        "</imageAttributes>"
-        "</sceneAttributes>"
-        "<imageReferenceAttributes>"
-        "<rasterAttributes>"
-        "<sampleType>Complex</sampleType>"
-        "<dataType>Integer</dataType>"
-        "<bitsPerSample>16</bitsPerSample>"
-        "</rasterAttributes>"
-        "</imageReferenceAttributes>"
-    )
+    def source_attributes(self) -> etree._Element:
+        """Describe the satellite and its two polarization channels."""
+
+        element = self.elements
+        satellite = "RADARSAT-2" if self.mission == "RS2" else "RCM1"
+        return element.sourceAttributes(
+            element.satellite(satellite),
+            element.radarParameters(
+                element.polarizations(" ".join(POLARIZATIONS)),
+                element.acquisitionType("Fine"),
+            ),
+        )
+
+    def processing_information(self) -> etree._Element:
+        """Describe the synthetic SLC processing and acquisition times."""
+
+        element = self.elements
+        return element.imageGenerationParameters(
+            element.generalProcessingInformation(element.productType("SLC")),
+            element.sarProcessingInformation(
+                element.zeroDopplerTimeFirstLine("2024-01-01T00:00:00Z"),
+                element.zeroDopplerTimeLastLine("2024-01-01T00:00:01Z"),
+            ),
+        )
+
+    def image_attributes(self, width: int, height: int) -> list[etree._Element]:
+        """Build the mission-specific raster description and measurement references.
+
+        Args:
+            width: Number of source samples per line.
+            height: Number of source image lines.
+        """
+
+        element = self.elements
+        if self.mission == "RS2":
+            return [
+                element.imageAttributes(
+                    element.rasterAttributes(
+                        element.numberOfSamplesPerLine(str(width)),
+                        element.numberofLines(str(height)),
+                        element.bitsPerSample("16"),
+                        element.dataType("Complex"),
+                    ),
+                    *(
+                        element.fullResolutionImageData(
+                            f"image_{polarization}.tif", pole=polarization
+                        )
+                        for polarization in POLARIZATIONS
+                    ),
+                )
+            ]
+
+        return [
+            element.sceneAttributes(
+                element.numberOfEntries("1"),
+                element.imageAttributes(
+                    element.samplesPerLine(str(width)),
+                    element.numLines(str(height)),
+                    *(
+                        element.ipdf(
+                            f"../imagery/image_{polarization}.tif",
+                            pole=polarization,
+                        )
+                        for polarization in POLARIZATIONS
+                    ),
+                ),
+            ),
+            element.imageReferenceAttributes(
+                element.rasterAttributes(
+                    element.sampleType("Complex"),
+                    element.dataType("Integer"),
+                    element.bitsPerSample("16"),
+                ),
+            ),
+        ]
+
+    def write(self, destination: Path, width: int, height: int) -> None:
+        """Serialize a complete native XML document with readable indentation.
+
+        Args:
+            destination: Main product.xml destination.
+            width: Number of source samples per line.
+            height: Number of source image lines.
+        """
+
+        root = self.elements.product(
+            self.source_attributes(),
+            self.processing_information(),
+            *self.image_attributes(width, height),
+        )
+        root.addprevious(
+            etree.Comment(
+                " Synthetic Nova numerical fixture; not a real acquisition. "
+            )
+        )
+        etree.ElementTree(root).write(
+            str(destination),
+            encoding="UTF-8",
+            xml_declaration=True,
+            pretty_print=True,
+        )
 
 
 def write_product(
@@ -170,18 +208,8 @@ def write_product(
         )
 
     # RCM references sibling imagery from metadata/product.xml; RS2 is flat.
-    satellite = "RADARSAT-2" if mission == "RS2" else "RCM1"
-    source = source_attributes_xml(satellite)
-    body = image_attributes_xml(mission, width, height)
     entry = metadata_directory / "product.xml"
-    product_xml = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        "<!-- Synthetic Nova numerical fixture; not a real acquisition. -->\n"
-        f'<product xmlns="http://www.rsi.ca/{mission.lower()}/prod/xml/schemas">'
-        f"{source}{PROCESSING_XML}{body}"
-        "</product>"
-    )
-    entry.write_text(product_xml, encoding="utf-8")
+    ProductXml(mission).write(entry, width, height)
 
     return entry
 

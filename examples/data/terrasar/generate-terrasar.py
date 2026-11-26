@@ -7,6 +7,8 @@ from pathlib import Path
 import struct
 
 import numpy as np
+from lxml import etree
+from lxml.builder import ElementMaker
 
 ROOT = Path(__file__).resolve().parent
 FILLER = 0x7F7F7F7F
@@ -79,10 +81,144 @@ def write_cosar(
     file.write_bytes(data)
 
 
+class ProductXml:
+    """Build the synthetic SSC product tree with namespace-aware lxml elements."""
+
+    def __init__(self, mission: str) -> None:
+        """Configure the mission annotation and synthetic product namespace.
+
+        Args:
+            mission: Mission identifier, TSX-1 or TDX-1.
+        """
+
+        self.mission = mission
+        namespace = "urn:nova:synthetic:terrasar"
+        self.elements = ElementMaker(
+            namespace=namespace, nsmap={None: namespace}
+        )
+
+    def product_components(
+        self, measurements: list[tuple[str, str]]
+    ) -> etree._Element:
+        """Reference the ordered polarization measurements in IMAGEDATA.
+
+        Args:
+            measurements: Polarization and COSAR filename pairs in layer order.
+        """
+
+        element = self.elements
+        return element.productComponents(
+            *(
+                element.imageData(
+                    element.polLayer(polarization),
+                    element.file(
+                        element.location(
+                            element.path("IMAGEDATA"),
+                            element.filename(filename),
+                        ),
+                    ),
+                    layerIndex=str(layer_index),
+                )
+                for layer_index, (polarization, filename) in enumerate(
+                    measurements, 1
+                )
+            )
+        )
+
+    def mission_info(self) -> etree._Element:
+        """Describe the synthetic mission and orbit."""
+
+        element = self.elements
+        return element.missionInfo(
+            element.mission(self.mission),
+            element.absOrbit("0"),
+            element.orbitDirection("ASCENDING"),
+        )
+
+    def acquisition_info(self) -> etree._Element:
+        """Describe the Stripmap acquisition and look direction."""
+
+        element = self.elements
+        return element.acquisitionInfo(
+            element.imagingMode("SM"),
+            element.lookDirection("RIGHT"),
+        )
+
+    def image_data_info(self, width: int, height: int) -> etree._Element:
+        """Describe COSAR dimensions and sample spacing with explicit units.
+
+        Args:
+            width: Number of source slant-range columns.
+            height: Number of source azimuth rows.
+        """
+
+        element = self.elements
+        return element.imageDataInfo(
+            element.imageDataType("COMPLEX"),
+            element.imageDataFormat("COSAR"),
+            element.imageRaster(
+                element.numberOfRows(str(height)),
+                element.numberOfColumns(str(width)),
+                element.rowSpacing("0.00000002", units="s"),
+                element.columnSpacing("0.0001", units="s"),
+            ),
+        )
+
+    def scene_info(self) -> etree._Element:
+        """Describe the synthetic scene's acquisition time interval."""
+
+        element = self.elements
+        return element.sceneInfo(
+            element.start(element.timeUTC("2024-01-01T00:00:00Z")),
+            element.stop(element.timeUTC("2024-01-01T00:00:01Z")),
+        )
+
+    def write(
+        self,
+        destination: Path,
+        measurements: list[tuple[str, str]],
+        width: int,
+        height: int,
+    ) -> None:
+        """Serialize the complete SSC product with readable indentation.
+
+        Args:
+            destination: Native SSC product XML destination.
+            measurements: Polarization and COSAR filename pairs in layer order.
+            width: Number of source slant-range columns.
+            height: Number of source azimuth rows.
+        """
+
+        element = self.elements
+        root = element.level1Product(
+            self.product_components(measurements),
+            element.productInfo(
+                self.mission_info(),
+                self.acquisition_info(),
+                element.productVariantInfo(element.productType("SSC")),
+                self.image_data_info(width, height),
+                self.scene_info(),
+            ),
+        )
+        etree.ElementTree(root).write(
+            str(destination),
+            encoding="UTF-8",
+            xml_declaration=True,
+            pretty_print=True,
+        )
+
+
 def write_product(
     directory: Path, version: int = 1, width: int = 32, height: int = 24
 ) -> Path:
-    """Write an SSC main XML and two referenced polarization measurements."""
+    """Write an SSC main XML and two referenced polarization measurements.
+
+    Args:
+        directory: Destination product directory, created if needed.
+        version: COSAR encoding version; version 1 uses TSX and version 2 uses TDX.
+        width: Number of source columns in each measurement.
+        height: Number of source rows in each measurement.
+    """
 
     directory.mkdir(parents=True, exist_ok=True)
     satellite = "TSX1" if version == 1 else "TDX1"
@@ -91,58 +227,16 @@ def write_product(
         f"{satellite}_SAR__SSC___SM_S_SRA_20240101T000000_20240101T000001.xml"
     )
 
-    components = []
+    measurements = []
     for layer, polarization in enumerate(("HH", "HV")):
-        measurement = f"image_{polarization}.cos"
+        filename = f"image_{polarization}.cos"
         write_cosar(
-            directory / "IMAGEDATA" / measurement, version, width, height, layer
+            directory / "IMAGEDATA" / filename, version, width, height, layer
         )
-        components.append(
-            f'<imageData layerIndex="{layer + 1}">'
-            f"<polLayer>{polarization}</polLayer>"
-            "<file><location><path>IMAGEDATA</path>"
-            f"<filename>{measurement}</filename>"
-            "</location></file></imageData>"
-        )
-
-    mission_info = (
-        f"<missionInfo><mission>{mission}</mission>"
-        "<absOrbit>0</absOrbit><orbitDirection>ASCENDING</orbitDirection>"
-        "</missionInfo>"
-    )
-    acquisition_info = (
-        "<acquisitionInfo><imagingMode>SM</imagingMode>"
-        "<lookDirection>RIGHT</lookDirection></acquisitionInfo>"
-    )
-    image_data_info = (
-        "<imageDataInfo><imageDataType>COMPLEX</imageDataType>"
-        "<imageDataFormat>COSAR</imageDataFormat><imageRaster>"
-        f"<numberOfRows>{height}</numberOfRows>"
-        f"<numberOfColumns>{width}</numberOfColumns>"
-        '<rowSpacing units="s">0.00000002</rowSpacing>'
-        '<columnSpacing units="s">0.0001</columnSpacing>'
-        "</imageRaster></imageDataInfo>"
-    )
-    scene_info = (
-        "<sceneInfo><start><timeUTC>2024-01-01T00:00:00Z</timeUTC></start>"
-        "<stop><timeUTC>2024-01-01T00:00:01Z</timeUTC></stop></sceneInfo>"
-    )
+        measurements.append((polarization, filename))
 
     source = directory / name
-    source.write_text(
-        f"""<?xml version="1.0" encoding="UTF-8"?>
-<level1Product xmlns="urn:nova:synthetic:terrasar">
-  <productComponents>{"".join(components)}</productComponents>
-  <productInfo>
-    {mission_info}
-    {acquisition_info}
-    <productVariantInfo><productType>SSC</productType></productVariantInfo>
-    {image_data_info}
-    {scene_info}
-  </productInfo>
-</level1Product>""",
-        encoding="utf-8",
-    )
+    ProductXml(mission).write(source, measurements, width, height)
 
     return source
 
