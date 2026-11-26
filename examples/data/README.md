@@ -7,6 +7,7 @@ into Nova. Keep paired files and SAFE directories intact.
 
 | Folder       | Open                                                 | Demonstrates                                                           |
 | ------------ | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `palsar/`    | `LED-`, `VOL-`, or `IMG-` in each subdirectory       | ALOS PALSAR / PALSAR-2 CEOS Level 1.1 I/Q and Level 1.5 detected DN    |
 | `uavsar/`    | `synthetic-polsar.ann`                               | Four complex SLC channels and six MLC/GRD covariance terms each        |
 | `capella/`   | `synthetic-capella-slc.tif`                          | Native complex TIFF with embedded metadata                             |
 | `iceye/`     | `.h5` or complex `.tif`                              | Legacy I/Q and explicit complex-band COG layouts                       |
@@ -36,7 +37,8 @@ Generators therefore require a complete repository checkout. SAFE and NISAR
 examples are minimal reader demonstrations, not certified mission products.
 
 To exercise ZIP import, ZIP a complete SAFE directory or ENVI pair; do not ZIP
-just the measurement TIFF or binary data. Scenario files are workspace databases,
+just the measurement TIFF or binary data. For CEOS, ZIP the complete product
+directory, including its leader and polarization files. Scenario files are workspace databases,
 not image formats: create one locally so its source paths match your checkout.
 
 ## Synthetic radar product chain

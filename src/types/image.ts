@@ -39,6 +39,9 @@ export interface ImagePluginManifest {
     /** Supported lowercase filename suffixes without a leading dot. */
     extensions: string[];
 
+    /** Literal, case-insensitive native filename prefixes (for example IMG-). */
+    filenamePrefixes?: string[];
+
     ribbon?: PluginRibbon;
 
     /** Plugin-specific settings, such as the Python interpreter path. */

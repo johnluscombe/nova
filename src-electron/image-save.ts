@@ -30,6 +30,13 @@ export const rasterExportExtensions = [
     "webp"
 ];
 
+/** Native CEOS products consist of a leader and one or more measurements. */
+export function isPalsarSource(source: string): boolean {
+    return /^(?:VOL-|LED-|IMG-(?:HH|HV|VH|VV)-)(?:ALPSR|ALOS2)/i.test(
+        path.basename(source)
+    );
+}
+
 /** Confirm the actual container before allowing alternate NITF filename suffixes. */
 async function isNitf(source: string): Promise<boolean> {
     const file = await open(source, "r");
@@ -101,6 +108,14 @@ export class ImageSaver {
         ) {
             throw new Error(
                 "SAFE is a multi-file product. Choose a raster format to export the selected measurement."
+            );
+        }
+        if (
+            isPalsarSource(sourcePath) &&
+            !rasterExportExtensions.includes(targetExtension.slice(1))
+        ) {
+            throw new Error(
+                "PALSAR CEOS is a multi-file product. Choose a raster format to export the selected polarization."
             );
         }
         const sameEncoding = [

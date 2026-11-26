@@ -5,6 +5,7 @@ import {
     ImageSaver,
     rasterExportExtensions,
     enviExtensions,
+    isPalsarSource,
     uavsarExtensions
 } from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
@@ -550,7 +551,8 @@ async function createWindow() {
                             ? [...new Set([extension, "nitf", "ntf"])]
                             : extension === "safe" ||
                                 enviExtensions.has(`.${extension}`) ||
-                                uavsarExtensions.has(`.${extension}`)
+                                uavsarExtensions.has(`.${extension}`) ||
+                                isPalsarSource(filePath)
                               ? []
                               : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
@@ -562,7 +564,8 @@ async function createWindow() {
                                           `${path.basename(path.dirname(filePath), path.extname(path.dirname(filePath)))}.png`
                                       )
                                     : enviExtensions.has(`.${extension}`) ||
-                                        uavsarExtensions.has(`.${extension}`)
+                                        uavsarExtensions.has(`.${extension}`) ||
+                                        isPalsarSource(filePath)
                                       ? path.join(
                                             path.dirname(filePath),
                                             `${path.parse(filePath).name}.png`
@@ -884,10 +887,16 @@ async function createWindow() {
                 }
 
                 const extensions = new Set(
-                    imagePlugins.filters.flatMap(filter => filter.extensions)
+                    imagePlugins.status.plugins.flatMap(
+                        plugin => plugin.extensions
+                    )
                 );
 
-                if (!extensions.size) {
+                const filenamePrefixes = imagePlugins.status.plugins.flatMap(
+                    plugin => plugin.filenamePrefixes ?? []
+                );
+
+                if (!extensions.size && !filenamePrefixes.length) {
                     throw new Error(
                         "Install an image plugin before opening images."
                     );
@@ -900,7 +909,9 @@ async function createWindow() {
                               filters: [
                                   {
                                       name: "Images, ZIP and metadata",
-                                      extensions: [...extensions, "zip", "json"]
+                                      extensions: filenamePrefixes.length
+                                          ? ["*"]
+                                          : [...extensions, "zip", "json"]
                                   },
                                   ...imagePlugins.filters,
                                   { name: "ZIP archives", extensions: ["zip"] },
@@ -934,7 +945,8 @@ async function createWindow() {
                 const batch = await prepareImport(
                     selected.filePaths,
                     path.join(app.getPath("userData"), "imports"),
-                    extensions
+                    extensions,
+                    filenamePrefixes
                 );
 
                 if (batch.entries.length > 1000) {

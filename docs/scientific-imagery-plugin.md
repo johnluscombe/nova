@@ -407,3 +407,45 @@ Scientific Imagery. See [supported layouts and limitations](native-slc.md).
 
 UAVSAR SLC, MLC, and GRD products can be opened through their annotation or a
 referenced raster. See [UAVSAR supported products and numerical meanings](uavsar-plugin.md).
+
+## ALOS PALSAR / PALSAR-2 CEOS
+
+Open a native **LED-**, **VOL-**, or **IMG-HH/HV/VH/VV-** file with **Add Image**,
+or drop it into Nova. Keep the matching leader and image files beside one another,
+with their original names. A ZIP containing the complete product also works:
+Nova retains the companion files and opens one widget per product. Native CEOS
+names have unconventional suffixes, so the initial image picker allows all files;
+the installed decoders still validate the selected input.
+
+Supported JAXA layouts:
+
+| Product                   | Stored samples                | Available interpretation                                     |
+| ------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| ALOS PALSAR Level 1.1     | Big-endian float32 I/Q        | Amplitude, real, imaginary, phase, linear/log/relative power |
+| ALOS-2 PALSAR-2 Level 1.1 | Big-endian float32 I/Q        | The same complex scaling options                             |
+| Either mission, Level 1.5 | Big-endian uint16 detected DN | Original source intensity                                    |
+
+Use **Metadata → PALSAR polarization** to select HH, HV, VH, or VV when present.
+The first available polarization is selected initially, including when opening an
+individual IMG file. Selection, scaling, and color scale are saved in the scenario.
+Pixel Values, Slice, Statistics, polygon statistics, and raster exports use the
+selected polarization's original samples. Source reads are chunked and preserve
+exact row/column strides; they do not read the whole measurement into memory.
+
+Metadata includes the product level, mission, sensor, acquisition time, orbit,
+and supplied pixel/line spacing. Axes remain source pixel indices: Nova does not
+infer map coordinates or absolute range from spacing alone. Radiometric calibration
+is not applied, and calibrated backscatter/RCS scaling is not offered.
+
+**Save** exports the current visualization as PNG, JPEG, TIFF, BMP, or WebP. It does
+not copy an isolated leader or image and claim to preserve the CEOS product.
+Native cropping, SICD/SIDD creation, Level 1.0/2.1/3.1, ERSDAC/Vexcel variants,
+compressed covariance products, multi-record lines, and ScanSAR split-beam
+assembly are outside this reader's supported scope. Unsupported layouts are
+rejected rather than interpreted as ordinary raster data.
+
+The reader follows JAXA's [PALSAR-2 CEOS format description](https://www.eorc.jaxa.jp/ALOS-2/en/doc/fdata/PALSAR-2_xx_Format_CEOS_E_r.pdf)
+and its standard fixed-record structure. Tiny synthetic binary examples for both
+missions and supported levels are in `examples/data/palsar/`. These validate byte
+order, record offsets, companion resolution, and numerical behavior; validation
+against real acquisition products is still needed.

@@ -492,3 +492,19 @@ See `examples/plugins/python/` for a complete Pillow-backed `.pyimg` plugin.
 Copy the entire folder to Nova's user plugins directory, restart, and open its
 `example.pyimg` file in a scenario. Its first open installs Pillow into its own
 cache; users do not need to install or configure Python themselves.
+
+### Native filenames without conventional extensions
+
+A manifest may declare `filenamePrefixes`, an optional list of literal,
+case-insensitive basename prefixes, alongside `extensions`. For example:
+
+```json
+"filenamePrefixes": ["LED-ALOS2", "IMG-HH-ALOS2"]
+```
+
+Prefixes contain 2–64 ASCII letters, digits, underscores, or hyphens; at most 32
+are allowed. They are not regular expressions or paths. A prefix-only image
+plugin still needs an `open` handler. Matching inputs are routed to that plugin
+and retained during ZIP extraction. A native file picker uses an all-files filter
+for these plugins because Electron cannot filter by basename prefix. This does
+not make unsupported files eligible for import or skip decoder validation.

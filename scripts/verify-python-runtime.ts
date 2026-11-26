@@ -82,6 +82,10 @@ try {
     );
     for (const sample of [
         "uavsar/synthetic-polsar.ann",
+        "palsar/alos-l1.1/LED-ALPSR000000000-P1.1__A",
+        "palsar/alos2-l1.1/LED-ALOS2000000000-240101-UBSL1.1__A",
+        "palsar/alos-l1.5/LED-ALPSR000000000-P1.5__A",
+        "palsar/alos2-l1.5/LED-ALOS2000000000-240101-UBSL1.5__A",
         "sicd/point-target.sicd",
         "sidd/point-target.sidd",
         "cphd/point-target.cphd",

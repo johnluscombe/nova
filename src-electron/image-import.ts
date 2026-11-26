@@ -179,7 +179,8 @@ function safeEntry(name: string): string {
 export async function extractImages(
     archive: string,
     importsDirectory: string,
-    extensions: Set<string>
+    extensions: Set<string>,
+    filenamePrefixes: string[] = []
 ): Promise<string[]> {
     const destination = path.join(importsDirectory, randomUUID());
 
@@ -212,6 +213,16 @@ export async function extractImages(
             if (
                 extension !== "json" &&
                 !extensions.has(extension) &&
+                !filenamePrefixes.some(prefix =>
+                    path
+                        .basename(name)
+                        .toLowerCase()
+                        .startsWith(prefix.toLowerCase())
+                ) &&
+                !(
+                    filenamePrefixes.length &&
+                    /^TRL-(?:ALPSR|ALOS2)/i.test(path.basename(name))
+                ) &&
                 !(extensions.has("hdr") && extension === "") &&
                 !(extensions.has("safe") && extension === "xml")
             ) {
@@ -327,7 +338,8 @@ export async function extractImages(
 export async function prepareImport(
     paths: string[],
     importsDirectory: string,
-    extensions: Set<string>
+    extensions: Set<string>,
+    filenamePrefixes: string[] = []
 ) {
     const files: string[] = [];
     const errors: string[] = [];
@@ -336,7 +348,12 @@ export async function prepareImport(
         try {
             if (path.extname(file).toLowerCase() === ".zip") {
                 files.push(
-                    ...(await extractImages(file, importsDirectory, extensions))
+                    ...(await extractImages(
+                        file,
+                        importsDirectory,
+                        extensions,
+                        filenamePrefixes
+                    ))
                 );
             } else {
                 files.push(
@@ -378,7 +395,55 @@ export async function prepareImport(
     const uavsarFiles = extensions.has("ann")
         ? await uavsarReferences(unique)
         : new Set<string>();
+    // Each CEOS product owns its leader, volume, trailer and polarization images.
+    const ceos = new Map<string, string>();
+    const ceosKey = (file: string) =>
+        path
+            .join(
+                path.dirname(file),
+                path
+                    .basename(file)
+                    .replace(/^(?:VOL-|LED-|IMG-(?:HH|HV|VH|VV)-)/i, "")
+            )
+            .toLowerCase();
+    for (const file of unique) {
+        if (
+            /^(?:VOL-|LED-|IMG-(?:HH|HV|VH|VV)-)(?:ALPSR|ALOS2)/i.test(
+                path.basename(file)
+            ) &&
+            filenamePrefixes.some(prefix =>
+                path
+                    .basename(file)
+                    .toLowerCase()
+                    .startsWith(prefix.toLowerCase())
+            )
+        ) {
+            const key = ceosKey(file);
+            const rank = (value: string) =>
+                /^LED-/i.test(path.basename(value))
+                    ? 2
+                    : /^VOL-/i.test(path.basename(value))
+                      ? 1
+                      : 0;
+            if (!ceos.has(key) || rank(file) > rank(ceos.get(key)!)) {
+                ceos.set(key, file);
+            }
+        }
+    }
     const images = unique.filter(file => {
+        if (ceos.has(ceosKey(file))) {
+            return ceos.get(ceosKey(file)) === file;
+        }
+        if (
+            filenamePrefixes.some(prefix =>
+                path
+                    .basename(file)
+                    .toLowerCase()
+                    .startsWith(prefix.toLowerCase())
+            )
+        ) {
+            return true;
+        }
         if (uavsarFiles.has(file)) {
             return false;
         }

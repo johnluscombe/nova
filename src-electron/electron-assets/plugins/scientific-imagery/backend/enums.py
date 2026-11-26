@@ -51,6 +51,7 @@ class ReaderType(StringEnum):
     SENTINEL1 = "SENTINEL1"
     NATIVE_SLC = "NATIVE_SLC"
     UAVSAR = "UAVSAR"
+    PALSAR = "PALSAR"
 
 
 class SiddContrast(StringEnum):

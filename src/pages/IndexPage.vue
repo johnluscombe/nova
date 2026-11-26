@@ -193,8 +193,10 @@ const pluginStatus = ref<ImagePluginStatus | null>(null);
 const imageContext = ref<ImageContext>({ available: false, scientific: false });
 const hasImageDecoders = computed(
     () =>
-        pluginStatus.value?.plugins.some(plugin => plugin.extensions.length) ??
-        false
+        pluginStatus.value?.plugins.some(
+            plugin =>
+                plugin.extensions.length || plugin.filenamePrefixes?.length
+        ) ?? false
 );
 
 /**

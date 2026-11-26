@@ -500,8 +500,10 @@ watch(
 
 const hasImageDecoders = computed(
     () =>
-        pluginStatus.value?.plugins.some(plugin => plugin.extensions.length) ??
-        false
+        pluginStatus.value?.plugins.some(
+            plugin =>
+                plugin.extensions.length || plugin.filenamePrefixes?.length
+        ) ?? false
 );
 const pluginTabs = computed(() =>
     (pluginStatus.value?.plugins ?? []).flatMap(plugin =>

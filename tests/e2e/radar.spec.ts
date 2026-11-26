@@ -1926,3 +1926,84 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
         await expect.poll(() => existsSync(output)).toBe(true);
     });
 }
+
+for (const level of ["1.1", "1.5"]) {
+    test(`PALSAR CEOS Level ${level} polarization restores and exports`, async ({
+        application,
+        profile
+    }) => {
+        const sourceDirectory = path.resolve(
+            `examples/data/palsar/${level === "1.1" ? "alos2" : "alos"}-l${level}`
+        );
+        const name = readdirSync(sourceDirectory).find(name =>
+            name.startsWith("LED-")
+        )!;
+        const source = path.join(sourceDirectory, name);
+        let input = source;
+        if (level === "1.1") {
+            input = path.join(profile, "palsar.zip");
+            const { zipSync } = await import("fflate");
+            const { writeFile } = await import("node:fs/promises");
+            await writeFile(
+                input,
+                zipSync(
+                    Object.fromEntries(
+                        readdirSync(sourceDirectory).map(file => [
+                            file,
+                            readFileSync(path.join(sourceDirectory, file))
+                        ])
+                    )
+                )
+            );
+        }
+        const page = await application.firstWindow();
+        const scenario = await createScenario(application, page, profile);
+        await chooseFile(application, input);
+        await clickRibbon(page, "Add Image");
+        const image = page.getByRole("article", { name, exact: true });
+        const preview = image.getByRole("img", { name, exact: true });
+        await expect(preview).toBeVisible();
+        await expect(page.getByRole("article")).toHaveCount(1);
+        await clickRibbon(page, "Metadata");
+        await expect(image).toContainText(
+            level === "1.1" ? "ALOS-2 PALSAR-2 CEOS" : "ALOS PALSAR CEOS"
+        );
+        const selector = image.getByRole("combobox", {
+            name: "PALSAR polarization"
+        });
+        await selector.click();
+        await page.getByRole("option", { name: "HV", exact: true }).click();
+        await expect(selector).toHaveValue("HV");
+        if (level === "1.1") {
+            await clickRibbon(page, "Scaling");
+            await page
+                .getByRole("menuitemradio", { name: "Imaginary", exact: true })
+                .click();
+            await expect(image).toContainText("Imaginary component");
+        }
+        for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            await selectRibbonFor(page, action);
+            await expect(
+                page.getByRole("button", { name: action, exact: true })
+            ).toBeDisabled();
+        }
+        await clickRibbon(page, "Close");
+        await chooseFile(application, scenario);
+        await clickRibbon(page, "Open");
+        await expect(preview).toBeVisible();
+        await clickRibbon(page, "Metadata");
+        await expect(selector).toHaveValue("HV");
+        if (level === "1.1") {
+            await expect(image).toContainText("Imaginary component");
+        }
+        const output = path.join(profile, "palsar.png");
+        await application.evaluate(({ dialog }, filePath) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+        }, output);
+        await clickRibbon(page, "Save");
+        await expect.poll(() => existsSync(output)).toBe(true);
+        expect(readFileSync(output).subarray(0, 8)).toEqual(
+            Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+        );
+    });
+}

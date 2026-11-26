@@ -1341,3 +1341,30 @@ test("plugins receive lazy shared Python services through initialize", () =>
             resolver: "function"
         });
     }));
+
+test("native filename prefixes route extensionless products and remain validated", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "ceos",
+            `export default { open() { return { width: 8, height: 4 }; } };`,
+            { extensions: [], filenamePrefixes: ["LED-ALOS2"] }
+        );
+        assert.equal((await host.reload()).plugins.length, 1);
+        const file = path.join(
+            directory,
+            "led-alos2000000000-240101-UBSL1.1__A"
+        );
+        assert.equal((await host.open(file)).pluginId, "ceos");
+        assert.ok(host.filters.some(filter => filter.extensions.includes("*")));
+        await assert.rejects(
+            host.open(path.join(directory, "unknown.bin")),
+            /No installed image plugin/
+        );
+        await plugin(directory, "bad-prefix", `export default { open() {} };`, {
+            filenamePrefixes: ["../"]
+        });
+        const status = await host.reload();
+        assert.equal(status.plugins.length, 1);
+        assert.match(status.errors.join(" "), /Invalid image plugin manifest/);
+    }));

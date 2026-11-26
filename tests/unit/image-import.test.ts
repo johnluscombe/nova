@@ -336,3 +336,62 @@ test("UAVSAR ZIP retains annotation and polarimetric rasters but opens one produ
         ).toEqual(Buffer.from([3]));
     });
 });
+
+test("CEOS ZIP retains native companions and imports each product once", async () => {
+    await fixture(async directory => {
+        const product = "ALOS2000000000-240101-UBSL1.1__A";
+        const other = "ALPSR000000000-P1.5__A";
+        const archive = path.join(directory, "ceos.zip");
+        const prefixes = [
+            "VOL-ALOS2",
+            "LED-ALOS2",
+            "IMG-HH-ALOS2",
+            "IMG-HV-ALOS2",
+            "IMG-HH-ALPSR"
+        ];
+        await writeFile(
+            archive,
+            zipSync(
+                Object.fromEntries([
+                    ...["VOL-", "LED-", "IMG-HH-", "IMG-HV-", "TRL-"].map(
+                        prefix => [`ceos/${prefix}${product}`, strToU8(prefix)]
+                    ),
+                    [`ceos/IMG-HH-${other}`, strToU8("other")],
+                    ["ceos/notes.exe", strToU8("ignored")],
+                    ["plain.png", strToU8("png")]
+                ])
+            )
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["png"]),
+            prefixes
+        );
+        expect(result.errors).toEqual([]);
+        expect(
+            result.entries.map(entry => path.basename(entry.filePath)).sort()
+        ).toEqual([`IMG-HH-${other}`, `LED-${product}`, "plain.png"]);
+        const entry = result.entries.find(entry =>
+            path.basename(entry.filePath).startsWith("LED-")
+        )!;
+        expect((await readdir(path.dirname(entry.filePath))).sort()).toEqual(
+            [
+                `IMG-HH-${other}`,
+                `IMG-HH-${product}`,
+                `IMG-HV-${product}`,
+                `LED-${product}`,
+                `TRL-${product}`,
+                `VOL-${product}`
+            ].sort()
+        );
+        const withoutPlugin = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["png"])
+        );
+        expect(
+            withoutPlugin.entries.map(entry => path.basename(entry.filePath))
+        ).toEqual(["plain.png"]);
+    });
+});

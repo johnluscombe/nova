@@ -11,6 +11,10 @@ NISAR RSLC/GSLC imagery and GCOV diagonal backscatter layers are supported throu
 Scientific Imagery, with saved frequency/polarization selection. See
 [NISAR support](docs/nisar-plugin.md) for setup, examples, and processing limits.
 
+ALOS PALSAR and PALSAR-2 CEOS Level 1.1/1.5 products open from their native
+leader, volume, or measurement files, with saved polarization selection. See
+[CEOS support and limits](docs/scientific-imagery-plugin.md#alos-palsar--palsar-2-ceos).
+
 ![Nova workspace displaying a synthetic radar image with metadata and percentile statistics](docs/images/nova-workspace.png)
 
 _Nova displaying synthetic SICD radar data with the Metadata and Statistics panels open._

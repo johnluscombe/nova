@@ -37,9 +37,13 @@
                               'UAVSAR'
                           )
                         ? 'UAVSAR layer'
-                        : widget.image.metadata?.Format === 'ENVI'
-                          ? 'ENVI band'
-                          : 'GeoTIFF band'
+                        : widget.image.metadata?.Format?.toString().includes(
+                                'PALSAR'
+                            )
+                          ? 'PALSAR polarization'
+                          : widget.image.metadata?.Format === 'ENVI'
+                            ? 'ENVI band'
+                            : 'GeoTIFF band'
             "
             emit-value
             map-options
