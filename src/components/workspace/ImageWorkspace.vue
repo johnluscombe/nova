@@ -38,6 +38,8 @@
                     v-for="widget in windows"
                     :key="widget.id"
                     :widget="widget"
+                    :linkable="!widget.graph && !diagnosticProduct(widget)"
+                    @toggle-link="toggleLink(widget)"
                     :active="activeId === widget.id"
                     :bounds="bounds"
                     @activate="activate(widget)"
@@ -85,6 +87,13 @@
                             <ImageSliceView
                                 v-else-if="widget.image.previewDataUrl"
                                 :image="widget.image"
+                                :linked="!!widget.linked"
+                                :navigation="widget.navigation"
+                                :linked-cursor="
+                                    widget.linked ? linkedCursor : undefined
+                                "
+                                @navigation="updateView(widget, $event)"
+                                @link-cursor="updateCursor(widget, $event)"
                                 :preview-url="widget.colorPreviewDataUrl"
                                 :enabled="
                                     !!widget.sliceEnabled && !widget.cropping
@@ -154,6 +163,7 @@
 </template>
 
 <script setup lang="ts">
+import { useLinkedImages } from "@/composables/useLinkedImages";
 import { ref, reactive, watch, computed } from "vue";
 import { widgetWindowSize } from "@/composables/useSettings";
 import type {
@@ -195,6 +205,8 @@ const savingImage = ref(false);
 
 const canvas = ref<HTMLDivElement>();
 const windows = ref<ImageWindow[]>([]);
+const { linkedCursor, toggleLink, updateView, updateCursor } =
+    useLinkedImages(windows);
 const bounds = reactive({ width: 0, height: 0 });
 const activeId = ref<number>();
 
@@ -690,6 +702,10 @@ function snapshot(): SavedImageWindow[] {
         .filter(widget => widget.image.pluginId && !widget.graph)
         .map(widget => ({
             id: widget.id,
+            ...(widget.linked ? { linked: true } : {}),
+            ...(widget.navigation
+                ? { navigation: { ...widget.navigation } }
+                : {}),
             ...(widget.image.rasterBand !== undefined
                 ? { rasterBand: widget.image.rasterBand }
                 : {}),
@@ -735,6 +751,8 @@ function hydrate(saved: RestoredImageWindow[]) {
     formationSource.value = undefined;
     windows.value = saved.map(widget => ({
         id: widget.id,
+        ...(widget.linked ? { linked: true } : {}),
+        ...(widget.navigation ? { navigation: { ...widget.navigation } } : {}),
         ...(widget.colorScale ? { colorScale: widget.colorScale } : {}),
         image: productWindowImage(
             resolveMetadataAxes(widget.image, widget.metadataAxesSource),

@@ -9,6 +9,12 @@ import type { WindowRect } from "@/utils/window-geometry";
  * SavedImageWindow.
  */
 export interface ImageWindow {
+    /** Membership in the shared relative-position navigation group. */
+    linked?: boolean;
+
+    /** Source view retained when temporarily unlinked or minimized. */
+    navigation?: import("./image-link").ImageLinkView;
+
     /** Per-image scalar clipping and display palette, preserved with the scenario. */
     colorScale?: ColorScale;
 

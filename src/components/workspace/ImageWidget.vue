@@ -28,6 +28,19 @@
                 @dblclick.stop
                 @keydown.stop>
                 <q-btn
+                    v-if="
+                        linkable && !widget.graph && widget.image.previewDataUrl
+                    "
+                    flat
+                    dense
+                    :icon="widget.linked ? 'link' : 'link_off'"
+                    :color="widget.linked ? 'primary' : undefined"
+                    :aria-label="`${widget.linked ? 'Unlink' : 'Link'} window ${widget.image.name}`"
+                    :aria-pressed="!!widget.linked"
+                    :disable="!!widget.loading || !!widget.error"
+                    title="Link pan, zoom and cursor by relative image position"
+                    @click="$emit('toggleLink')" />
+                <q-btn
                     flat
                     dense
                     icon="remove"
@@ -88,12 +101,16 @@ import type { CanvasSize } from "@/utils/window-geometry";
 const props = defineProps<{
     widget: ImageWindow;
 
+    linkable?: boolean;
+
     active: boolean;
 
     bounds: CanvasSize;
 }>();
 defineEmits<{
     activate: [];
+
+    toggleLink: [];
 
     minimize: [];
 

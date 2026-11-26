@@ -19,3 +19,17 @@ Focus an image titlebar and use the arrow keys to move the window. Focus a resiz
 > **Keep in mind**
 >
 > Settings → General → Widget windows sets the default size for newly opened widgets. Existing and restored windows keep their saved sizes, fitted to the available workspace.
+
+## Linked image windows
+
+Click the link icon in each image window’s title bar to join the workspace’s
+linked group. Linked windows share zoom, pan, and a hover crosshair. Use the
+mouse wheel or zoom buttons to zoom, drag the image to pan, and choose **Fit**
+to restore the full image. Keyboard controls include **+**, **−**, arrow keys,
+and **Home** or **0** to fit. Polygon and crop modes keep their drawing controls.
+
+Positions are matched relative to each image’s dimensions; this does not
+geographically register different products. Unlinking keeps the window’s current
+view and lets you navigate independently. Link membership and views are saved
+with the scenario; hover crosshairs are temporary. Graphs and intermediate
+diagnostic previews cannot join the group.

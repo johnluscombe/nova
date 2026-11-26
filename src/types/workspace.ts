@@ -1,3 +1,4 @@
+import { isImageLinkView, type ImageLinkView } from "./image-link";
 import { validateColorScale, type ColorScale } from "./color-scale";
 import { validatePolygon, type PolygonPoint } from "./region";
 import { isScaling, type Scaling } from "./scaling";
@@ -8,6 +9,11 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
+    /** Persist link membership and normalized source view, never the hover cursor. */
+    linked?: boolean;
+
+    navigation?: ImageLinkView;
+
     /** Selected one-based source band/measurement, restored with the image. */
     rasterBand?: number;
     /** Per-image scalar clipping and display palette, preserved with the scenario. */
@@ -80,6 +86,9 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
     for (const item of value) {
         if (
             !item ||
+            (item.linked !== undefined && typeof item.linked !== "boolean") ||
+            (item.navigation !== undefined &&
+                !isImageLinkView(item.navigation)) ||
             (item.rasterBand !== undefined &&
                 (!Number.isSafeInteger(item.rasterBand) ||
                     item.rasterBand < 1 ||

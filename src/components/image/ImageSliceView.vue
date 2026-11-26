@@ -32,30 +32,89 @@
             ref="viewport"
             class="slice-viewport"
             :class="{ inspecting: inspect || drawing || cropping }"
-            :tabindex="drawing || cropping ? 0 : undefined"
-            @pointerdown="cropOverlay?.startCrop($event)"
-            @pointerup="cropOverlay?.endCrop($event)"
-            @pointercancel="cropOverlay?.cancelCropDrag()"
+            :tabindex="
+                drawing || cropping || linked || navigation ? 0 : undefined
+            "
+            @wheel="zoomWheel"
+            @lostpointercapture="pan = undefined"
+            @pointerdown="
+                startPan($event);
+                cropOverlay?.startCrop($event);
+            "
+            @pointerup="
+                pan = undefined;
+                cropOverlay?.endCrop($event);
+            "
+            @pointercancel="
+                pan = undefined;
+                cropOverlay?.cancelCropDrag();
+            "
             @click="regionOverlay?.polygonClick($event)"
             @dblclick.prevent="regionOverlay?.finishPolygon()"
             @keydown="
+                navigationKey($event);
                 cropOverlay?.cropKeyboard($event);
                 regionOverlay?.polygonKeyboard($event);
             "
             @pointermove="
+                movePan($event);
+                hoverLink($event);
                 cropOverlay?.moveCrop($event);
                 regionOverlay?.movePointer($event);
                 inspectPixel($event);
             "
             @pointerleave="
+                linkPointer = undefined;
+                emit('linkCursor', undefined);
                 leavePixel();
                 regionOverlay?.leavePointer();
             ">
             <img
+                :style="{
+                    position: 'absolute',
+                    left: rect.left + 'px',
+                    top: rect.top + 'px',
+                    width: rect.width + 'px',
+                    height: rect.height + 'px'
+                }"
                 :src="previewUrl ?? image.previewDataUrl"
                 :alt="image.name"
                 draggable="false"
                 @load="loaded" />
+            <div
+                v-if="linked && linkedCursor"
+                class="linked-crosshair"
+                aria-label="Linked image cursor"
+                :style="{
+                    left: rect.left + linkedCursor.x * rect.width + 'px',
+                    top: rect.top + linkedCursor.y * rect.height + 'px'
+                }"></div>
+            <div
+                v-if="linked || navigation"
+                class="linked-navigation"
+                aria-label="Linked image navigation"
+                @pointerdown.stop
+                @click.stop>
+                <button
+                    type="button"
+                    aria-label="Zoom in"
+                    @click="changeZoom(view.zoom * 1.25)">
+                    +
+                </button>
+                <button
+                    type="button"
+                    aria-label="Zoom out"
+                    @click="changeZoom(view.zoom / 1.25)">
+                    −
+                </button>
+                <button
+                    type="button"
+                    aria-label="Fit linked images"
+                    @click="emit('navigation', { ...DEFAULT_IMAGE_VIEW })">
+                    Fit
+                </button>
+                <span>{{ Number(view.zoom.toFixed(2)) }}×</span>
+            </div>
             <ImageCropOverlay
                 ref="cropOverlay"
                 :cropping="!!cropping"
@@ -161,6 +220,11 @@
 </template>
 
 <script setup lang="ts">
+import {
+    DEFAULT_IMAGE_VIEW,
+    type ImageLinkView,
+    type ImageLinkPoint
+} from "@/types/image-link";
 import type { ImageCrop } from "@/types/crop";
 import type { PolygonPoint } from "@/types/region";
 import { slicePosition } from "@/utils/slice-axes";
@@ -176,6 +240,12 @@ import { previewPixel } from "@/utils/image-pixel";
 import type { PixelData, PixelPosition } from "@/types/pixel";
 
 const props = defineProps<{
+    linked?: boolean;
+
+    navigation?: ImageLinkView | undefined;
+
+    linkedCursor?: ImageLinkPoint | undefined;
+
     previewUrl?: string | undefined;
 
     image: ImageInfo;
@@ -194,6 +264,10 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    navigation: [view: ImageLinkView];
+
+    linkCursor: [point: ImageLinkPoint | undefined];
+
     slice: [selection: SliceSelection];
 
     region: [polygon: PolygonPoint[]];
@@ -261,16 +335,185 @@ const imageAxes = computed(
         }
 );
 
+const view = computed(() => props.navigation ?? DEFAULT_IMAGE_VIEW);
+let linkPointer: Pick<MouseEvent, "clientX" | "clientY"> | undefined;
+
+watch(
+    () => props.navigation,
+    () => {
+        if (lastPointer) {
+            refreshPixel();
+        }
+        if (linkPointer && props.linked) {
+            hoverLink(linkPointer);
+        }
+    }
+);
+let pan:
+    | {
+          id: number;
+          x: number;
+          y: number;
+          view: ImageLinkView;
+          width: number;
+          height: number;
+      }
+    | undefined;
+
+/** Clamp linked navigation without allowing nonfinite or unbounded source positions. */
+function navigate(x: number, y: number, zoom: number) {
+    zoom = Math.max(1, Math.min(32, zoom));
+    emit(
+        "navigation",
+        zoom === 1
+            ? { ...DEFAULT_IMAGE_VIEW }
+            : {
+                  x: Math.max(0, Math.min(1, x)),
+                  y: Math.max(0, Math.min(1, y)),
+                  zoom
+              }
+    );
+}
+
+/** Zoom about the current image center, retaining a shared normalized position. */
+function changeZoom(zoom: number) {
+    navigate(view.value.x, view.value.y, zoom);
+}
+
+/** Wheel zoom anchors the source location underneath the pointer. */
+function zoomWheel(event: WheelEvent) {
+    if (
+        !(props.linked || props.navigation) ||
+        props.drawing ||
+        props.cropping ||
+        !viewport.value ||
+        !rect.value.width
+    ) {
+        return;
+    }
+    event.preventDefault();
+    const zoom = Math.max(
+        1,
+        Math.min(
+            32,
+            view.value.zoom *
+                Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * 0.005)
+        )
+    );
+    const bounds = viewport.value.getBoundingClientRect();
+    const x = event.clientX - bounds.left,
+        y = event.clientY - bounds.top;
+    navigate(
+        (x - rect.value.left) / rect.value.width -
+            (x - width.value / 2) /
+                ((rect.value.width * zoom) / view.value.zoom),
+        (y - rect.value.top) / rect.value.height -
+            (y - height.value / 2) /
+                ((rect.value.height * zoom) / view.value.zoom),
+        zoom
+    );
+}
+
+/** Pan only image content; drawing and crop gestures keep their existing controls. */
+function startPan(event: PointerEvent) {
+    if (
+        !(props.linked || props.navigation) ||
+        props.drawing ||
+        props.cropping ||
+        event.button !== 0 ||
+        !rect.value.width
+    ) {
+        return;
+    }
+    event.preventDefault();
+    viewport.value?.setPointerCapture(event.pointerId);
+    pan = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        view: { ...view.value },
+        width: rect.value.width,
+        height: rect.value.height
+    };
+}
+
+/** Convert a drag into source-relative displacement for every linked receiver. */
+function movePan(event: PointerEvent) {
+    if (!pan || pan.id !== event.pointerId) {
+        return;
+    }
+    navigate(
+        pan.view.x - (event.clientX - pan.x) / pan.width,
+        pan.view.y - (event.clientY - pan.y) / pan.height,
+        pan.view.zoom
+    );
+}
+
+/** Publish hover coordinates independently from optional numerical pixel inspection. */
+function hoverLink(event: Pick<MouseEvent, "clientX" | "clientY">) {
+    if (!props.linked) {
+        return;
+    }
+    linkPointer = { clientX: event.clientX, clientY: event.clientY };
+    const point = imagePoint(event);
+    emit(
+        "linkCursor",
+        point
+            ? {
+                  x: point.column / sourceWidth.value,
+                  y: point.row / sourceHeight.value
+              }
+            : undefined
+    );
+}
+
+/** Offer keyboard equivalents for linked navigation and fitting. */
+function navigationKey(event: KeyboardEvent) {
+    if (
+        !(props.linked || props.navigation) ||
+        props.drawing ||
+        props.cropping
+    ) {
+        return;
+    }
+    if (event.key === "+" || event.key === "=") {
+        changeZoom(view.value.zoom * 1.25);
+    } else if (event.key === "-") {
+        changeZoom(view.value.zoom / 1.25);
+    } else if (event.key === "0" || event.key === "Home") {
+        emit("navigation", { ...DEFAULT_IMAGE_VIEW });
+    } else if (event.key.startsWith("Arrow")) {
+        navigate(
+            view.value.x +
+                (event.key === "ArrowRight"
+                    ? 0.05
+                    : event.key === "ArrowLeft"
+                      ? -0.05
+                      : 0),
+            view.value.y +
+                (event.key === "ArrowDown"
+                    ? 0.05
+                    : event.key === "ArrowUp"
+                      ? -0.05
+                      : 0),
+            view.value.zoom
+        );
+    } else {
+        return;
+    }
+    event.preventDefault();
+}
+
 const rect = computed(() => {
     const w = naturalWidth.value || sourceWidth.value;
     const h = naturalHeight.value || sourceHeight.value;
     const scale = w && h ? Math.min(width.value / w, height.value / h) : 0;
 
     return {
-        left: (width.value - w * scale) / 2,
-        top: (height.value - h * scale) / 2,
-        width: w * scale,
-        height: h * scale
+        left: width.value / 2 - view.value.x * w * scale * view.value.zoom,
+        top: height.value / 2 - view.value.y * h * scale * view.value.zoom,
+        width: w * scale * view.value.zoom,
+        height: h * scale * view.value.zoom
     };
 });
 const lineStyle = computed(() => {
@@ -304,7 +547,9 @@ const lineStyle = computed(() => {
  * @returns A fractional row/column position, or undefined when the pointer
  * is in letterboxing or the fitted image is not ready.
  */
-function imagePoint(event: MouseEvent): PolygonPoint | undefined {
+function imagePoint(
+    event: Pick<MouseEvent, "clientX" | "clientY">
+): PolygonPoint | undefined {
     if (!viewport.value || !rect.value.width || !rect.value.height) {
         return;
     }
@@ -606,12 +851,59 @@ onMounted(() => {
     }
 });
 onBeforeUnmount(() => {
+    emit("linkCursor", undefined);
     leavePixel();
     observer?.disconnect();
 });
 </script>
 
 <style scoped>
+.linked-crosshair {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.linked-crosshair::before,
+.linked-crosshair::after {
+    content: "";
+    position: absolute;
+    background: #ffe66d;
+    box-shadow: 0 0 2px #000;
+}
+
+.linked-crosshair::before {
+    width: 18px;
+    height: 1px;
+    top: 9px;
+}
+.linked-crosshair::after {
+    height: 18px;
+    width: 1px;
+    left: 9px;
+}
+
+.linked-navigation {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    z-index: 5;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    background: var(--nova-surface);
+    padding: 3px;
+    border-radius: 4px;
+    font-size: 11px;
+}
+
+.linked-navigation button {
+    cursor: pointer;
+}
+
 .slice-image {
     display: grid;
     --axis-width: 0px;
