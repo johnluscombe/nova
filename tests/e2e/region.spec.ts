@@ -1,7 +1,10 @@
+import { previewPluginFiles } from "./preview-plugin";
 import { test, expect } from "./fixtures";
 import { createScenario, chooseFile, clickRibbon } from "./helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+
+test.use({ pluginFiles: previewPluginFiles({ "50th percentile": 127.5 }) });
 
 test("polygon drawing supports undo/cancel and preview region statistics", async ({
     application,
@@ -11,7 +14,7 @@ test("polygon drawing supports undo/cancel and preview region statistics", async
 
     await createScenario(application, page, profile);
 
-    const file = path.join(profile, "region.svg");
+    const file = path.join(profile, "region.preview");
 
     await writeFile(
         file,
@@ -21,12 +24,12 @@ test("polygon drawing supports undo/cancel and preview region statistics", async
     await clickRibbon(page, "Add Image");
 
     const source = page.getByRole("article", {
-        name: "region.svg",
+        name: "region.preview",
         exact: true
     });
 
     await expect(
-        source.getByRole("img", { name: "region.svg", exact: true })
+        source.getByRole("img", { name: "region.preview", exact: true })
     ).toBeVisible();
     await clickRibbon(page, "Statistics");
 

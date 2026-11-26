@@ -251,14 +251,26 @@ test("ribbon playback controls follow the active video and retain independent wi
     });
     await expect(second.locator("video")).toBeVisible();
     await page.getByRole("tab", { name: "Video", exact: true }).click();
-    await expect(playback).toContainText("1×");
+    await playback
+        .getByRole("button", { name: "Playback speed", exact: true })
+        .click();
+    await expect(
+        page.getByRole("slider", { name: "Playback speed slider", exact: true })
+    ).toHaveAttribute("aria-valuenow", "1");
+    await page.keyboard.press("Escape");
     await expect(
         playback.getByRole("button", { name: "Loop", exact: true })
     ).toHaveAttribute("aria-pressed", "false");
     await first
         .locator(".widget-titlebar")
         .click({ position: { x: 30, y: 12 } });
-    await expect(playback).toContainText("1.5×");
+    await playback
+        .getByRole("button", { name: "Playback speed", exact: true })
+        .click();
+    await expect(
+        page.getByRole("slider", { name: "Playback speed slider", exact: true })
+    ).toHaveAttribute("aria-valuenow", "1.5");
+    await page.keyboard.press("Escape");
     await expect(
         playback.getByRole("button", { name: "Loop", exact: true })
     ).toHaveAttribute("aria-pressed", "true");

@@ -59,23 +59,21 @@ test("creates a scenario, opens a raster widget, and shows metadata", async ({
 
     await expect(widget.getByRole("img", { name: "sample.png" })).toBeVisible();
     await selectRibbonFor(page, "Statistics");
+    for (const name of [
+        "Statistics",
+        "Axes",
+        "Slice",
+        "Polygon",
+        "Attach Metadata",
+        "Color Scale"
+    ]) {
+        await expect(
+            ribbon.getByRole("button", { name, exact: true })
+        ).toHaveCount(0);
+    }
     await expect(
-        ribbon.getByRole("button", { name: "Statistics", exact: true })
+        ribbon.getByRole("button", { name: "Eyedropper", exact: true })
     ).toBeEnabled();
-    await clickRibbon(page, "Statistics");
-
-    const statistics = widget.getByRole("region", {
-        name: "Image statistics",
-        exact: true
-    });
-
-    await expect(statistics).toContainText("Preview luminance (0–255)");
-    await expect(
-        statistics
-            .getByText("50th percentile", { exact: true })
-            .locator("..")
-            .locator("dd")
-    ).toHaveText("255");
     await clickRibbon(page, "Metadata");
     await expect(
         widget.getByRole("complementary", { name: "Image metadata" })
@@ -83,7 +81,7 @@ test("creates a scenario, opens a raster widget, and shows metadata", async ({
     await expect(widget.getByText(imagePath, { exact: true })).toBeVisible();
 });
 
-test("JPEG statistics are available immediately and recomputed on scenario restore", async ({
+test("JPEG editor tools remain available after scenario restore", async ({
     application,
     profile
 }) => {
@@ -112,26 +110,21 @@ test("JPEG statistics are available immediately and recomputed on scenario resto
     await expect(
         widget.getByRole("img", { name: "gray.jpg", exact: true })
     ).toBeVisible();
-    await clickRibbon(page, "Statistics");
-
-    const pane = widget.getByRole("region", {
-        name: "Image statistics",
-        exact: true
-    });
-    const median = pane
-        .getByText("50th percentile", { exact: true })
-        .locator("..")
-        .locator("dd");
-
-    await expect(median).toHaveText("128");
-    await expect(widget.locator(".closed-polygon")).toHaveCount(0);
+    await clickRibbon(page, "Eyedropper");
+    await expect(
+        page.getByRole("button", { name: "Eyedropper", exact: true })
+    ).toHaveAttribute("aria-pressed", "true");
     await clickRibbon(page, "Close");
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
     await expect(
         widget.getByRole("img", { name: "gray.jpg", exact: true })
     ).toBeVisible();
-    await clickRibbon(page, "Statistics");
-    await expect(median).toHaveText("128");
-    await expect(pane).toContainText("Preview luminance (0–255)");
+    await selectRibbonFor(page, "Eyedropper");
+    await expect(
+        page.getByRole("button", { name: "Eyedropper", exact: true })
+    ).toBeEnabled();
+    await expect(
+        page.getByRole("button", { name: "Statistics", exact: true })
+    ).toHaveCount(0);
 });

@@ -17,6 +17,7 @@ test("default distribution ships US families and generic imagery only", async ({
         "nova.sicd",
         "nova.sidd",
         "nova.uavsar",
-        "nova.vector"
+        "nova.vector",
+        "nova.video"
     ]);
 });

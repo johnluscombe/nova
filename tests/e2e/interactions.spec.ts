@@ -1,3 +1,4 @@
+import { previewPluginFiles } from "./preview-plugin";
 import { clickRibbon, selectRibbonFor } from "./helpers";
 import { collectCoverage } from "./coverage";
 import { test, expect } from "./fixtures";
@@ -50,6 +51,7 @@ const ribbon = {
 
 test.use({
     pluginFiles: {
+        ...previewPluginFiles(),
         "test/plugin.json": JSON.stringify({
             apiVersion: 1,
             id: "test.decoder",
@@ -631,7 +633,7 @@ test("visual slice strips preview the selected source line and open independent 
     await expect(horizontal).toBeVisible();
 });
 
-test("SVG preview slices support keyboard selection and clearly label luminance", async ({
+test("Scientific preview slices support keyboard selection and clearly label luminance", async ({
     application,
     profile
 }) => {
@@ -639,7 +641,7 @@ test("SVG preview slices support keyboard selection and clearly label luminance"
 
     await createScenario(application, page, profile);
 
-    const file = path.join(profile, "preview.svg");
+    const file = path.join(profile, "preview.preview");
 
     await writeFile(
         file,
@@ -649,17 +651,17 @@ test("SVG preview slices support keyboard selection and clearly label luminance"
     await clickRibbon(page, "Add Image");
 
     const source = page.getByRole("article", {
-        name: "preview.svg",
+        name: "preview.preview",
         exact: true
     });
 
     await expect(
-        source.getByRole("img", { name: "preview.svg", exact: true })
+        source.getByRole("img", { name: "preview.preview", exact: true })
     ).toBeVisible();
     await clickRibbon(page, "Slice");
 
     const selector = source.getByRole("button", {
-        name: "Vertical slice selector for preview.svg",
+        name: "Vertical slice selector for preview.preview",
         exact: true
     });
 
@@ -668,7 +670,7 @@ test("SVG preview slices support keyboard selection and clearly label luminance"
     await selector.press("Enter");
 
     const graph = page.getByRole("article", {
-        name: "Vertical slice: preview.svg · column 8",
+        name: "Vertical slice: preview.preview · column 8",
         exact: true
     });
 

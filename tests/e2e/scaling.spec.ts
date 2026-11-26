@@ -215,9 +215,8 @@ test("pixel inspection follows fitted coordinates, selected scaling and preview 
     await expect(
         raster.getByRole("img", { name: "red.svg", exact: true })
     ).toBeVisible();
-    await selectRibbonFor(page, "Pixel Values");
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await toggle.click();
+    await clickRibbon(page, "Eyedropper");
+    await expect(toggle).toHaveCount(0);
 
     const bounds = (await raster.locator(".slice-viewport").boundingBox())!;
 
@@ -225,10 +224,10 @@ test("pixel inspection follows fitted coordinates, selected scaling and preview 
         bounds.x + bounds.width / 2,
         bounds.y + bounds.height / 2
     );
-    await expect(raster.getByRole("status")).toContainText("Row 4 · Column 8");
     await expect(raster.getByRole("status")).toContainText(
-        "Preview luminance (0–255): 54.213"
+        "RGBA 255, 0, 0, 255"
     );
+    await expect(raster.getByRole("status")).toContainText("#FF0000");
 });
 
 test("image axes display source distances and remain aligned with slicing and hover", async ({
@@ -353,11 +352,6 @@ test("image axes display source distances and remain aligned with slicing and ho
         raster.getByRole("img", { name: "axes.svg", exact: true })
     ).toBeVisible();
     await selectRibbonFor(page, "Axes");
-    await toggle.click();
-    await expect(
-        raster.getByRole("img", { name: "X axis: Column (pixel)", exact: true })
-    ).toBeVisible();
-    await expect(
-        raster.getByRole("img", { name: "Y axis: Row (pixel)", exact: true })
-    ).toBeVisible();
+    await expect(toggle).toHaveCount(0);
+    await expect(raster.locator(".image-axis")).toHaveCount(0);
 });
