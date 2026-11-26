@@ -56,6 +56,7 @@ test("settings reveal invalid scientific fields and fall back to General when th
                     {
                         apiVersion: 1,
                         id: "nova.sicd",
+                        imageTab: "SICD",
                         name: "Scientific Imagery",
                         main: "index.ts",
                         extensions: ["sicd"]
@@ -91,7 +92,7 @@ test("settings reveal invalid scientific fields and fall back to General when th
     try {
         await flushPromises();
         // Async plugin loading may take another event-loop turn on Windows.
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/components/SettingsPanel.vue");
+        await import("../../src-electron/electron-assets/scientific/components/SettingsPanel.vue");
         await flushPromises();
         const fields = () =>
             wrapper.findAllComponents({ name: "SettingsField" });

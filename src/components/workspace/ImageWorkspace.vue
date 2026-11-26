@@ -848,22 +848,19 @@ watch(
                 !!widget.image.path &&
                 !savingImage.value,
             available: !!widget,
-            scientific:
-                source?.pluginId === "nova.sicd" &&
-                source.metadata?.Format !== "TIFF",
+            scientific: !!source?.imageTab,
+            tabLabel: source?.imageTab ?? source?.pluginName ?? "Processing",
             canCreateSidd:
                 !!widget &&
                 !widget.graph &&
                 !widget.loading &&
                 !diagnosticProduct(widget) &&
-                source?.pluginId === "nova.sicd" &&
-                source.metadata?.Format === "SICD / NITF",
+                !!source?.supportsCreateSidd,
             canFormSicd:
                 !!widget &&
                 !widget.graph &&
                 !widget.loading &&
-                source?.pluginId === "nova.sicd" &&
-                source.metadata?.Format === "CPHD"
+                !!source?.supportsFormSicd
         };
     },
     context => emit("imageContextChange", context),

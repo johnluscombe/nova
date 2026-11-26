@@ -1,6 +1,6 @@
 # Sentinel-1 SAFE products
 
-The bundled Scientific Imagery plugin opens Sentinel-1 Level-1 **GRD** and
+The Sentinel-1 plugin opens Sentinel-1 Level-1 **GRD** and
 **SLC** products through `manifest.safe`. Choose that file with Add Image, drop
 the containing `.SAFE` folder, or import a ZIP containing the product. ZIP
 imports retain the manifest, measurement TIFFs, and XML annotations as a durable
@@ -13,7 +13,7 @@ retain Sentinel-1 annotations and measurement choices.
 
 ## Measurement selection and values
 
-In **Scientific Imagery → View → Metadata**, choose **Sentinel-1 measurement**.
+In **UAVSAR → View → Metadata**, choose **Sentinel-1 measurement**.
 Entries identify the swath and polarization (VV/VH/HH/HV), with a stable numeric
 selection. Each widget and slice graph retains its own source measurement;
 scenario restoration reopens the saved measurement and scaling.
@@ -53,11 +53,10 @@ by copying their complete directories outside Nova.
 
 ## Runtime and implementation
 
-Install the updated Scientific Imagery requirements into its configured Python
-environment. SAFE uses Rasterio/NumPy for windowed TIFF access and lxml for XML.
-User overrides need the complete Scientific Imagery and sibling Raster plugin
-folders, including `backend/readers/sentinel1.py` and
-`raster/backend/readers/geotiff.py`.
+For development, install the shared scientific toolkit requirements into the
+configured Python environment. SAFE uses Rasterio/NumPy for windowed TIFF access and lxml for XML.
+User overrides need only the complete `sentinel1` family plugin folder. Nova
+supplies the shared toolkit and Raster sample-access helpers.
 
 Manifest references are resolved within the product directory. Remote paths,
 escaping references, DTD/entity declarations, oversized XML, invalid dimensions,

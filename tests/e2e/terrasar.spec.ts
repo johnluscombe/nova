@@ -65,6 +65,13 @@ for (const version of [1, 2]) {
             image.getByRole("region", { name: "Image statistics" })
         ).toBeVisible();
         for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            if (action !== "Crop") {
+                await selectRibbonFor(page, "Metadata");
+                await expect(
+                    page.getByRole("button", { name: action, exact: true })
+                ).toHaveCount(0);
+                continue;
+            }
             await selectRibbonFor(page, action);
             await expect(
                 page.getByRole("button", { name: action, exact: true })
@@ -113,7 +120,7 @@ test("standalone COSAR exposes stored values and excludes invalid pixels", async
         async source => ({
             valid: await window.images!.pixel(
                 source,
-                "nova.sicd",
+                "nova.terrasar",
                 2,
                 3,
                 "real",
@@ -121,7 +128,7 @@ test("standalone COSAR exposes stored values and excludes invalid pixels", async
             ),
             invalid: await window.images!.pixel(
                 source,
-                "nova.sicd",
+                "nova.terrasar",
                 0,
                 0,
                 "real",

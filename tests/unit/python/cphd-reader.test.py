@@ -1,5 +1,13 @@
 """Integration tests using real CPHD signal and per-vector data blocks."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import importlib.util
 import sys
 
@@ -15,14 +23,14 @@ sys.path.insert(
     0,
     str(
         pathlib.Path(__file__).resolve().parents[3]
-        / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+        / "src-electron/electron-assets/scientific/backend"
     ),
 )
 
 spec = importlib.util.spec_from_file_location(
     "reader",
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/backend/reader.py",
+    / "src-electron/electron-assets/scientific/backend/reader.py",
 )
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)

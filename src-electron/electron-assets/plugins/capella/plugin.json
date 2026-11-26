@@ -1,0 +1,11 @@
+{
+    "apiVersion": 1,
+    "id": "nova.capella",
+    "name": "Capella",
+    "main": "index.ts",
+    "extensions": ["tif", "tiff"],
+    "imageTab": "Capella",
+    "parameters": {
+        "python": "auto"
+    }
+}

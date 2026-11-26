@@ -373,10 +373,12 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
 
     workspaceComponent.vm.$emit("imageContextChange", {
         available: true,
-        scientific: true
+        scientific: true,
+        tabLabel: "SICD",
+        canCreateSidd: true
     });
     await flushPromises();
-    expect(wrapper!.text()).toContain("Scientific Imagery");
+    expect(wrapper!.text()).toContain("SICD");
     wrapper!
         .getComponent({ name: "QTabs" })
         .vm.$emit("update:modelValue", "image-tools");
@@ -409,12 +411,30 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
     }
 
     expect(labels()).toContain("Metadata");
+    expect(labels()).not.toContain("Create SIDD");
+    wrapper!
+        .getComponent({ name: "QTabs" })
+        .vm.$emit("update:modelValue", "family-tools");
+    await flushPromises();
+    expect(labels()).toContain("Create SIDD");
+    expect(labels()).not.toContain("Form SICD");
+    expect(labels()).not.toContain("Metadata");
+    workspaceComponent.vm.$emit("imageContextChange", {
+        available: true,
+        scientific: true,
+        tabLabel: "CPHD",
+        canFormSicd: true
+    });
+    await flushPromises();
+    expect(wrapper!.text()).toContain("CPHD");
+    expect(labels()).toContain("Form SICD");
+    expect(labels()).not.toContain("Create SIDD");
     workspaceComponent.vm.$emit("imageContextChange", {
         available: true,
         scientific: false
     });
     await flushPromises();
-    expect(wrapper!.text()).not.toContain("Scientific Imagery");
+    expect(wrapper!.text()).not.toContain("SICD");
     expect(
         wrapper!
             .findAllComponents({ name: "QTab" })
@@ -443,6 +463,7 @@ test("scientific actions serialize processing and dispatch toolbar operations to
     workspaceComponent.vm.$emit("imageContextChange", {
         available: true,
         scientific: true,
+        tabLabel: "SICD",
         canFormSicd: true,
         canCreateSidd: true
     });

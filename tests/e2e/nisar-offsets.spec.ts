@@ -30,7 +30,7 @@ for (const kind of ["ROFF", "GOFF"]) {
         await expect(image).toContainText("Slant-range offset (meters)");
         const pixel = await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.sicd", 2, 3, undefined, 9),
+                window.images!.pixel(source, "nova.nisar", 2, 3, undefined, 9),
             source
         );
         expect(pixel.value).toBeCloseTo(9.75);

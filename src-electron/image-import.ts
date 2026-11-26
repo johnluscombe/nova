@@ -600,7 +600,9 @@ export async function prepareImport(
 
     if (!images.length) {
         errors.push(
-            "No supported images found. Use Attach Metadata to add JSON to an existing image."
+            attachments.length
+                ? "No supported images found. Use Attach Metadata to add JSON to an existing image."
+                : "No supported images found. Install a plugin for this file type, then restart Nova."
         );
     }
 

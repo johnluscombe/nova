@@ -4,7 +4,7 @@ Read metadata, coordinates, pixel values, and percentile statistics.
 
 ## Metadata and coordinates
 
-Activate an image and open its contextual Image or Scientific Imagery tab. View → Metadata shows format details, dimensions, reader information, and attached JSON files. View → Axes adds coordinate ticks around the fitted image.
+Activate an image and open its contextual Image or product-family tab. View → Metadata shows format details, dimensions, reader information, and attached JSON files. View → Axes adds coordinate ticks around the fitted image.
 
 Ordinary images use pixel coordinates. Supported scientific images can provide physical coordinates from embedded metadata. Recognized JSON axis definitions can supply coordinates or explicitly override embedded axes. Choose the coordinate source in Metadata; attaching a file alone does not force an override.
 

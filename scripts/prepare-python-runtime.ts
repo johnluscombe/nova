@@ -72,7 +72,7 @@ export async function preparePythonRuntime() {
     if (!distribution) {
         throw new Error(`No bundled Python distribution configured for ${key}`);
     }
-    const requirements = ["scientific-imagery", "raster"].map(name =>
+    const requirements = ["../scientific", "raster"].map(name =>
         path.join(
             root,
             "src-electron/electron-assets/plugins",

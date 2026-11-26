@@ -342,6 +342,7 @@ test("CPHD image formation opens a loading widget and keeps the source", async (
         name: "source.cphd",
         path: "/source.cphd",
         pluginId: "nova.sicd",
+        supportsFormSicd: true,
         metadata: { Format: "CPHD" }
     });
     await nextTick();
@@ -385,6 +386,7 @@ test("failed image formation keeps the source and excludes the failed placeholde
         name: "source.cphd",
         path: "/source.cphd",
         pluginId: "nova.sicd",
+        supportsFormSicd: true,
         metadata: { Format: "CPHD" }
     });
     await nextTick();
@@ -550,6 +552,7 @@ test("SIDD creation keeps the source SICD and opens the derived image in another
     api.add({
         ...image,
         pluginId: "nova.sicd",
+        supportsCreateSidd: true,
         metadata: { Format: "SICD / NITF" }
     });
     await nextTick();

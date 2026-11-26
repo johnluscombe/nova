@@ -43,8 +43,6 @@ export async function chooseFile(
 export async function selectRibbonFor(page: Page, label: string) {
     const imageTools = [
         "Attach Metadata",
-        "Form SICD",
-        "Create SIDD",
         "Metadata",
         "Axes",
         "Pixel Values",
@@ -59,7 +57,14 @@ export async function selectRibbonFor(page: Page, label: string) {
 
     await page
         .getByRole("tab", {
-            name: imageTools ? /^(Scientific Imagery|Image)$/ : "Home",
+            name:
+                label === "Form SICD"
+                    ? "CPHD"
+                    : label === "Create SIDD"
+                      ? "SICD"
+                      : imageTools
+                        ? "Image"
+                        : "Home",
             exact: true
         })
         .click();

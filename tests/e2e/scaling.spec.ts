@@ -38,9 +38,7 @@ test("scaling updates previews, statistics and graphs, preserves failures and re
     const page = await application.firstWindow();
     const scaling = page.getByRole("button", { name: "Scaling", exact: true });
 
-    await expect(
-        page.getByRole("tab", { name: /^(Scientific Imagery|Image)$/ })
-    ).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /^Image$/ })).toHaveCount(0);
 
     const scenarioPath = await createScenario(application, page, profile);
     const file = path.join(profile, "radar.complex");

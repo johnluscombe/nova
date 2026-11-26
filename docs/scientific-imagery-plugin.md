@@ -1,68 +1,63 @@
-# Scientific Imagery plugin
+# Scientific product-family plugins and shared toolkit
 
-The bundled **Scientific Imagery** plugin opens SICD and SIDD NITF files with
-`.sicd`, `.sidd`, `.nitf`, or `.ntf` extensions, CPHD phase-history files with
-`.cphd`, CRSD receive signals with `.crsd`, and Sentinel-1 GRD/SLC products through
-`manifest.safe`. See [Sentinel-1 SAFE support](sentinel1-plugin.md) for importing
-products, selecting measurements, and current processing limits.
-NISAR RSLC/GSLC, GCOV, interferometric and ROFF/GOFF offset layers open from `.h5`/`.hdf5` products;
-see [NISAR support](nisar-plugin.md) for layer selection, dependencies, and limits.
-TIFF files belong to the [Raster plugin](raster-plugin.md). The shared worker
-identifies scientific products from their metadata, rather than their filename
-extensions, using SarPy and SARkit in a separate Python process. All
-formats use the same `parameters.python` interpreter setting. Ordinary NITF files
-without SICD or SIDD metadata are not supported.
+Nova ships independent SICD, SIDD, CPHD, CRSD, Capella and UAVSAR plugins in
+`src-electron/electron-assets/plugins/`. Generic Raster and SVG support also ship.
+NISAR, Sentinel-1, ICEYE, PALSAR, TerraSAR-X, RADARSAT-2, RCM and COSMO-SkyMed/CSG
+are maintained in the separate top-level `plugins/` directory. They are not copied
+into application builds; [install optional families](../plugins/README.md) in the
+user plugins directory to enable them, including during development.
 
-The plugin retains its internal ID `nova.sicd` so existing scenarios and installed
-plugin overrides continue to work. Its bundled folder is `scientific-imagery`.
+Each family has a unique `nova.<family>` ID and an `imageTab` label. Selecting any image displays the shared Image tab, with View, Edit, Data
+and Analysis groups. Family-specific processing appears separately under CPHD
+(Form SICD) or SICD (Create SIDD), when supported by the active source. Capabilities follow the actual opened image or selected
+layer: detected products do not advertise complex scaling, coordinate axes require
+valid source geometry, and unsafe native crops remain unavailable.
 
-## Worker organization
+The shared toolkit lives in `src-electron/electron-assets/scientific/`, outside
+plugin discovery. It owns the Python worker protocol, common source contracts,
+previews, statistics, scaling, color scales, pixel/region/slice operations, export,
+and shared processing algorithms. Raster also uses this toolkit. There is no
+monolithic Scientific Imagery decoder or legacy scenario routing.
 
-The formats remain in one plugin with shared configuration and processing tools.
-The plugin root contains `plugin.json` and the TypeScript `index.ts` entry point.
-Python modules, readers, requirements, and the interpreter resolver live in
-`backend/`. Vue panels live in `components/` (`components/SettingsPanel.vue`).
-Raster uses the same backend layout; Vector currently needs neither directory.
+## Family organization
 
-The paths below are relative to `backend/`. Python workflows follow the ribbon's
-group and button names:
+```text
+electron-assets/
+  scientific/
+    family.ts                    # Shared family adapter
+    index.ts                     # Python worker client
+    backend/
+      reader.py                  # Worker command dispatch
+      readers/registry.py        # Installed provider discovery
+      contracts.py               # Shared source/data contracts
+      ribbon/                    # Shared processing workflows
+    components/SettingsPanel.vue # Common formation and SIDD settings
+  plugins/
+    sicd/
+      plugin.json                # nova.sicd, processing label SICD, filename claims
+      index.ts                   # Initialize through the host toolkit service
+      backend/
+        provider.py              # matches() and open_reader()
+        readers/sicd.py           # Family implementation
+```
 
-| Ribbon group | Button       | Python module                 | Workflow class                   |
-| ------------ | ------------ | ----------------------------- | -------------------------------- |
-| Image        | Add Image    | `ribbon/image/add_image.py`   | Preview functions                |
-| Image        | Save         | `ribbon/image/save.py`        | `ExportMapping`                  |
-| View         | Pixel Values | `ribbon/view/pixel_values.py` | Source pixel functions           |
-| View         | Statistics   | `ribbon/view/statistics.py`   | Percentile functions             |
-| Edit         | Scaling      | `ribbon/edit/scaling.py`      | Numerical scaling functions      |
-| Edit         | Color Scale  | `ribbon/edit/color_scale.py`  | Color mapping functions          |
-| Edit         | Crop         | `ribbon/edit/crop.py`         | Source crop functions            |
-| Data         | Form SICD    | `ribbon/data/form_sicd.py`    | `BackprojectionDiagnostics`      |
-| Data         | Create SIDD  | `ribbon/data/create_sidd.py`  | `SiddSettings`                   |
-| Analysis     | Polygon      | `ribbon/analysis/polygon.py`  | `RegionAnalysis`, `SamplingGrid` |
-| Analysis     | Slice        | `ribbon/analysis/slice.py`    | Source slice functions           |
+A provider recognizes its product contents and opens one selected measurement.
+The shared registry discovers providers from their own folders; adding a reader
+family does not require another branch in central format dispatch. Python reader
+modules load through the common `readers` package to reuse bounded XML/HDF5
+helpers and metadata adapters. Related vendor families can share implementation
+helpers without sharing plugin identity.
 
-Classes live beside the workflow they support; stateless operations remain
-functions. Button modules can share numerical helpers through explicit package
-imports. Metadata and Axes use each reader's format-specific metadata and axis
-methods. Attach Metadata and Clear Region are application-side operations and do
-not require Python button modules.
+SICD advertises SIDD creation for supported source images. CPHD advertises SICD
+formation for supported sources. The host opens their outputs through the output
+family's plugin: CPHD → SICD → SIDD. Source widgets remain independent.
 
-Shared infrastructure remains outside the ribbon hierarchy:
+Metadata, axes, scaling options and source-operation availability come from the
+selected source. A plugin's processing method alone is insufficient to enable a
+conversion: its image result must also advertise the corresponding capability.
 
-| Module                                      | Responsibility                                             |
-| ------------------------------------------- | ---------------------------------------------------------- |
-| `reader.py`                                 | JSON command dispatch and worker error reporting           |
-| `constants.py`, `enums.py`, `contracts.py`  | Shared values, domain choices, and typed contracts         |
-| `reader_session.py`                         | Context-managed source ownership                           |
-| `source_context.py`, `source_validation.py` | Borrowed source interpretation and header validation       |
-| `imaging.py`                                | Shared PNG encoding                                        |
-| `readers/`                                  | Format detection, source access, metadata, and coordinates |
-| `../../raster/backend/readers/`             | Raster-owned TIFF, GeoTIFF, and ENVI readers               |
-
-The namespaced `ribbon/view/statistics.py` module does not shadow Python's standard
-`statistics` module. Copy the entire plugin directory, including `backend/` and
-`components/`, when installing a user override. Package initializers keep imports
-lazy so optional processing dependencies load only for their requested operation.
+For extending a family or installing a new one, see
+[scientific family extensions](image-plugins.md#scientific-family-extensions).
 
 ## Runtime setup
 
@@ -78,9 +73,12 @@ environment. Packaging automatically prepares its own standalone runtime;
 see [runtime packaging](python-runtime.md).
 
 An explicit `parameters.python` path or command remains an advanced override.
-For an installed app, copy the complete bundled `scientific-imagery` folder into
-Nova's user plugins folder and edit that copy's `plugin.json`; do the same for
-Raster if overriding its interpreter. Include the complete `backend/` and `components/` directories. Restart after configuration changes.
+For an installed app, copy the desired product-family plugin folder into Nova's
+user plugins directory and edit that family's `plugin.json`. Keep its ID to replace
+the bundled family, or choose a unique ID for an additional format. The host
+supplies the shared toolkit location; do not copy the toolkit or edit application
+assets. Restart after changes. An explicit interpreter override applies to that
+family, including its previews and analysis operations.
 
 ```json
 "parameters": {
@@ -104,7 +102,7 @@ in memory. Source dimensions are retained for slicing.
 
 ## Scaling
 
-**Scientific Imagery → Edit → Scaling** changes the active image or slice graph. Images update their
+**Image → Edit → Scaling** changes the active image or slice graph. Images update their
 preview and percentile statistics; new slices inherit the image's mode. Each
 existing graph can also be scaled independently. Image modes are saved in the
 scenario; graph windows remain temporary.
@@ -225,7 +223,7 @@ the existing Python interpreter and SarPy installation; no extra dependency is n
 
 ## Forming a SICD from CPHD
 
-Open a CPHD, select its image window, then choose **Scientific Imagery → Data →
+Open a CPHD, select its image window, then choose **CPHD → Processing →
 Form SICD**. A new widget opens immediately while CPU backprojection runs. The
 source phase history stays open. Completed products are stored under Nova's
 application-data `formed-images` directory and reopen with the saved scenario.
@@ -294,7 +292,7 @@ preview file does not prevent the final image from opening.
 
 ## Creating a SIDD from a SICD
 
-Select a SICD image window and choose **Scientific Imagery → Data → Create SIDD**.
+Select a SICD image window and choose **SICD → Processing → Create SIDD**.
 A loading widget opens immediately, then displays the detected product. The source
 SICD stays open. Generated files are saved under Nova's application-data
 `derived-images` directory and persist with the scenario. The action is disabled
@@ -326,7 +324,7 @@ not affect conversion: the operation always reads the original complex samples.
 
 ## Cropping images
 
-Select an image window, then choose **Image / Scientific Imagery → Edit →
+Select an image window, then choose **Active image tab → Edit →
 Crop**. Drag a rectangle over the image and click **Create Crop** or press Enter.
 The overlay shows the selected dimensions in source pixels. Cancel or Escape
 leaves the source unchanged. A new loading widget opens for the cropped image;

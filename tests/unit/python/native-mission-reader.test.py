@@ -1,5 +1,13 @@
 """Native RADARSAT/RCM and COSMO-SkyMed/CSG decoding, selection and failure cases."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 from pathlib import Path
 import re
 import runpy
@@ -14,9 +22,7 @@ import rasterio
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
-BACKEND_DIRECTORY = (
-    ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
-)
+BACKEND_DIRECTORY = ROOT / "src-electron/electron-assets/scientific/backend"
 sys.path.insert(0, str(BACKEND_DIRECTORY))
 from readers import open_image_reader, set_tiff_band
 from readers.cosmo import CosmoReader

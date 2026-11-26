@@ -1,8 +1,3 @@
-import {
-    isPalsarSource,
-    isTerraSarSource,
-    isRadarsatSource
-} from "./image-save";
 import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
 import { validateCrop, type ImageCrop } from "../src/types/crop";
@@ -200,32 +195,20 @@ export class ImagePlugins {
         colorScale?: ColorScale,
         band?: number
     ): Promise<void> {
-        const nativeTiff =
-            [".tif", ".tiff"].includes(path.extname(filePath).toLowerCase()) &&
-            this.openedImages.has(JSON.stringify([filePath, "nova.sicd"]));
         const preferred =
-            nativeTiff ||
-            isPalsarSource(filePath) ||
-            isTerraSarSource(filePath) ||
-            isRadarsatSource(filePath) ||
-            [
-                ".ann",
-                ".slc",
-                ".mlc",
-                ".grd",
-                ".sicd",
-                ".sidd",
-                ".nitf",
-                ".ntf",
-                ".cphd",
-                ".crsd",
-                ".safe",
-                ".h5",
-                ".hdf5",
-                ".hdf"
-            ].includes(path.extname(filePath).toLowerCase())
-                ? "nova.sicd"
-                : "nova.raster";
+            this.plugins.find(
+                item =>
+                    this.openedImages.has(
+                        JSON.stringify([filePath, item.manifest.id])
+                    ) && typeof item.implementation.exportImage === "function"
+            )?.manifest.id ??
+            this.plugins.find(
+                item =>
+                    item.manifest.extensions.includes(
+                        path.extname(filePath).slice(1).toLowerCase()
+                    ) && typeof item.implementation.exportImage === "function"
+            )?.manifest.id ??
+            "nova.raster";
         const plugin =
             this.plugins.find(
                 item =>
@@ -277,6 +260,10 @@ export class ImagePlugins {
             rasterBandCount?: number;
 
             supportsCrop?: boolean;
+
+            supportsFormSicd?: boolean;
+
+            supportsCreateSidd?: boolean;
         }
     >();
     private plugins: LoadedPlugin[] = [];
@@ -365,6 +352,10 @@ export class ImagePlugins {
                 ) as ImagePluginManifest;
 
                 if (
+                    (manifest.imageTab !== undefined &&
+                        (typeof manifest.imageTab !== "string" ||
+                            !manifest.imageTab.trim() ||
+                            manifest.imageTab.length > 100)) ||
                     manifest.apiVersion !== 1 ||
                     typeof manifest.id !== "string" ||
                     !/^[a-z0-9][a-z0-9.-]*$/.test(manifest.id) ||
@@ -507,6 +498,19 @@ export class ImagePlugins {
                 }
 
                 await module.default.initialize?.({
+                    scientific: {
+                        module: this.bundledDirectory
+                            ? pathToFileURL(
+                                  path.resolve(
+                                      this.bundledDirectory,
+                                      "../scientific/family.ts"
+                                  )
+                              ).href
+                            : new URL(
+                                  "./electron-assets/scientific/family.ts",
+                                  import.meta.url
+                              ).href
+                    },
                     pluginId: manifest.id,
                     directory: folder,
                     python: this.pythonService.forPlugin(
@@ -883,7 +887,8 @@ export class ImagePlugins {
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
         if (
-            !this.openedImages.has(JSON.stringify([filePath, pluginId])) ||
+            !this.openedImages.get(JSON.stringify([filePath, pluginId]))
+                ?.supportsFormSicd ||
             !plugin?.implementation.formSicd
         ) {
             throw new Error(
@@ -900,7 +905,7 @@ export class ImagePlugins {
             plugin.manifest.parameters ?? {}
         );
 
-        return this.open(outputPath, pluginId);
+        return this.open(outputPath);
     }
 
     /**
@@ -955,7 +960,8 @@ export class ImagePlugins {
         const plugin = this.plugins.find(item => item.manifest.id === pluginId);
 
         if (
-            !this.openedImages.has(JSON.stringify([filePath, pluginId])) ||
+            !this.openedImages.get(JSON.stringify([filePath, pluginId]))
+                ?.supportsCreateSidd ||
             !plugin?.implementation.createSidd
         ) {
             throw new Error(
@@ -972,7 +978,7 @@ export class ImagePlugins {
             plugin.manifest.parameters ?? {}
         );
 
-        return this.open(outputPath, pluginId);
+        return this.open(outputPath);
     }
 
     /** Reopen a band only for an already opened GeoTIFF and a valid one-based index. */
@@ -1071,8 +1077,7 @@ export class ImagePlugins {
                 plugin.manifest.id === "nova.raster" &&
                 plugin.manifest.extensions.includes(extension)
         );
-        const requestedPlugin =
-            tiff && pluginId === "nova.sicd" && raster ? undefined : pluginId;
+        const requestedPlugin = pluginId;
         const candidates = this.plugins.filter(
             plugin =>
                 (plugin.manifest.extensions.includes(extension) ||
@@ -1093,8 +1098,7 @@ export class ImagePlugins {
         if (tiff && !requestedPlugin && raster) {
             candidates.sort((a, b) => {
                 const priority = (item: typeof a) =>
-                    item.manifest.id === "nova.sicd" &&
-                    item.implementation.canOpen
+                    !!item.manifest.imageTab && item.implementation.canOpen
                         ? 2
                         : Number(item === raster);
                 return priority(b) - priority(a);
@@ -1182,7 +1186,9 @@ export class ImagePlugins {
                     "supportsSourcePixels",
                     "supportsSourceSlices",
                     "supportsSourceRegions",
-                    "supportsSourceColorScale"
+                    "supportsSourceColorScale",
+                    "supportsFormSicd",
+                    "supportsCreateSidd"
                 ] as const) {
                     if (
                         result[capability] !== undefined &&
@@ -1277,6 +1283,17 @@ export class ImagePlugins {
                 }
 
                 const info: ImageInfo = {
+                    ...(manifest.imageTab
+                        ? { imageTab: manifest.imageTab }
+                        : {}),
+                    ...(typeof implementation.formSicd === "function" &&
+                    result.supportsFormSicd === true
+                        ? { supportsFormSicd: true }
+                        : {}),
+                    ...(typeof implementation.createSidd === "function" &&
+                    result.supportsCreateSidd === true
+                        ? { supportsCreateSidd: true }
+                        : {}),
                     ...(result.rasterBandNames
                         ? { rasterBandNames: result.rasterBandNames }
                         : {}),
@@ -1286,8 +1303,7 @@ export class ImagePlugins {
                               rasterBandCount: result.rasterBandCount!
                           }
                         : {}),
-                    ...((result.supportsSourceColorScale ??
-                    manifest.id === "nova.sicd")
+                    ...((result.supportsSourceColorScale ?? !!manifest.imageTab)
                         ? { supportsSourceColorScale: true }
                         : {}),
                     ...(implementation.crop &&
@@ -1349,6 +1365,8 @@ export class ImagePlugins {
                     ...(result.peakPower !== undefined
                         ? { peakPower: result.peakPower }
                         : {}),
+                    supportsFormSicd: !!info.supportsFormSicd,
+                    supportsCreateSidd: !!info.supportsCreateSidd,
                     supportsSourcePixels: !!info.supportsSourcePixels,
                     supportsCrop: !!info.supportsCrop,
                     supportsSourceSlices: !!info.supportsSourceSlices,

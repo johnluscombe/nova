@@ -1,5 +1,13 @@
 """SICD-to-SIDD tests using actual NITF products and projection metadata."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import sys
 
 sys.dont_write_bytecode = True
@@ -20,7 +28,7 @@ fixtures = runpy.run_path(str(folder / "formation.test.py"))
 spec = importlib.util.spec_from_file_location(
     "sidd_creation",
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/backend/ribbon/data/create_sidd.py",
+    / "src-electron/electron-assets/scientific/backend/ribbon/data/create_sidd.py",
 )
 creation = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = creation

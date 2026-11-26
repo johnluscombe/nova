@@ -495,3 +495,18 @@ test("RADARSAT product.xml imports one widget and preserves RCM sibling imagery"
         ).toBe("<lut />");
     });
 });
+
+test("unsupported image types explain how to install their optional reader", async () => {
+    await fixture(async directory => {
+        const result = await prepareImport(
+            [path.join(directory, "product.h5")],
+            directory,
+            new Set(["png"])
+        );
+        expect(result.entries).toEqual([]);
+        expect(result.errors.join("\n")).toContain(
+            "Install a plugin for this file type"
+        );
+        expect(result.errors.join("\n")).not.toContain("Attach Metadata");
+    });
+});

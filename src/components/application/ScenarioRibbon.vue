@@ -12,9 +12,11 @@
             <q-tab
                 v-if="imageContext.available"
                 name="image-tools"
-                :label="
-                    imageContext.scientific ? 'Scientific Imagery' : 'Image'
-                " />
+                label="Image" />
+            <q-tab
+                v-if="hasFamilyTools"
+                name="family-tools"
+                :label="imageContext.tabLabel ?? 'Processing'" />
             <q-tab
                 v-for="tab in pluginTabs"
                 :key="tab.key"
@@ -260,24 +262,6 @@
                             label="Attach Metadata"
                             :disable="busy || !hasActiveWidget"
                             @click="$emit('attachMetadata')" />
-                        <q-btn
-                            v-if="imageContext.scientific"
-                            flat
-                            stack
-                            no-caps
-                            icon="auto_fix_high"
-                            label="Form SICD"
-                            :disable="busy || !imageContext.canFormSicd"
-                            @click="$emit('formSicd')" />
-                        <q-btn
-                            v-if="imageContext.scientific"
-                            flat
-                            stack
-                            no-caps
-                            icon="image"
-                            label="Create SIDD"
-                            :disable="busy || !imageContext.canCreateSidd"
-                            @click="$emit('createSidd')" />
                     </div>
                     <div id="data-group-label" class="ribbon-group-label">
                         Data
@@ -322,6 +306,36 @@
                     </div>
                     <div id="analysis-group-label" class="ribbon-group-label">
                         Analysis
+                    </div>
+                </div>
+            </template>
+            <template v-if="activeTab === 'family-tools' && hasFamilyTools">
+                <div
+                    class="ribbon-group"
+                    role="group"
+                    aria-labelledby="processing-group-label">
+                    <div class="ribbon-actions">
+                        <q-btn
+                            v-if="imageContext.canFormSicd"
+                            flat
+                            stack
+                            no-caps
+                            icon="auto_fix_high"
+                            label="Form SICD"
+                            :disable="busy || !imageContext.canFormSicd"
+                            @click="$emit('formSicd')" />
+                        <q-btn
+                            v-if="imageContext.canCreateSidd"
+                            flat
+                            stack
+                            no-caps
+                            icon="image"
+                            label="Create SIDD"
+                            :disable="busy || !imageContext.canCreateSidd"
+                            @click="$emit('createSidd')" />
+                    </div>
+                    <div id="processing-group-label" class="ribbon-group-label">
+                        Processing
                     </div>
                 </div>
             </template>
@@ -488,6 +502,19 @@ defineEmits<{
 }>();
 
 const activeTab = ref("home");
+
+/** Family tabs contain only operations offered by the active source. */
+const hasFamilyTools = computed(
+    () =>
+        imageContext.value.available &&
+        !!(imageContext.value.canFormSicd || imageContext.value.canCreateSidd)
+);
+
+watch(hasFamilyTools, available => {
+    if (!available && activeTab.value === "family-tools") {
+        activeTab.value = imageContext.value.available ? "image-tools" : "home";
+    }
+});
 
 watch(
     () => imageContext.value.available,

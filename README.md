@@ -7,6 +7,12 @@
 
 An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
 
+**Included:** SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, Raster and SVG.
+**Optional:** NISAR, Sentinel-1, ICEYE, PALSAR, TerraSAR-X, RADARSAT-2, RCM and
+COSMO-SkyMed/CSG. Optional families live in [`plugins/`](plugins/README.md), outside
+application assets. Copy a family folder into Nova's user plugins directory and
+restart to enable it. CI provides the optional collection as a separate artifact.
+
 NISAR RSLC/GSLC imagery and GCOV diagonal backscatter layers are supported through
 Scientific Imagery, with saved frequency/polarization selection. See
 [NISAR support](docs/nisar-plugin.md) for setup, examples, and processing limits.
@@ -147,7 +153,7 @@ bottom of the image. Hover over the left strip to preview a horizontal slice, or
 the bottom strip for a vertical slice; click to open its graph. SICD plots the selected source quantity; SIDD plots derived intensity or RGB luminance. Other formats plot preview luminance.
 Graphs open as independent temporary widgets and are not saved to scenarios.
 
-Use **Scientific Imagery → Edit → Scaling** on SICD images or their slice graphs to select amplitude,
+Use **Image → Edit → Scaling** on SICD images or their slice graphs to select amplitude,
 complex components, phase, power, or calibrated radar quantities when available.
 Image scaling is saved with the scenario. See [SICD scaling](docs/scientific-imagery-plugin.md#scaling).
 
@@ -164,12 +170,12 @@ associated during import or added later using the image tab’s **Data → Attac
 Recognized JSON axes can supply physical coordinates or explicitly override
 embedded axes. See [metadata and axis sources](docs/metadata.md).
 
-The contextual tab is named **Scientific Imagery** for SICD, SIDD, CPHD, and CRSD,
-or **Image** for raster images (including TIFF) and SVG. It contains **View** (Metadata, Axes, Pixel Values,
-Statistics), **Edit** (Scaling, Crop), **Data** (Attach Metadata, with scientific
-product creation where supported), and **Analysis** (Polygon, Clear Region, Slice).
-Image tools remain available for slice graphs where applicable, and the ribbon
-returns to Home when no widget is active.
+Every active image uses the shared **Image** tab for **View** (Metadata, Axes,
+Pixel Values, Statistics), **Edit** (Scaling, Crop), **Data** (Attach Metadata),
+and **Analysis** (Polygon, Clear Region, Slice). Family-specific operations have
+an additional tab: **CPHD → Processing → Form SICD** and
+**SICD → Processing → Create SIDD**. These tabs appear only for supported active
+sources. Image tools remain available for slice graphs where applicable.
 
 Use **Analysis → Polygon** to select an image region. Closing it updates Statistics
 with regional percentiles; **Clear Region** restores whole-image statistics.

@@ -1,5 +1,13 @@
 """ENVI layouts, endian conversion, source operations, paired files, and exports."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import pathlib
 import sys
 import tempfile
@@ -11,7 +19,7 @@ from rasterio.transform import from_origin
 sys.dont_write_bytecode = True
 plugin = (
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    / "src-electron/electron-assets/scientific/backend"
 )
 sys.path.insert(0, str(plugin))
 from ribbon.image.add_image import render

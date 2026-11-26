@@ -4,7 +4,7 @@ Resolve unavailable tools, missing files, reader errors, and unexpected measurem
 
 ## A tool is disabled or a tab is missing
 
-Activate an image window first. The Image or Scientific Imagery tab appears according to that window's reader. Some tools require a preview, source-reading support, or particular scientific metadata. Wait for any current operation to finish.
+Activate an image window first. The shared Image tab appears. Sources with specialized processing also get a family tab. Some tools require a preview, source-reading support, or particular scientific metadata. Wait for any current operation to finish.
 
 If Scientific Imagery settings are missing, check the plugin discovery notice. Fix the plugin installation or configuration and restart Nova.
 

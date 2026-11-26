@@ -212,13 +212,11 @@ import {
 
 const props = defineProps<{ pluginStatus?: ImagePluginStatus | null }>();
 const hasScientificImagery = computed(
-    () =>
-        props.pluginStatus?.plugins.some(plugin => plugin.id === "nova.sicd") ??
-        false
+    () => props.pluginStatus?.plugins.some(plugin => !!plugin.imageTab) ?? false
 );
 const ScientificImagerySettings = defineAsyncComponent(
     () =>
-        import("../../../src-electron/electron-assets/plugins/scientific-imagery/components/SettingsPanel.vue")
+        import("../../../src-electron/electron-assets/scientific/components/SettingsPanel.vue")
 );
 const scientificSettings =
     ref<InstanceType<typeof ScientificImagerySettings>>();

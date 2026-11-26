@@ -1,4 +1,3 @@
-import { DatabaseSync } from "node:sqlite";
 import { clickRibbon, selectRibbonFor } from "./helpers";
 import { test, expect } from "./fixtures";
 import { createScenario, chooseFile } from "./helpers";
@@ -8,9 +7,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
 
-const folder = path.resolve(
-    "src-electron/electron-assets/plugins/scientific-imagery"
-);
+const folder = path.resolve("src-electron/electron-assets/plugins/sicd");
 const manifest = JSON.parse(
     readFileSync(path.join(folder, "plugin.json"), "utf8")
 );
@@ -119,7 +116,14 @@ if sys.argv[3]=='GSLC':
         expect(
             await page.evaluate(
                 ({ source, scaling }) =>
-                    window.images!.pixel(source, "nova.sicd", 1, 3, scaling, 3),
+                    window.images!.pixel(
+                        source,
+                        "nova.nisar",
+                        1,
+                        3,
+                        scaling,
+                        3
+                    ),
                 { source, scaling }
             )
         ).toMatchObject({ value: 20 });
@@ -127,7 +131,7 @@ if sys.argv[3]=='GSLC':
             ({ source, scaling }) =>
                 window.images!.slice(
                     source,
-                    "nova.sicd",
+                    "nova.nisar",
                     "horizontal",
                     1,
                     scaling,
@@ -144,6 +148,13 @@ if sys.argv[3]=='GSLC':
             await expect(image).toContainText("Real component");
         }
         for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            if (action !== "Crop") {
+                await selectRibbonFor(page, "Metadata");
+                await expect(
+                    page.getByRole("button", { name: action, exact: true })
+                ).toHaveCount(0);
+                continue;
+            }
             await selectRibbonFor(page, action);
             await expect(
                 page.getByRole("button", { name: action, exact: true })
@@ -247,86 +258,6 @@ file.with_suffix('.hdr').unlink()`,
     await expect.poll(() => existsSync(output)).toBe(true);
 });
 
-test.use({
-    pluginFiles: {
-        "raster/plugin.json": JSON.stringify({
-            ...JSON.parse(
-                readFileSync(
-                    path.resolve(
-                        "src-electron/electron-assets/plugins/raster/plugin.json"
-                    ),
-                    "utf8"
-                )
-            ),
-            parameters: { ...manifest.parameters, python }
-        }),
-        "raster/backend/__init__.py": readFileSync(
-            path.resolve(
-                "src-electron/electron-assets/plugins/raster/backend/__init__.py"
-            ),
-            "utf8"
-        ),
-        "raster/backend/readers/__init__.py": readFileSync(
-            path.resolve(
-                "src-electron/electron-assets/plugins/raster/backend/readers/__init__.py"
-            ),
-            "utf8"
-        ),
-        "raster/backend/readers/tiff.py": readFileSync(
-            path.resolve(
-                "src-electron/electron-assets/plugins/raster/backend/readers/tiff.py"
-            ),
-            "utf8"
-        ),
-        "raster/backend/readers/geotiff.py": readFileSync(
-            path.resolve(
-                "src-electron/electron-assets/plugins/raster/backend/readers/geotiff.py"
-            ),
-            "utf8"
-        ),
-        "raster/backend/readers/envi.py": readFileSync(
-            path.resolve(
-                "src-electron/electron-assets/plugins/raster/backend/readers/envi.py"
-            ),
-            "utf8"
-        ),
-        "raster/backend/constants.py": readFileSync(
-            path.resolve(
-                "src-electron/electron-assets/plugins/raster/backend/constants.py"
-            ),
-            "utf8"
-        ),
-        "raster/index.ts": readFileSync(
-            path.resolve(
-                "src-electron/electron-assets/plugins/raster/index.ts"
-            ),
-            "utf8"
-        ),
-        "scientific-imagery/plugin.json": JSON.stringify({
-            ...manifest,
-            parameters: { ...manifest.parameters, python }
-        }),
-        "scientific-imagery/index.ts": readFileSync(
-            path.join(folder, "index.ts"),
-            "utf8"
-        ),
-        // Mirror every Python worker module, including format-reader subpackages.
-        ...Object.fromEntries(
-            readdirSync(folder, { recursive: true, encoding: "utf8" })
-                .filter(
-                    file =>
-                        file.endsWith(".py") ||
-                        file.split(path.sep).join("/") ===
-                            "backend/python-runtime.ts"
-                )
-                .map(file => [
-                    `scientific-imagery/${file.split(path.sep).join("/")}`,
-                    readFileSync(path.join(folder, file), "utf8")
-                ])
-        )
-    }
-});
-
 for (const kind of ["GRD", "SLC"]) {
     test(`Sentinel-1 ${kind} SAFE products retain measurements, source values and saved selection`, async ({
         application,
@@ -380,7 +311,7 @@ for (const kind of ["GRD", "SLC"]) {
             ({ file, kind }) =>
                 window.images!.pixel(
                     file,
-                    "nova.sicd",
+                    "nova.sentinel1",
                     1,
                     3,
                     kind === "SLC" ? "real" : undefined,
@@ -402,7 +333,7 @@ for (const kind of ["GRD", "SLC"]) {
                 file =>
                     window.images!.pixel(
                         file,
-                        "nova.sicd",
+                        "nova.sentinel1",
                         1,
                         3,
                         "relative-power",
@@ -804,7 +735,7 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
     await expect(page.getByRole("article")).toHaveCount(1);
 });
 
-test("Raster TIFF preserves source values, colors, and legacy scenario compatibility", async ({
+test("Raster TIFF preserves source values, colors, and scenario restoration", async ({
     application,
     profile
 }) => {
@@ -848,8 +779,8 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
         page.getByRole("tab", { name: "Image", exact: true })
     ).toBeVisible();
     await expect(
-        page.getByRole("tab", { name: "Scientific Imagery", exact: true })
-    ).toHaveCount(0);
+        page.getByRole("tab", { name: "Image", exact: true })
+    ).toHaveCount(1);
     await expect(source).toContainText("Raster images");
     await clickRibbon(page, "Metadata");
     await expect(
@@ -930,31 +861,6 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
     await expect(
         page.getByRole("button", { name: "Add Image", exact: true })
     ).toBeDisabled();
-    // Rewrite the saved decoder ID to simulate a scenario created before TIFF moved.
-    const database = new DatabaseSync(scenario);
-
-    try {
-        const row = database
-            .prepare(
-                "SELECT windows FROM nova_workspace WHERE id = 'workspace'"
-            )
-            .get()!;
-        const saved = JSON.parse(String(row.windows)) as { pluginId: string }[];
-
-        expect(saved.every(widget => widget.pluginId === "nova.raster")).toBe(
-            true
-        );
-        for (const widget of saved) {
-            widget.pluginId = "nova.sicd";
-        }
-        database
-            .prepare(
-                "UPDATE nova_workspace SET windows = ? WHERE id = 'workspace'"
-            )
-            .run(JSON.stringify(saved));
-    } finally {
-        database.close();
-    }
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
     await expect(colorImage).toBeVisible();
@@ -963,8 +869,8 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
     ).toBeVisible();
     await expect(source).toContainText("Raster images");
     await expect(
-        page.getByRole("tab", { name: "Scientific Imagery", exact: true })
-    ).toHaveCount(0);
+        page.getByRole("tab", { name: "Image", exact: true })
+    ).toHaveCount(1);
 });
 
 test("scientific polygon statistics use source values, follow scaling and restore", async ({
@@ -1139,10 +1045,10 @@ fixture['FormationTests'].fixture(pathlib.Path(sys.argv[2]))`,
     await expect(formed).toContainText("SICD / NITF");
     await expect(formed).toContainText("64 × 64");
     await expect(formed).toContainText("Nova CPU backprojection");
-    await selectRibbonFor(page, "Form SICD");
+    await selectRibbonFor(page, "Metadata");
     await expect(
         page.getByRole("button", { name: "Form SICD", exact: true })
-    ).toBeDisabled();
+    ).toHaveCount(0);
 
     const slides = page.getByRole("complementary", {
         name: "Formation products",
@@ -1345,10 +1251,10 @@ fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
     await expect(detected).toContainText("SIDD / NITF");
     await expect(detected).toContainText("MONO16I");
     await expect(source).toBeVisible();
-    await selectRibbonFor(page, "Create SIDD");
+    await selectRibbonFor(page, "Metadata");
     await expect(
         page.getByRole("button", { name: "Create SIDD", exact: true })
-    ).toBeDisabled();
+    ).toHaveCount(0);
     await clickRibbon(page, "Close");
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
@@ -1470,9 +1376,16 @@ module['CrsdReaderTests'].fixture(pathlib.Path(sys.argv[2]), (np.arange(32).resh
     ).toContainText("CRSDsar");
     await expect(source).toContainText("not a formed image");
     await expect(
-        page.getByRole("tab", { name: "Scientific Imagery", exact: true })
+        page.getByRole("tab", { name: "Image", exact: true })
     ).toBeVisible();
     for (const name of ["Crop", "Form SICD", "Create SIDD"]) {
+        if (name !== "Crop") {
+            await selectRibbonFor(page, "Metadata");
+            await expect(
+                page.getByRole("button", { name: name, exact: true })
+            ).toHaveCount(0);
+            continue;
+        }
         await expect(
             page.getByRole("button", { name, exact: true })
         ).toBeDisabled();
@@ -1538,7 +1451,10 @@ for (const [vendor, extension, generator, writer] of [
                 "Native SLC integration requires the Scientific Imagery Python dependencies."
             );
         }
-        const source = path.join(profile, `native-slc.${extension}`);
+        const source = path.join(
+            profile,
+            `${vendor === "Capella" ? "capella" : "iceye"}-native-slc.${extension}`
+        );
         await execute(python, [
             "-B",
             "-c",
@@ -1572,7 +1488,15 @@ for (const [vendor, extension, generator, writer] of [
         expect(
             await page.evaluate(
                 source =>
-                    window.images!.pixel(source, "nova.sicd", 2, 3, "real"),
+                    window.images!.pixel(
+                        source,
+                        source.toLowerCase().includes("capella")
+                            ? "nova.capella"
+                            : "nova.iceye",
+                        2,
+                        3,
+                        "real"
+                    ),
                 source
             )
         ).toMatchObject({ value: 4 });
@@ -1582,7 +1506,9 @@ for (const [vendor, extension, generator, writer] of [
                     source =>
                         window.images!.slice(
                             source,
-                            "nova.sicd",
+                            source.toLowerCase().includes("capella")
+                                ? "nova.capella"
+                                : "nova.iceye",
                             "horizontal",
                             2,
                             "imaginary"
@@ -1592,6 +1518,13 @@ for (const [vendor, extension, generator, writer] of [
             ).points[3]?.value
         ).toBe(4);
         for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            if (action !== "Crop") {
+                await selectRibbonFor(page, "Metadata");
+                await expect(
+                    page.getByRole("button", { name: action, exact: true })
+                ).toHaveCount(0);
+                continue;
+            }
             await selectRibbonFor(page, action);
             await expect(
                 page.getByRole("button", { name: action, exact: true })
@@ -1660,7 +1593,7 @@ shutil.rmtree(root)`,
     expect(
         await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.sicd", 2, 3, undefined, 5),
+                window.images!.pixel(source, "nova.uavsar", 2, 3, undefined, 5),
             source
         )
     ).toMatchObject({ value: 6 });
@@ -1675,7 +1608,7 @@ shutil.rmtree(root)`,
     expect(
         await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.sicd", 2, 3, "real", 8),
+                window.images!.pixel(source, "nova.uavsar", 2, 3, "real", 8),
             source
         )
     ).toMatchObject({ value: 16 });
@@ -1691,6 +1624,13 @@ shutil.rmtree(root)`,
         })
     ).toBeVisible();
     for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+        if (action !== "Crop") {
+            await selectRibbonFor(page, "Metadata");
+            await expect(
+                page.getByRole("button", { name: action, exact: true })
+            ).toHaveCount(0);
+            continue;
+        }
         await selectRibbonFor(page, action);
         await expect(
             page.getByRole("button", { name: action, exact: true })
@@ -1754,7 +1694,14 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
     expect(
         await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.sicd", 2, 3, "imaginary", 9),
+                window.images!.pixel(
+                    source,
+                    "nova.nisar",
+                    2,
+                    3,
+                    "imaginary",
+                    9
+                ),
             source
         )
     ).toMatchObject({ value: -20 });
@@ -1764,7 +1711,7 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
                 source =>
                     window.images!.slice(
                         source,
-                        "nova.sicd",
+                        "nova.nisar",
                         "horizontal",
                         2,
                         "real",
@@ -1782,7 +1729,7 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
     expect(
         await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.sicd", 2, 3, undefined, 1),
+                window.images!.pixel(source, "nova.nisar", 2, 3, undefined, 1),
             source
         )
     ).toMatchObject({ value: 20 });
@@ -1846,7 +1793,7 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
         );
         const first = await page.evaluate(
             ({ source, scaling }) =>
-                window.images!.pixel(source, "nova.sicd", 2, 3, scaling, 1),
+                window.images!.pixel(source, "nova.nisar", 2, 3, scaling, 1),
             {
                 source,
                 scaling: kind === "RIFG" ? ("phase" as const) : undefined
@@ -1873,7 +1820,7 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
                     source =>
                         window.images!.pixel(
                             source,
-                            "nova.sicd",
+                            "nova.nisar",
                             2,
                             3,
                             undefined,
@@ -1904,6 +1851,13 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
             })
         ).toBeVisible();
         for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            if (action !== "Crop") {
+                await selectRibbonFor(page, "Metadata");
+                await expect(
+                    page.getByRole("button", { name: action, exact: true })
+                ).toHaveCount(0);
+                continue;
+            }
             await selectRibbonFor(page, action);
             await expect(
                 page.getByRole("button", { name: action, exact: true })
@@ -1982,6 +1936,13 @@ for (const level of ["1.1", "1.5"]) {
             await expect(image).toContainText("Imaginary component");
         }
         for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            if (action !== "Crop") {
+                await selectRibbonFor(page, "Metadata");
+                await expect(
+                    page.getByRole("button", { name: action, exact: true })
+                ).toHaveCount(0);
+                continue;
+            }
             await selectRibbonFor(page, action);
             await expect(
                 page.getByRole("button", { name: action, exact: true })

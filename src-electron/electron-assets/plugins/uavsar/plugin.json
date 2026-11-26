@@ -1,0 +1,11 @@
+{
+    "apiVersion": 1,
+    "id": "nova.uavsar",
+    "name": "UAVSAR",
+    "main": "index.ts",
+    "extensions": ["ann", "slc", "mlc", "grd"],
+    "imageTab": "UAVSAR",
+    "parameters": {
+        "python": "auto"
+    }
+}

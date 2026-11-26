@@ -4,8 +4,8 @@ import {
     readImageSlice,
     readImagePixel,
     readImageRegion
-} from "../scientific-imagery/index.ts";
-import scientificWorker from "../scientific-imagery/index.ts";
+} from "../../scientific/index.ts";
+import scientificWorker from "../../scientific/index.ts";
 import type { PluginParameters } from "../../../../src/types/image.ts";
 import type { Scaling } from "../../../../src/types/scaling.ts";
 import type { ColorScale } from "../../../../src/types/color-scale.ts";

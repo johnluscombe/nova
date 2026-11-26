@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { resolvePythonRuntime } from "./electron-assets/plugins/scientific-imagery/backend/python-runtime";
+import { resolvePythonRuntime } from "./electron-assets/scientific/backend/python-runtime";
 import type { PluginParameters } from "../src/types/image";
 
 const execute = promisify(execFile);
@@ -57,6 +57,9 @@ export interface ImagePluginContext {
 
     /** Shared interpreter resolution and isolated dependency execution. */
     python: PluginPythonAPI;
+
+    /** Importable shared scientific factory module, resolved by the application. */
+    scientific?: { module: string };
 }
 
 /** Reject references outside the plugin while allowing ordinary nested script paths. */

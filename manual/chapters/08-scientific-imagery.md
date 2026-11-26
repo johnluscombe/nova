@@ -1,5 +1,11 @@
 # Scientific imagery
 
+SICD, SIDD, CPHD, CRSD, Capella and UAVSAR ship with Nova. NISAR, Sentinel-1,
+ICEYE, PALSAR, TerraSAR-X, RADARSAT-2, RCM and COSMO-SkyMed/CSG are optional.
+Install a desired family folder from the separate optional plugin collection into
+Nova's user plugins directory and restart. They use the included Python runtime;
+no additional interpreter setup is needed.
+
 Work with SICD, SIDD, CPHD, CRSD, TIFF, and Sentinel-1 SAFE.
 
 ## Sentinel-1 SAFE products
@@ -9,7 +15,7 @@ or add a ZIP containing the product. Nova opens one annotated product window.
 ZIP imports keep an extracted copy so the scenario can reopen the product even
 after the original archive is removed.
 
-In **Scientific Imagery → View → Metadata**, use **Sentinel-1 measurement** to
+In **Image → View → Metadata**, use **Sentinel-1 measurement** to
 choose a swath and polarization. The choice is saved with the scenario. GRD
 shows raw detected amplitude/DN; SLC supports amplitude, real, imaginary, phase,
 and power scaling. Pixel Values, slices, and polygon statistics use original
@@ -47,7 +53,7 @@ For development or an optional custom interpreter, create a persistent Python vi
 
 ```
 python -m venv /path/to/nova-python
-/path/to/nova-python/Scripts/python.exe -m pip install -r /path/to/scientific-imagery/backend/requirements.txt
+/path/to/nova-python/Scripts/python.exe -m pip install -r /path/to/scientific/backend/requirements.txt
 ```
 
 > **Keep in mind**
@@ -56,13 +62,18 @@ python -m venv /path/to/nova-python
 
 ## Optional custom interpreter
 
-For an installed app, copy the complete bundled scientific-imagery plugin folder from the installation's electron-assets/plugins directory to Nova's user plugins directory, then edit that copy's plugin.json. The user plugin overrides the bundled one. Set parameters.python to the absolute path of the environment's interpreter, and restart Nova.
+For an installed app, copy the desired product-family plugin folder from
+`electron-assets/plugins` to Nova's user plugins directory, then edit that copy's
+`plugin.json`. Its ID replaces only the matching bundled family. The shared
+toolkit is supplied by Nova and does not need copying. Set `parameters.python`
+to the desired interpreter and restart Nova. All images share the Image tab; family-specific processing gets a separate
+contextual tab when supported by the selected source.
 
 The user plugins directory is normally %APPDATA%/Nova/plugins/ on Windows, ~/Library/Application Support/Nova/plugins/ on macOS, or ~/.config/Nova/plugins/ on Linux. Nova also shows the directory in its plugin notice when a reader is missing or fails discovery.
 
 TIFF belongs to Raster. To configure its Python interpreter, copy and edit the raster plugin in the same way, setting its own parameters.python to the environment's interpreter. It can use the same environment as Scientific Imagery.
 
-In a development checkout, the bundled configuration is src-electron/electron-assets/plugins/scientific-imagery/plugin.json. Copy the entire folder for an override, including backend and components. Paths containing spaces need no additional shell quotes inside the JSON value.
+In a development checkout, the bundled configuration is src-electron/electron-assets/scientific/plugin.json. Copy the entire folder for an override, including backend and components. Paths containing spaces need no additional shell quotes inside the JSON value.
 
 ```
 "parameters": {
@@ -121,7 +132,7 @@ CRSD receive data supports complex inspection but does not offer image formation
 
 1. Open a supported CPHD source.
 2. In Settings → Scientific Imagery, choose the backprojection output size, pixel spacing, maximum aperture vectors, and window. Save the preferences.
-3. Activate the CPHD and choose Data → Form SICD in the Scientific Imagery tab.
+3. Activate the CPHD and choose Processing → Form SICD in the CPHD tab.
 4. Wait for the new SICD window. Use the Formation products sidebar to inspect available intermediate and final products.
 
 ## Create SIDD from SICD

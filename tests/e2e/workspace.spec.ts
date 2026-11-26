@@ -16,9 +16,7 @@ test("creates a scenario, opens a raster widget, and shows metadata", async ({
     const ribbon = page.getByRole("region", { name: "Scenario ribbon" });
 
     // The ribbon is a labelled section and native dialogs are stubbed in main.
-    await expect(
-        page.getByRole("tab", { name: /^(Scientific Imagery|Image)$/ })
-    ).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /^Image$/ })).toHaveCount(0);
     await expect(
         ribbon.getByRole("button", { name: "Add Image", exact: true })
     ).toBeDisabled();

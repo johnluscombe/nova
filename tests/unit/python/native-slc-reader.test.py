@@ -1,5 +1,13 @@
 """Vendor SLC source samples, detection, bounded reads, masks, and malformed containers."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 from pathlib import Path
 import runpy
 import sys
@@ -14,9 +22,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
     0,
-    str(
-        ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
-    ),
+    str(ROOT / "src-electron/electron-assets/scientific/backend"),
 )
 from ribbon.image.add_image import render
 from ribbon.view.pixel_values import pixel_image

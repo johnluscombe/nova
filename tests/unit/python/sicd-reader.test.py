@@ -1,5 +1,13 @@
 """Run with the configured SICD Python: python tests/unit/python/sicd-reader.test.py."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import base64
 import importlib.util
 import pathlib
@@ -27,14 +35,14 @@ sys.path.insert(
     0,
     str(
         pathlib.Path(__file__).resolve().parents[3]
-        / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+        / "src-electron/electron-assets/scientific/backend"
     ),
 )
 
 spec = importlib.util.spec_from_file_location(
     "sicd_reader",
     pathlib.Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/backend/reader.py",
+    / "src-electron/electron-assets/scientific/backend/reader.py",
 )
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
@@ -547,17 +555,24 @@ class SicdPreviewTests(unittest.TestCase):
                 reader.render(str(file))
 
     def test_standalone_worker_does_not_require_raster_for_sicd(self):
-        """A Scientific Imagery-only override can still render SICD with legacy TIFF settings."""
+        """The shared toolkit and family plugins can render SICD without Raster."""
 
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            worker = root / "scientific-imagery"
+            worker = root / "scientific/backend"
             plugin = (
                 pathlib.Path(__file__).resolve().parents[3]
-                / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+                / "src-electron/electron-assets/scientific/backend"
             )
             shutil.copytree(
                 plugin, worker, ignore=shutil.ignore_patterns("__pycache__")
+            )
+            shutil.copytree(
+                plugin.parent.parent / "plugins",
+                root / "plugins",
+                ignore=shutil.ignore_patterns(
+                    "raster", "vector", "__pycache__"
+                ),
             )
             source = root / "source.sicd"
             self.fixture(source, np.ones((2, 2), dtype=np.complex64))

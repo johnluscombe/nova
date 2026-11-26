@@ -1,0 +1,129 @@
+"""Discover installed scientific family providers without a central format list."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from contracts import PathInput, Reader
+
+
+_provider_directory: Path | None = None
+
+PLUGIN_DIRECTORY = Path(__file__).resolve().parents[3] / "plugins"
+
+
+def provider_directories() -> list[Path]:
+    """Return shipped providers plus explicitly configured test-only plugin roots."""
+
+    roots = [PLUGIN_DIRECTORY]
+    roots.extend(
+        Path(root)
+        for root in os.environ.get("NOVA_TEST_SCIENTIFIC_PLUGINS", "").split(
+            os.pathsep
+        )
+        if root
+    )
+    return [
+        folder
+        for root in roots
+        if root.is_dir()
+        for folder in sorted(root.iterdir())
+        if folder.is_dir()
+    ]
+
+
+def open_family(
+    file_path: PathInput, band: int, max_pixels: int
+) -> Reader | None:
+    """Select a family provider using its manifest claims and content probe.
+
+    Args:
+        file_path: Local product entry path.
+        band: One-based source measurement selector.
+        max_pixels: Source pixel limit; zero disables the limit.
+    """
+
+    path = Path(file_path)
+    for folder in (
+        [_provider_directory] if _provider_directory else provider_directories()
+    ):
+        provider = folder / "backend/provider.py"
+        manifest_file = folder / "plugin.json"
+        if not provider.is_file() or not manifest_file.is_file():
+            continue
+        manifest = json.loads(manifest_file.read_text())
+        if not (
+            path.suffix[1:].lower() in manifest.get("extensions", [])
+            or path.name.lower()
+            in [name.lower() for name in manifest.get("filenames", [])]
+            or any(
+                path.name.lower().startswith(prefix.lower())
+                for prefix in manifest.get("filenamePrefixes", [])
+            )
+        ):
+            continue
+        spec = importlib.util.spec_from_file_location(
+            f"nova_family_{folder.name}", provider
+        )
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        if module.matches(str(path)):
+            reader = module.open_reader(str(path), band, max_pixels)
+            reader.nova_family = manifest["id"].removeprefix("nova.")
+            return reader
+    return None
+
+
+def set_provider_directory(directory: str) -> None:
+    """Bind this worker request to the trusted owning plugin's provider.
+
+    Args:
+        directory: Absolute installed plugin directory supplied by the host.
+    """
+
+    global _provider_directory
+    _provider_directory = Path(directory).resolve()
+    import readers
+
+    modules = str(_provider_directory / "backend/readers")
+    if modules not in readers.__path__:
+        readers.__path__.insert(0, modules)
+
+
+def has_family_claim(file_path: PathInput) -> bool:
+    """Check installed providers' manifest claims without importing their decoders.
+
+    Args:
+        file_path: Local product or annotation path.
+    """
+
+    source = Path(file_path)
+    folders = (
+        [_provider_directory] if _provider_directory else provider_directories()
+    )
+    for folder in folders:
+        manifest_file = folder / "plugin.json"
+        if (
+            not (folder / "backend/provider.py").is_file()
+            or not manifest_file.is_file()
+        ):
+            continue
+        manifest = json.loads(manifest_file.read_text())
+        if (
+            source.suffix[1:].lower() in manifest.get("extensions", [])
+            or source.name.lower()
+            in [name.lower() for name in manifest.get("filenames", [])]
+            or any(
+                source.name.lower().startswith(prefix.lower())
+                for prefix in manifest.get("filenamePrefixes", [])
+            )
+        ):
+            return True
+    return False

@@ -1,6 +1,6 @@
 # Native Capella and ICEYE SLC
 
-The Scientific Imagery plugin reads these local source layouts without converting
+The Capella and ICEYE plugins read these local source layouts without converting
 them to SICD:
 
 | Product                | Supported source layout                                                                                    |
@@ -11,7 +11,7 @@ them to SICD:
 
 Use **Add Image**, drag a file into an open scenario, or import a ZIP. TIFFs are
 probed for vendor SLC metadata before ordinary Raster decoding. Recognized SLCs
-open on the **Scientific Imagery** tab; ordinary TIFFs continue to use **Image**.
+use the shared **Image** tab; ordinary TIFFs continue to use **Image**.
 Scenarios retain the source path and selected scaling. ZIP imports retain durable
 copies through the existing importer.
 

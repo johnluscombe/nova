@@ -37,14 +37,14 @@ jobs:
                   python-version: "3.12"
                   cache: pip
                   cache-dependency-path: |
-                      src-electron/electron-assets/plugins/scientific-imagery/backend/requirements.txt
+                      src-electron/electron-assets/scientific/backend/requirements.txt
                       requirements-dev.txt
             - name: Install dependencies
               run: |
                   npm ci
                   npm ci --prefix src-electron
                   python -m pip install -r requirements-dev.txt
-                  python -m pip install -r src-electron/electron-assets/plugins/scientific-imagery/backend/requirements.txt
+                  python -m pip install -r src-electron/electron-assets/scientific/backend/requirements.txt
             - name: Prepare private Python runtime
               run: |
                   npm run runtime:prepare
@@ -56,6 +56,7 @@ jobs:
             - name: Test scientific imagery readers
               run: |
                   python scripts/check-python-contracts.py
+                  python tests/unit/python/scientific-family-registry.test.py
                   python tests/unit/python/reader-session.test.py
                   python tests/unit/python/sicd-reader.test.py
                   python tests/unit/python/sidd-reader.test.py
@@ -132,6 +133,16 @@ jobs:
               with:
                   name: Nova-macos
                   path: Nova-macos.tar.gz
+                  if-no-files-found: error
+                  retention-days: 14
+
+            - name: Archive optional plugin collection
+              run: tar --exclude=__pycache__ --exclude='*.pyc' -czf Nova-optional-plugins.tar.gz -C plugins .
+            - name: Upload optional plugins separately
+              uses: actions/upload-artifact@v6
+              with:
+                  name: Nova-optional-plugins
+                  path: Nova-optional-plugins.tar.gz
                   if-no-files-found: error
                   retention-days: 14
 

@@ -1,5 +1,13 @@
 """Synthetic CRSD 1.0 signal tests using SARkit's real container writer."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import sys
 
 sys.dont_write_bytecode = True
@@ -16,9 +24,7 @@ from lxml import etree
 import sarkit.crsd as skcrsd
 
 ROOT = Path(__file__).resolve().parents[3]
-PLUGIN = (
-    ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
-)
+PLUGIN = ROOT / "src-electron/electron-assets/scientific/backend"
 sys.path.insert(0, str(PLUGIN))
 spec = importlib.util.spec_from_file_location(
     "crsd_worker", PLUGIN / "reader.py"

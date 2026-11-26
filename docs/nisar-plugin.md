@@ -98,7 +98,7 @@ when restoring a scenario.
 
 ## Setup and examples
 
-Install the updated `scientific-imagery/backend/requirements.txt` into the plugin's
+Install the updated `scientific/backend/requirements.txt` into the plugin's
 configured Python environment. NISAR uses **h5py** and NumPy for HDF5 reads and
 Rasterio for CRS interpretation. ISCE3 is not required.
 

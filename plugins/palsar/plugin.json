@@ -1,0 +1,25 @@
+{
+    "apiVersion": 1,
+    "id": "nova.palsar",
+    "name": "ALOS PALSAR",
+    "main": "index.ts",
+    "extensions": [],
+    "imageTab": "ALOS PALSAR",
+    "parameters": {
+        "python": "auto"
+    },
+    "filenamePrefixes": [
+        "VOL-ALPSR",
+        "LED-ALPSR",
+        "IMG-HH-ALPSR",
+        "IMG-HV-ALPSR",
+        "IMG-VH-ALPSR",
+        "IMG-VV-ALPSR",
+        "VOL-ALOS2",
+        "LED-ALOS2",
+        "IMG-HH-ALOS2",
+        "IMG-HV-ALOS2",
+        "IMG-VH-ALOS2",
+        "IMG-VV-ALOS2"
+    ]
+}

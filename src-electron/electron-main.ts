@@ -614,7 +614,10 @@ async function createWindow() {
                         const vector = options.pluginId === "nova.vector";
                         const standard =
                             !options.sourceValues &&
-                            options.pluginId !== "nova.sicd";
+                            (!options.pluginId ||
+                                ["nova.raster", "nova.vector"].includes(
+                                    options.pluginId
+                                ));
                         let raster =
                             vector && options.svgRaster
                                 ? nativeImage.createFromDataURL(

@@ -7,7 +7,7 @@ vi.mock("node:child_process", () => ({
             processMock(...args)
     })
 }));
-import scientific from "../../src-electron/electron-assets/plugins/scientific-imagery/index.ts";
+import scientific from "../../src-electron/electron-assets/scientific/index.ts";
 import { defaultFormationSettings } from "../../src/types/formation";
 import { defaultSiddSettings } from "../../src/types/sidd";
 

@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { openScientificImage } from "../../src-electron/electron-assets/plugins/scientific-imagery/index.ts";
+import { openScientificImage } from "../../src-electron/electron-assets/scientific/index.ts";
 
 test("Scientific Imagery uses an argument array and returns the worker preview", async () => {
     const result = {
@@ -115,7 +115,7 @@ test("Scientific Imagery rejects invalid interpreter parameters", async () => {
 
 test("default Scientific Imagery export forwards configured interpreter parameters", async () => {
     const plugin = (
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/index.ts")
+        await import("../../src-electron/electron-assets/scientific/index.ts")
     ).default;
 
     await assert.rejects(
@@ -126,7 +126,7 @@ test("default Scientific Imagery export forwards configured interpreter paramete
 
 test("Scientific Imagery source slices pass orientation and index to the Python worker", async () => {
     const { readImageSlice } =
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/index.ts");
+        await import("../../src-electron/electron-assets/scientific/index.ts");
     const expected = {
         points: [{ position: 0, value: 5 }],
         positionLabel: "Column (pixel)",
@@ -155,7 +155,7 @@ test("Scientific Imagery source slices pass orientation and index to the Python 
 
 test("Scientific Imagery forwards scaling for previews and source slices", async () => {
     const { readImageSlice } =
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/index.ts");
+        await import("../../src-electron/electron-assets/scientific/index.ts");
 
     await openScientificImage(
         "image.nitf",
@@ -211,7 +211,7 @@ test("Scientific Imagery forwards scaling for previews and source slices", async
 
 test("Scientific Imagery pixel requests forward exact coordinates, scaling and the preview power reference", async () => {
     const { readImagePixel } =
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/index.ts");
+        await import("../../src-electron/electron-assets/scientific/index.ts");
     const expected = {
         value: -6.0206,
         valueLabel: "Relative power (dB, sampled peak = 0)"
@@ -276,7 +276,7 @@ test("Scientific Imagery forwards and validates the TIFF pixel limit", async () 
 
 test("Scientific Imagery forwards polygon coordinates and scaling to the worker", async () => {
     const { readImageRegion } =
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/index.ts");
+        await import("../../src-electron/electron-assets/scientific/index.ts");
     const polygon = [
         { row: 0, column: 0 },
         { row: 0, column: 2 },
@@ -314,7 +314,7 @@ test("Scientific Imagery forwards polygon coordinates and scaling to the worker"
 
 test("image formation forwards explicit output and settings with a longer timeout", async () => {
     const { formSicd } =
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/index.ts");
+        await import("../../src-electron/electron-assets/scientific/index.ts");
     const { defaultFormationSettings } =
         await import("../../src/types/formation.ts");
 
@@ -391,7 +391,7 @@ test("formed SICDs load durable diagnostic previews and tolerate damaged sidecar
 
 test("SIDD creation forwards the source, destination, and settings to the worker", async () => {
     const { createSidd } =
-        await import("../../src-electron/electron-assets/plugins/scientific-imagery/index.ts");
+        await import("../../src-electron/electron-assets/scientific/index.ts");
     const { defaultSiddSettings } = await import("../../src/types/sidd");
 
     await createSidd(

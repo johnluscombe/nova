@@ -271,4 +271,7 @@ export interface ImageContext {
     available: boolean;
 
     scientific: boolean;
+
+    /** Active decoder's contextual family-processing label. */
+    tabLabel?: string;
 }

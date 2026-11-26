@@ -7,7 +7,7 @@ retain a durable copy and open one product widget, rather than a widget for each
 referenced binary file.
 
 Open the `.ann` file to choose an available **UAVSAR layer** in
-**Scientific Imagery → View → Metadata**. Layers are ordered SLC, MLC, then GRD,
+**Image → View → Metadata**. Layers are ordered SLC, MLC, then GRD,
 with deterministic polarization/term ordering. Missing downloads are omitted;
 keep a product's available files unchanged when reopening a saved selection.
 Open an individual raster to inspect only that channel: Nova requires exactly

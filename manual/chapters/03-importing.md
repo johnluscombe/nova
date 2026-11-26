@@ -21,7 +21,7 @@ Archives are limited to 10,000 entries and 50 GB of extracted content. Invalid p
 A single selected JSON file is shared with all images in that import. With several JSON files, Nova uses filename and explicit image-reference matches. A sole JSON file in an image's directory can also be associated automatically. Unmatched metadata is reported for you to attach manually.
 
 1. Activate the image you want to update.
-2. Choose Image / Scientific Imagery → Data → Attach Metadata.
+2. Choose Active image tab → Data → Attach Metadata.
 3. Select the JSON file or files. Inspect the expandable attached-file sections in Metadata.
 
 > **Keep in mind**

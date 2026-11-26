@@ -525,9 +525,7 @@ test("visual slice strips preview the selected source line and open independent 
     const page = await application.firstWindow();
     const toggle = page.getByRole("button", { name: "Slice", exact: true });
 
-    await expect(
-        page.getByRole("tab", { name: /^(Scientific Imagery|Image)$/ })
-    ).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /^Image$/ })).toHaveCount(0);
     await createScenario(application, page, profile);
 
     const file = path.join(profile, "slice.test");

@@ -1,5 +1,13 @@
 """NISAR source selection, complex32, covariance values, coordinates, and HDF5 bounds."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import pathlib
 import runpy
 import sys
@@ -13,9 +21,7 @@ from PIL import Image
 
 sys.dont_write_bytecode = True
 root = pathlib.Path(__file__).resolve().parents[3]
-plugin = (
-    root / "src-electron/electron-assets/plugins/scientific-imagery/backend"
-)
+plugin = root / "src-electron/electron-assets/scientific/backend"
 sys.path.insert(0, str(plugin))
 write_nisar = runpy.run_path(
     str(root / "examples/data/nisar/generate-nisar.py")
@@ -351,7 +357,7 @@ class NisarTests(unittest.TestCase):
                 render(str(file))
             with h5py.File(file, "w") as product:
                 product["arbitrary"] = np.ones((4, 8))
-            with self.assertRaisesRegex(ValueError, "Expected a NISAR"):
+            with self.assertRaisesRegex(ValueError, "No installed scientific"):
                 render(str(file))
 
     def test_external_soft_virtual_and_external_storage_are_rejected(self):

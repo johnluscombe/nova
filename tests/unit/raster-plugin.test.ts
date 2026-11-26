@@ -15,17 +15,14 @@ const workerMock = vi.hoisted(() => ({
     region: vi.fn(),
     export: vi.fn()
 }));
-vi.mock(
-    "../../src-electron/electron-assets/plugins/scientific-imagery/index.ts",
-    () => ({
-        openScientificImage: workerMock.open,
-        cropImage: workerMock.crop,
-        readImageSlice: workerMock.slice,
-        readImagePixel: workerMock.pixel,
-        readImageRegion: workerMock.region,
-        default: { exportImage: workerMock.export }
-    })
-);
+vi.mock("../../src-electron/electron-assets/scientific/index.ts", () => ({
+    openScientificImage: workerMock.open,
+    cropImage: workerMock.crop,
+    readImageSlice: workerMock.slice,
+    readImagePixel: workerMock.pixel,
+    readImageRegion: workerMock.region,
+    default: { exportImage: workerMock.export }
+}));
 
 vi.mock("electron", () => ({ nativeImage: nativeImageMock }));
 import type { NativeImage } from "electron";

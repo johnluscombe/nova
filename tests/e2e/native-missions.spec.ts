@@ -72,6 +72,13 @@ for (const mission of ["RS2", "RCM", "CSK", "CSG"]) {
             image.getByRole("region", { name: "Image statistics" })
         ).toBeVisible();
         for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
+            if (action !== "Crop") {
+                await selectRibbonFor(page, "Metadata");
+                await expect(
+                    page.getByRole("button", { name: action, exact: true })
+                ).toHaveCount(0);
+                continue;
+            }
             await selectRibbonFor(page, action);
             await expect(
                 page.getByRole("button", { name: action, exact: true })

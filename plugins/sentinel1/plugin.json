@@ -1,0 +1,11 @@
+{
+    "apiVersion": 1,
+    "id": "nova.sentinel1",
+    "name": "Sentinel-1",
+    "main": "index.ts",
+    "extensions": ["safe"],
+    "imageTab": "Sentinel-1",
+    "parameters": {
+        "python": "auto"
+    }
+}

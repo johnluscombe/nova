@@ -35,6 +35,7 @@ function packagedResources(directory: string, depth = 0): string | undefined {
 }
 
 const packaged = process.argv.includes("--packaged");
+const optionalPlugins = process.argv.includes("--optional-plugins");
 const resources = packaged
     ? packagedResources(path.join(root, "dist/electron/Packaged"))
     : undefined;
@@ -43,7 +44,10 @@ if (packaged && !resources) {
 }
 const runtime = resources
     ? path.join(resources, "python")
-    : path.resolve(process.argv[2] ?? path.join(root, ".runtime/python"));
+    : path.resolve(
+          process.argv.slice(2).find(argument => !argument.startsWith("--")) ??
+              path.join(root, ".runtime/python")
+      );
 const metadata = JSON.parse(
     readFileSync(path.join(runtime, "nova-runtime.json"), "utf8")
 );
@@ -58,7 +62,7 @@ const worker = path.join(
     resources
         ? path.join(resources, "app/electron-assets")
         : path.join(root, "src-electron/electron-assets"),
-    "plugins/scientific-imagery/backend/reader.py"
+    "scientific/backend/reader.py"
 );
 const temporary = mkdtempSync(path.join(tmpdir(), "nova-runtime-check-"));
 const env: NodeJS.ProcessEnv = {
@@ -68,6 +72,10 @@ const env: NodeJS.ProcessEnv = {
     PYTHONDONTWRITEBYTECODE: "1",
     MPLCONFIGDIR: temporary
 };
+delete env.NOVA_TEST_SCIENTIFIC_PLUGINS;
+if (optionalPlugins) {
+    env.NOVA_TEST_SCIENTIFIC_PLUGINS = path.join(root, "plugins");
+}
 delete env.PYTHONHOME;
 delete env.PYTHONPATH;
 try {
@@ -113,6 +121,22 @@ try {
         "envi/envi-demo.hdr",
         "raster/intensity-16bit.tif"
     ]) {
+        if (
+            !optionalPlugins &&
+            ![
+                "sicd",
+                "sidd",
+                "cphd",
+                "crsd",
+                "capella",
+                "uavsar",
+                "geotiff",
+                "envi",
+                "raster"
+            ].includes(sample.split("/")[0]!)
+        ) {
+            continue;
+        }
         const output = execFileSync(
             python,
             [worker, path.join(root, "examples/data", sample)],

@@ -168,7 +168,7 @@ export function useImageProcessing(context: ProcessingContext) {
             !widget ||
             widget.loading ||
             widget.graph ||
-            widget.image.metadata?.Format !== "CPHD"
+            !widget.image.supportsFormSicd
         ) {
             return;
         }
@@ -179,7 +179,7 @@ export function useImageProcessing(context: ProcessingContext) {
                 name: `${source.name} — forming SICD`,
                 path: "",
                 pluginId: "",
-                pluginName: "Scientific Imagery"
+                pluginName: "SICD"
             },
             true
         );
@@ -213,7 +213,7 @@ export function useImageProcessing(context: ProcessingContext) {
             widget.loading ||
             widget.graph ||
             diagnosticProduct(widget) ||
-            widget.image.metadata?.Format !== "SICD / NITF"
+            !widget.image.supportsCreateSidd
         ) {
             return;
         }
@@ -224,7 +224,7 @@ export function useImageProcessing(context: ProcessingContext) {
                 name: `${source.name} — creating SIDD`,
                 path: "",
                 pluginId: "",
-                pluginName: "Scientific Imagery"
+                pluginName: "SIDD"
             },
             true
         );

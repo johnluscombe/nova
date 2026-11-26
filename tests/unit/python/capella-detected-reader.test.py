@@ -1,5 +1,13 @@
 """Capella GEC/GEO recognition, source values, map axes, masks and validation."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import json
 from pathlib import Path
 import runpy
@@ -15,9 +23,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(
     0,
-    str(
-        ROOT / "src-electron/electron-assets/plugins/scientific-imagery/backend"
-    ),
+    str(ROOT / "src-electron/electron-assets/scientific/backend"),
 )
 from readers import open_image_reader, set_tiff_pixel_limit
 from readers.native_slc import probe_tiff

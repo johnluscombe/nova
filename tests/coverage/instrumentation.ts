@@ -23,8 +23,7 @@ export function coverageInstrumentation(): Plugin {
     // sibling directories such as src-other from matching.
     const sourceRoot = normalizePath(path.resolve("src")) + "/";
     const pluginRoot =
-        normalizePath(path.resolve("src-electron/electron-assets/plugins")) +
-        "/";
+        normalizePath(path.resolve("src-electron/electron-assets")) + "/";
 
     return {
         name: "nova-istanbul",

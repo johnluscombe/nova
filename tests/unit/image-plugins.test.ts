@@ -913,7 +913,7 @@ test("image formation requires an opened source, validates settings, and opens t
             directory,
             "formation",
             `import {writeFile} from 'node:fs/promises'; export default {
-            open() { return {width: 64, height: 64}; },
+            open() { return { supportsFormSicd: true, supportsCreateSidd: true,width: 64, height: 64}; },
             async formSicd(source, output, options, parameters) { await writeFile(output, JSON.stringify({source, options, parameters})); }
         };`,
             { parameters: { python: "custom" } }
@@ -983,7 +983,7 @@ test("SIDD creation validates source readiness and settings before invoking the 
         await plugin(
             directory,
             "sidd",
-            `import {writeFile} from 'node:fs/promises'; export default { open() {return {width: 8, height: 8};}, async createSidd(source, output, settings) { await writeFile(output, JSON.stringify(settings)); } };`
+            `import {writeFile} from 'node:fs/promises'; export default { open() {return {width: 8, height: 8, supportsCreateSidd: true};}, async createSidd(source, output, settings) { await writeFile(output, JSON.stringify(settings)); } };`
         );
         await host.reload();
 
@@ -1056,47 +1056,6 @@ test("crop requests validate the selected source bounds and generated output loc
         assert.equal(result.supportsCrop, true);
     }));
 
-test("legacy TIFF scenario references resolve to Raster even when Scientific Imagery still advertises TIFF", () =>
-    fixture(async (directory, host) => {
-        await plugin(
-            directory,
-            "nova.sicd",
-            `export default { open() { throw Error('Legacy decoder must not own TIFF'); } };`,
-            { extensions: ["tif", "tiff"] }
-        );
-        await plugin(
-            directory,
-            "nova.raster",
-            `export default {
-            open() { return { width: 8, height: 4, metadata: { Format: 'TIFF' }, supportsSourceColorScale: true }; },
-            readPixel() { return { value: 65535, valueLabel: 'Source intensity' }; }
-        };`,
-            { extensions: ["tif", "tiff"] }
-        );
-        await host.reload();
-        for (const requested of [undefined, "nova.sicd", "nova.raster"]) {
-            const image = await host.open("legacy.TIFF", requested);
-
-            assert.equal(image.pluginId, "nova.raster");
-            assert.equal(image.supportsSourcePixels, true);
-            assert.equal(image.supportsSourceColorScale, true);
-            assert.equal(
-                (await host.readPixel(image.path, image.pluginId, 1, 2)).value,
-                65535
-            );
-            assert.equal(
-                (
-                    await host.colorScale(image.path, image.pluginId, {
-                        minimum: 0,
-                        maximum: 65535,
-                        colors: ["#000000", "#ffffff"]
-                    })
-                ).pluginId,
-                "nova.raster"
-            );
-        }
-    }));
-
 test("source reads can be disabled per image even when its plugin implements those methods", () =>
     fixture(async (directory, host) => {
         await plugin(
@@ -1133,28 +1092,6 @@ test("source reads can be disabled per image even when its plugin implements tho
         );
     }));
 
-test("legacy Scientific Imagery overrides retain source-unit color controls when the new capability is omitted", () =>
-    fixture(async (directory, host) => {
-        await plugin(
-            directory,
-            "nova.sicd",
-            `export default {
-            open(file, parameters, scaling, colorScale) { return { width: 2, height: 2, metadata: { Color: colorScale?.colors[0] ?? 'original' } }; }
-        };`
-        );
-        await host.reload();
-        const image = await host.open("radar.test");
-
-        assert.equal(image.supportsSourceColorScale, true);
-        const colored = await host.colorScale(image.path, image.pluginId, {
-            minimum: 0,
-            maximum: 100,
-            colors: ["#0000ff", "#ff0000"]
-        });
-
-        assert.equal(colored.metadata?.Color, "#0000ff");
-    }));
-
 test("raster exports choose the matching provider, preserve options, and reject invalid scaling", () =>
     fixture(async (directory, host) => {
         const code = `import { writeFile } from 'node:fs/promises'; export default {
@@ -1164,9 +1101,11 @@ test("raster exports choose the matching provider, preserve options, and reject 
             }
         };`;
         await plugin(directory, "nova.raster", code, {
+            extensions: ["png"],
             parameters: { python: "raster-python" }
         });
         await plugin(directory, "nova.sicd", code, {
+            extensions: ["sicd"],
             parameters: { python: "radar-python" }
         });
         await host.reload();
@@ -1264,7 +1203,7 @@ test("SIDD creation opens its result and invalid region output is rejected", () 
             directory,
             "processor",
             `export default {
-            open() { return { width: 8, height: 8, metadata: { Format: 'SICD / NITF' } }; },
+            open() { return { supportsFormSicd: true, supportsCreateSidd: true, width: 8, height: 8, metadata: { Format: 'SICD / NITF' } }; },
             createSidd() {},
             readRegion() { return { statistics: { Mean: 'not a number' }, valueLabel: 'Intensity', sampled: false, sampleCount: 1 }; }
         };`,
@@ -1294,12 +1233,12 @@ test("recognized vendor SLC TIFFs use Scientific Imagery while ordinary TIFFs re
     fixture(async (directory, host) => {
         await plugin(
             directory,
-            "nova.sicd",
+            "nova.capella",
             `export default {
             canOpen(file) { return file.includes('vendor'); },
             open() { return { width: 8, height: 4, metadata: { Format: 'Capella SLC' }, supportsCrop: false }; }
         };`,
-            { extensions: ["tif", "tiff"] }
+            { extensions: ["tif", "tiff"], imageTab: "Capella" }
         );
         await plugin(
             directory,
@@ -1310,10 +1249,10 @@ test("recognized vendor SLC TIFFs use Scientific Imagery while ordinary TIFFs re
             { extensions: ["tif", "tiff"] }
         );
         await host.reload();
-        for (const requested of [undefined, "nova.sicd"]) {
+        for (const requested of [undefined]) {
             assert.equal(
                 (await host.open("vendor.tif", requested)).pluginId,
-                "nova.sicd"
+                "nova.capella"
             );
             assert.equal(
                 (await host.open("ordinary.tif", requested)).pluginId,

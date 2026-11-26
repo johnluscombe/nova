@@ -1,5 +1,13 @@
 """Color mapping and full-resolution scientific export regression tests."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 from pathlib import Path
 import runpy
 import sys
@@ -10,7 +18,7 @@ from PIL import Image
 
 plugin = (
     Path(__file__).resolve().parents[3]
-    / "src-electron/electron-assets/plugins/scientific-imagery/backend"
+    / "src-electron/electron-assets/scientific/backend"
 )
 sys.path.insert(0, str(plugin))
 from ribbon.edit import color_scale as color_scale

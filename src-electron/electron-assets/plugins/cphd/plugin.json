@@ -1,0 +1,11 @@
+{
+    "apiVersion": 1,
+    "id": "nova.cphd",
+    "name": "CPHD",
+    "main": "index.ts",
+    "extensions": ["cphd"],
+    "imageTab": "CPHD",
+    "parameters": {
+        "python": "auto"
+    }
+}

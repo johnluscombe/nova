@@ -30,8 +30,9 @@ install the TIFF dependencies into the chosen environment:
 Use the environment's `Scripts/python.exe` on Windows. Home-relative paths are
 supported. On installed applications, user overrides live under the plugins
 folder reported by Nova; restart after changes. Raster reuses the shared worker
-from the sibling `scientific-imagery` directory, so copy both complete folders
-when creating a Raster user override. TIFF operations do not require SarPy.
+from `electron-assets/scientific`, outside the plugin directories. Custom Raster
+entries should resolve shared tools through the host's `context.scientific.module`
+URL rather than assume a sibling toolkit copy. TIFF operations do not require SarPy.
 
 ## ENVI header/data pairs
 
@@ -151,14 +152,12 @@ and scenario restoration. This does not change the 1600-pixel preview limit.
 Pillow can still decode the full TIFF internally, so larger files require more
 memory even when their preview is small.
 
-## Scenario compatibility
+## Decoder ownership
 
-Ordinary TIFF references previously saved with `nova.sicd` open through `nova.raster`.
-Workspace saves then record the new owner while retaining geometry, metadata
-attachments, color limits, and region selections. Legacy Scientific Imagery
-user plugins that still advertise TIFF without a format probe are secondary to
-Raster. The bundled Scientific Imagery probe takes priority only for recognized
-native vendor SLCs.
+Ordinary TIFFs belong to Raster. Recognized scientific TIFFs belong to their
+product-family plugin, whose content probe takes precedence over Raster.
+Development scenarios using the former all-formats `nova.sicd` identity should
+be recreated; no legacy decoder migration is performed.
 
 ## Color and export
 

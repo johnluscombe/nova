@@ -8,7 +8,7 @@ inline callbacks need comments only when they carry a non-obvious contract.
 Python functions and methods must annotate every parameter (except implicit
 `self`/`cls`) and their return value, including `-> None` for side effects. Use
 NumPy array types, reader protocols, and named settings/results from
-`scientific-imagery/backend/contracts.py` where appropriate. Keep dynamic third-party
+`scientific/backend/contracts.py` where appropriate. Keep dynamic third-party
 metadata at explicit adapter boundaries rather than spreading `Any` through
 application logic. Put annotation-only imports under `TYPE_CHECKING` and use
 deferred annotations so optional decoders remain lazy.

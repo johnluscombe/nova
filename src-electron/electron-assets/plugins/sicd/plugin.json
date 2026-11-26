@@ -1,0 +1,11 @@
+{
+    "apiVersion": 1,
+    "id": "nova.sicd",
+    "name": "SICD",
+    "main": "index.ts",
+    "extensions": ["sicd", "nitf", "ntf"],
+    "imageTab": "SICD",
+    "parameters": {
+        "python": "auto"
+    }
+}

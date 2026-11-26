@@ -6,9 +6,7 @@ import ast
 import re
 from pathlib import Path
 
-ROOT = (
-    Path(__file__).resolve().parents[1] / "src-electron/electron-assets/plugins"
-)
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def function_errors(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
@@ -80,7 +78,11 @@ def main() -> int:
 
     errors = [
         error
-        for file in sorted(ROOT.rglob("*.py"))
+        for directory in (
+            ROOT / "src-electron/electron-assets",
+            ROOT / "plugins",
+        )
+        for file in sorted(directory.rglob("*.py"))
         for error in check_file(file)
     ]
 

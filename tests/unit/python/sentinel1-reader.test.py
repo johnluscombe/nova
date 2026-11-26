@@ -1,5 +1,13 @@
 """Manifest, source-value, burst-mask, and XML-boundary tests for Sentinel-1 SAFE."""
 
+# Support standalone tests and runpy-based fixture generation.
+import sys as _test_sys
+from pathlib import Path as _TestPath
+
+_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
+import scientific_test_setup  # Explicitly opt in to repository optional readers.
+
+
 import pathlib
 import runpy
 import sys
@@ -12,9 +20,7 @@ sys.dont_write_bytecode = True
 root = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(
     0,
-    str(
-        root / "src-electron/electron-assets/plugins/scientific-imagery/backend"
-    ),
+    str(root / "src-electron/electron-assets/scientific/backend"),
 )
 write_safe = runpy.run_path(
     str(root / "examples/data/sentinel1/generate-sentinel1.py")

@@ -1,0 +1,11 @@
+{
+    "apiVersion": 1,
+    "id": "nova.cosmo-skymed",
+    "name": "COSMO-SkyMed",
+    "main": "index.ts",
+    "extensions": ["h5", "hdf5", "hdf"],
+    "imageTab": "COSMO-SkyMed",
+    "parameters": {
+        "python": "auto"
+    }
+}

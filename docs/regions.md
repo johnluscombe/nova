@@ -1,6 +1,6 @@
 # Polygon region statistics
 
-Choose **Analysis → Polygon** in the contextual Scientific Imagery or Image tab.
+Choose **Analysis → Polygon** in the active image's contextual tab.
 Click vertices inside the image, then click the first vertex, double-click, or
 press Enter to close the polygon. Backspace/Delete undoes a vertex; Escape cancels
 the draft. Self-intersecting or zero-area polygons are rejected so the draft can

@@ -1,0 +1,11 @@
+{
+    "apiVersion": 1,
+    "id": "nova.nisar",
+    "name": "NISAR",
+    "main": "index.ts",
+    "extensions": ["h5", "hdf5", "hdf"],
+    "imageTab": "NISAR",
+    "parameters": {
+        "python": "auto"
+    }
+}

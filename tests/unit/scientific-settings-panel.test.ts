@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest";
 import { mount } from "@vue/test-utils";
-import Panel from "../../src-electron/electron-assets/plugins/scientific-imagery/components/SettingsPanel.vue";
+import Panel from "../../src-electron/electron-assets/scientific/components/SettingsPanel.vue";
 import {
     formationSettings,
     siddSettings,

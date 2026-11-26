@@ -3,7 +3,7 @@ import path from "node:path";
 import {
     resolvePythonRuntime,
     type PythonRuntimeContext
-} from "../../src-electron/electron-assets/plugins/scientific-imagery/backend/python-runtime";
+} from "../../src-electron/electron-assets/scientific/backend/python-runtime";
 
 const packaged: PythonRuntimeContext = {
     platform: "darwin",

@@ -45,6 +45,9 @@ export interface ImagePluginManifest {
     /** Exact, case-insensitive native basenames, such as product.xml. */
     filenames?: string[];
 
+    /** Family-specific processing tab label supplied by this decoder. */
+    imageTab?: string;
+
     ribbon?: PluginRibbon;
 
     /** Plugin-specific settings, such as the Python interpreter path. */
@@ -56,6 +59,12 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
+    /** Whether this source can be processed into a SICD by its owning plugin. */
+    supportsFormSicd?: boolean;
+
+    /** Whether this source can be processed into a SIDD by its owning plugin. */
+    supportsCreateSidd?: boolean;
+
     /** One-based source selection: a raster band, Sentinel-1 measurement, or NISAR layer. */
     rasterBand?: number;
 
@@ -122,6 +131,9 @@ export interface ImagePluginResult {
  * attachments, axis selection, and source-operation capabilities.
  */
 export interface ImageInfo extends ImagePluginResult {
+    /** Host-validated family processing label from the owning manifest. */
+    imageTab?: string;
+
     /**
      * Original decoder axes retained when a sidecar overrides the displayed
      * axes.

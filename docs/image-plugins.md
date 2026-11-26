@@ -1,6 +1,9 @@
 # Image plugins
 
-Nova ships with raster (JPG/PNG/TIFF), vector (SVG), and Scientific Imagery plugins, enabled by default.
+Nova ships Raster (JPG/PNG/TIFF/ENVI), Vector (SVG), SICD, SIDD, CPHD, CRSD,
+Capella and UAVSAR plugins. NISAR, Sentinel-1, ICEYE, PALSAR, TerraSAR-X,
+RADARSAT-2, RCM and COSMO-SkyMed are optional and live in the repository's
+[`plugins/`](../plugins/README.md) directory, outside application assets.
 Add Image is disabled if no valid plugins load. The main process also rejects image opening without plugins.
 No built-in fallback reads or decodes image files.
 
@@ -89,8 +92,13 @@ assets in development and packaged builds; no first-run copy is needed.
 - `nova.vector`: SVG. Reads the file and returns a vector data URL (up to 16 MB),
   preserving sharpness when the image window is resized.
 
-- `nova.sicd`: Scientific Imagery (SICD, SIDD, CPHD, and CRSD). Uses a separate
-  Python environment with SarPy and Pillow for previews and source inspection. See [Scientific Imagery setup](scientific-imagery-plugin.md).
+- Bundled scientific families: `nova.sicd`, `nova.sidd`, `nova.cphd`, `nova.crsd`,
+  `nova.capella`, and `nova.uavsar`.
+- Optional scientific families: `nova.nisar`, `nova.sentinel1`, `nova.iceye`,
+  `nova.palsar`, `nova.terrasar`, `nova.radarsat2`, `nova.rcm`, and
+  `nova.cosmo-skymed`. Each has its own contextual tab and provider. They reuse
+  the shared scientific toolkit and private Python runtime. See
+  [scientific family organization](scientific-imagery-plugin.md).
 
 `examples/plugins/raster/` remains a reference for user plugins.
 
@@ -332,7 +340,7 @@ source pixel indices from `readSlice`; Nova converts those positions for display
 using the `axes` returned by `open`. Do not preconvert them in the plugin. Graph
 scaling changes preserve the physical coordinate labels and positions.
 
-The bundled Scientific Imagery plugin supports SICD and SIDD in NITF containers, including
+The SICD and SIDD plugins support their respective products in NITF containers, including
 `.sidd` files. Both formats share its configured Python interpreter. SIDD provides
 source intensity/luminance slices, source pixel inspection, metadata, statistics,
 and plane-grid meter axes when available. Complex scaling is reserved for SICD.
@@ -353,13 +361,17 @@ so selected coordinate sources also apply consistently to slice graphs. See
 
 ## Built-in image ribbon
 
-The contextual Scientific Imagery tab appears for active widgets opened with
-`nova.sicd`, including their slice graphs. Other image widgets use a contextual
-Image tab. Both provide View (Metadata, Axes, Pixel Values, Statistics),
-Edit (Scaling, Crop), Analysis (Polygon, Clear Region, Slice), and Data
-(Attach Metadata) groups, enabling actions according to the active widget's
-capabilities. Scientific Imagery also provides Form SICD and Create SIDD in Data. Plugin-contributed tabs keep their own contents. The ribbon returns
-to Home if its contextual tab loses the active widget.
+Every active image uses the shared **Image** tab for View, Edit, Analysis and
+Data controls. These include metadata, axes, pixel values, statistics, scaling,
+color scales, cropping, regions, slices and metadata attachment, enabled according
+to the active source's capabilities.
+
+Family-specific processing has a separate contextual tab using the decoder's
+`imageTab` label: **CPHD → Processing → Form SICD** and
+**SICD → Processing → Create SIDD**. The family tab appears only when the active
+source offers a supported operation. Leaving that source returns an unavailable
+family tab to Image; closing all widgets returns the contextual tabs to Home.
+Plugin-contributed tabs retain their own contents.
 
 Plugins can implement `readRegion` to compute polygon percentiles from source
 samples. Otherwise Nova uses preview luminance. See the
@@ -375,13 +387,12 @@ cached whole-preview values. Reader-provided source statistics remain preferred.
 
 ### Image formation
 
-The Scientific Imagery plugin implements the optional handler
+The CPHD plugin implements the optional handler
 `formSicd(filePath, outputPath, settings, parameters): Promise<void>`. Nova passes a
 validated `FormationSettings` object (see `src/types/formation.ts`) and a new output
 path owned by the application. The plugin writes a complete SICD there or rejects
-with an error; the host opens the resulting file through the same plugin's `open`
-handler. Formation requires an already opened source. The built-in Form SICD
-control is available for an active Scientific Imagery CPHD widget, and settings
+with an error; the host selects the output SICD decoder independently. Formation requires an already opened source. The built-in Form SICD
+control is available for an active CPHD widget, and settings
 are configured globally in the Settings dialog.
 
 ### SIDD creation
@@ -390,7 +401,7 @@ Plugins may implement
 `createSidd(filePath, outputPath, settings, parameters): Promise<void>`, with
 `SiddSettings` defined in `src/types/sidd.ts`. The host validates the settings,
 requires an opened source, assigns a new output path, and opens the completed
-product using the same plugin. Scientific Imagery exposes this through Create SIDD
+product through its SIDD decoder. The SICD plugin exposes Create SIDD
 for active SICD image windows. Configuration is global through Settings.
 
 ### Cropping
@@ -405,7 +416,7 @@ metadata. ImageInfo exposes `supportsCrop` for capable decoders.
 
 ## Raster export
 
-The built-in Scientific Imagery plugin implements
+The shared scientific toolkit implements
 `exportImage(filePath, outputPath, parameters, scaling): Promise<void>` for
 PNG, JPEG, TIFF, BMP, and WebP encoding. The host supplies a temporary output
 path with the requested extension and moves it to the chosen destination only
@@ -521,3 +532,62 @@ Up to 32 literal names are allowed, each 2–128 characters long, beginning with
 ASCII letter or digit and containing letters, digits, underscores, hyphens, or
 dots. Paths and consecutive dots are rejected. Exact-name image plugins require
 an `open` handler and participate in picker filters, ZIP extraction, and import.
+
+## Scientific family extensions
+
+A scientific family plugin declares an optional `imageTab` label in its manifest.
+The host uses that label for family-specific processing, while common tools
+remain under Image. It does not create empty processing tabs for every installed
+family. Regular `ribbon.tabs`
+contributions remain available for additional custom actions.
+
+The shared toolkit is importable through `context.scientific.module` during
+`initialize(context)`. This URL is supplied by Nova, so user plugins do not need
+to know the installation path. The bundled family entry modules are examples:
+create an adapter with `createScientificPlugin(family)`, initialize it with the
+host context, and delegate image operations to it. Use the manifest ID without
+its `nova.` prefix as the family argument (third-party IDs retain their full ID).
+Only expose conversion handlers the family implements.
+
+Place a `backend/provider.py` alongside the plugin entry, exporting:
+
+```python
+def matches(file_path: str) -> bool:
+    # Check product identity without reading the full raster.
+    ...
+
+
+def open_reader(file_path: str, band: int, max_pixels: int):
+    # Return the selected, resource-owning source reader.
+    ...
+```
+
+Family modules can live under `backend/readers/`; the toolkit adds this directory
+to the reader namespace for that worker request. The provider must validate sample
+encodings, companion references, dimensions and resource limits. Its returned
+reader implements `get_data_size_as_tuple()`, bounded `read(rows, columns,
+index=0, squeeze=False)`, and `close()`. Supply `metadata()`, optional `axes()` and
+`output_info()` for numerical meaning, coordinates and source capabilities.
+
+Use `reader_type = "TIFF"` for real-valued quantities; this selects the detected
+pipeline without implying a TIFF container. A complex reader can use a distinct
+reader type with the same dimensions/read/metadata contract. The toolkit supplies
+uncalibrated complex scaling. Advanced readers can implement
+`scientific_metadata()` to provide their own compatible interpretation metadata.
+Never imply calibration or physical coordinates that the source cannot supply.
+
+The shared factory retains per-image flags for source colors, pixels, slices,
+regions and safe cropping. Additional processing requires a handler plus
+`supportsFormSicd` or `supportsCreateSidd` in the source result; the host checks
+both before enabling the corresponding UI control. Basic display/analysis tools
+continue to follow the source's returned axes, statistics and scaling options.
+
+Bundled dependencies are available through `parameters.python: "auto"`. A reader
+needing additional dependencies should use an explicitly configured environment
+or the [shared Python services](#shared-python-services) to prepare a private one;
+do not modify the application's private runtime. Reader code is trusted Python,
+not sandboxed code.
+
+User copies with the same plugin ID override that family only. Restart after
+installing or changing a plugin. Existing development scenarios referring to the
+old all-formats `nova.sicd` decoder should be recreated.

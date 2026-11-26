@@ -154,8 +154,6 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             .vm.$emit("update:modelValue", "image-tools");
         await wrapper.vm.$nextTick();
         for (const [label, event] of [
-            ["Form SICD", "formSicd"],
-            ["Create SIDD", "createSidd"],
             ["Metadata", "metadata"],
             ["Axes", "axes"],
             ["Pixel Values", "pixelValues"],
@@ -172,6 +170,14 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
         }
         await click("Real");
         expect(wrapper.emitted("scaling")).toEqual([["real"]]);
+        wrapper
+            .getComponent({ name: "QTabs" })
+            .vm.$emit("update:modelValue", "family-tools");
+        await wrapper.vm.$nextTick();
+        await click("Form SICD");
+        await click("Create SIDD");
+        expect(wrapper.emitted("formSicd")).toHaveLength(1);
+        expect(wrapper.emitted("createSidd")).toHaveLength(1);
         wrapper
             .getComponent({ name: "QTabs" })
             .vm.$emit("update:modelValue", "test:tools");

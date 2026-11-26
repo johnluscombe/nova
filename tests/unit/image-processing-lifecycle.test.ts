@@ -28,6 +28,7 @@ const base: ImageInfo = {
     previewDataUrl: "original",
     scaling: "amplitude",
     scalingOptions: ["amplitude", "real"],
+    supportsCreateSidd: true,
     metadata: { Format: "SICD / NITF" }
 };
 
@@ -145,6 +146,7 @@ test("derived-product failures keep their placeholders and report the actual wor
     await s.processing.createSidd();
     expect(s.onError).toHaveBeenLastCalledWith("invalid geometry");
     s.widget.image.metadata = { Format: "CPHD" };
+    s.widget.image.supportsFormSicd = true;
     s.api.formSicd.mockRejectedValueOnce("formation failed");
     await s.processing.formSicd();
     expect(s.fail).toHaveBeenLastCalledWith(4, "formation failed");
@@ -191,6 +193,8 @@ test("processing guards ignore loading, non-scientific, graph, and closed widget
         await operation();
         s.widget.loading = false;
         s.widget.image.metadata = {};
+        s.widget.image.supportsCreateSidd = false;
+        s.widget.image.supportsFormSicd = false;
         await operation();
         s.activeId.value = 100;
         await operation();

@@ -17,4 +17,4 @@ Restore defaults replaces the dialog's draft values, including scientific prefer
 
 ## Scientific Imagery page
 
-The Scientific Imagery page appears when that plugin has loaded. It controls the next CPHD formation and SICD-to-SIDD operation. Changing these defaults does not regenerate products you have already created.
+The Scientific Imagery page appears when a scientific family plugin has loaded. It controls the next CPHD formation and SICD-to-SIDD operation. Changing these defaults does not regenerate products you have already created.
