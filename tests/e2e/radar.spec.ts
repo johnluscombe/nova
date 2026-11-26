@@ -600,6 +600,10 @@ test("SIDD products open through Scientific Imagery with source inspection and s
     application,
     profile
 }) => {
+    // Source operations spawn Python workers; coverage runners can take over five seconds.
+    test.setTimeout(90_000);
+    const expectScientific = expect.configure({ timeout: 30_000 });
+
     try {
         await execute(python, ["-c", "import sarpy, numpy"]);
     } catch {
@@ -634,7 +638,7 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
         exact: true
     });
 
-    await expect(
+    await expectScientific(
         source.getByRole("img", { name: "derived.sidd", exact: true })
     ).toBeVisible();
     await clickRibbon(page, "Color Scale");
@@ -651,7 +655,7 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
     await colorDialog
         .getByRole("button", { name: "Apply", exact: true })
         .click();
-    await expect(source.getByRole("img")).toBeVisible();
+    await expectScientific(source.getByRole("img")).toBeVisible();
     const exported = path.join(profile, "derived-export.png");
     const nitf = path.join(profile, "derived-export.nitf");
 
@@ -660,7 +664,7 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
             dialog.showSaveDialog = async () => ({ canceled: false, filePath });
         }, output);
         await clickRibbon(page, "Save");
-        await expect.poll(() => existsSync(output)).toBe(true);
+        await expectScientific.poll(() => existsSync(output)).toBe(true);
     }
     const pngSize = await application.evaluate(
         ({ nativeImage }, filePath) =>
@@ -668,8 +672,8 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
         exported
     );
 
-    expect(pngSize).toEqual({ width: 8, height: 4 });
-    expect(
+    expectScientific(pngSize).toEqual({ width: 8, height: 4 });
+    expectScientific(
         await application.evaluate(
             ({ nativeImage }, filePath) => [
                 ...nativeImage
@@ -681,17 +685,17 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
         )
     ).toEqual([255, 0, 0, 255]);
 
-    expect(readFileSync(nitf)).toEqual(readFileSync(file));
+    expectScientific(readFileSync(nitf)).toEqual(readFileSync(file));
 
     await selectRibbonFor(page, "Scaling");
-    await expect(
+    await expectScientific(
         page.getByRole("button", { name: "Scaling", exact: true })
     ).toBeDisabled();
     await clickRibbon(page, "Metadata");
-    await expect(
+    await expectScientific(
         source.getByRole("complementary", { name: "Image metadata" })
     ).toContainText("SIDD / NITF");
-    await expect(source).toContainText("MONO16I");
+    await expectScientific(source).toContainText("MONO16I");
     await clickRibbon(page, "Pixel Values");
 
     const bounds = (await source.locator(".slice-viewport").boundingBox())!;
@@ -701,8 +705,10 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
         bounds.x + (bounds.width - 8 * scale) / 2 + 3.5 * scale,
         bounds.y + (bounds.height - 4 * scale) / 2 + 2.5 * scale
     );
-    await expect(source.getByRole("status")).toContainText("Row 2 · Column 3");
-    await expect(source.getByRole("status")).toContainText(
+    await expectScientific(source.getByRole("status")).toContainText(
+        "Row 2 · Column 3"
+    );
+    await expectScientific(source.getByRole("status")).toContainText(
         "Derived image intensity: 19000"
     );
     await clickRibbon(page, "Slice");
@@ -720,7 +726,7 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
         exact: true
     });
 
-    await expect(
+    await expectScientific(
         graph.getByRole("img", {
             name: "Derived image intensity by Column (pixel)",
             exact: true
@@ -729,10 +735,10 @@ fixtures.SiddReaderTests().fixture(pathlib.Path(sys.argv[2]), np.arange(32, dtyp
     await clickRibbon(page, "Close");
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
-    await expect(
+    await expectScientific(
         source.getByRole("img", { name: "derived.sidd", exact: true })
     ).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(1);
+    await expectScientific(page.getByRole("article")).toHaveCount(1);
 });
 
 test("Raster TIFF preserves source values, colors, and scenario restoration", async ({
@@ -877,6 +883,10 @@ test("scientific polygon statistics use source values, follow scaling and restor
     application,
     profile
 }) => {
+    // Source operations spawn Python workers; coverage runners can take over five seconds.
+    test.setTimeout(90_000);
+    const expectScientific = expect.configure({ timeout: 30_000 });
+
     try {
         await execute(python, ["-c", "import sarpy, numpy"]);
     } catch {
@@ -913,7 +923,7 @@ fixtures.SicdPreviewTests().fixture(pathlib.Path(sys.argv[2]),data)`,
         exact: true
     });
 
-    await expect(
+    await expectScientific(
         source.getByRole("img", { name: "region.nitf", exact: true })
     ).toBeVisible();
     await clickRibbon(page, "Polygon");
@@ -938,28 +948,28 @@ fixtures.SicdPreviewTests().fixture(pathlib.Path(sys.argv[2]),data)`,
         exact: true
     });
 
-    await expect(pane).toContainText("Region statistics");
-    await expect(pane).toContainText("9 finite samples");
+    await expectScientific(pane).toContainText("Region statistics");
+    await expectScientific(pane).toContainText("9 finite samples");
 
     const median = pane
         .getByText("50th percentile", { exact: true })
         .locator("..")
         .locator("dd");
 
-    await expect(median).toHaveText("5");
+    await expectScientific(median).toHaveText("5");
     await clickRibbon(page, "Scaling");
     await page
         .getByRole("menuitemradio", { name: "Real", exact: true })
         .click();
-    await expect(median).toHaveText("3");
+    await expectScientific(median).toHaveText("3");
     await clickRibbon(page, "Close");
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
-    await expect(median).toHaveText("3");
-    await expect(source.locator(".closed-polygon")).toBeVisible();
+    await expectScientific(median).toHaveText("3");
+    await expectScientific(source.locator(".closed-polygon")).toBeVisible();
     await clickRibbon(page, "Clear Region");
-    await expect(median).toHaveText("100");
-    await expect(source.locator(".closed-polygon")).toHaveCount(0);
+    await expectScientific(median).toHaveText("100");
+    await expectScientific(source.locator(".closed-polygon")).toHaveCount(0);
 });
 
 test("CPHD image formation uses saved settings and restores the resulting SICD", async ({
