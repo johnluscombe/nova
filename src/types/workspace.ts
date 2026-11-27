@@ -307,6 +307,9 @@ export interface ImageWorkspaceAPI {
     /** Arrange workspace windows, snap the active window, or restore earlier geometry. */
     arrangeWindows(action: WindowArrangement): void;
 
+    /** Open a visual comparison of two ready still images. */
+    compareImages(): void;
+
     /** Open the active video display adjustment dialog. */
     adjustVideo(): void;
 
@@ -330,6 +333,9 @@ export interface ImageWorkspaceAPI {
  * enable product creation.
  */
 export interface ImageContext {
+    /** At least two still-image previews are ready for visual comparison. */
+    canCompare?: boolean;
+
     /** Home-tab layout commands apply across all media window types. */
     windowLayout?: WindowLayoutState;
 

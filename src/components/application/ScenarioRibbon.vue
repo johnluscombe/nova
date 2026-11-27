@@ -127,6 +127,8 @@
                 </div>
                 <WindowRibbonGroup
                     :state="imageContext.windowLayout"
+                    :can-compare="!!imageContext.canCompare"
+                    @compare="$emit('compare')"
                     :busy="busy"
                     @arrange="$emit('arrangeWindows', $event)" />
             </template>
@@ -715,6 +717,8 @@ const props = defineProps<{
 const { imageContext, pluginStatus } = toRefs(props);
 
 defineEmits<{
+    compare: [];
+
     newScenario: [];
 
     openScenario: [];

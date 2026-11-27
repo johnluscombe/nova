@@ -11,7 +11,10 @@ async function arrange(page: Page, label: string, menu = "Arrange") {
         .getByRole("group", { name: "Window", exact: true })
         .getByRole("button", { name: menu, exact: true })
         .click();
-    await page.getByRole("menuitem", { name: label, exact: true }).click();
+    const item = page.getByRole("menuitem", { name: label, exact: true });
+    await item.click();
+    // Let the closing menu release pointer input before a synthetic drag.
+    await expect(item).toHaveCount(0);
 }
 
 /** Read geometry in workspace coordinates without depending on the native app's screen position. */
@@ -274,6 +277,11 @@ test("window-edge contact snaps while the cursor stays inside the workspace, wit
         name: "contact.svg",
         exact: true
     });
+    await expect(
+        window.getByRole("img", { name: "contact.svg", exact: true })
+    ).toBeVisible();
+    // Arrangement commands select Home; measure against the same ribbon layout.
+    await page.getByRole("tab", { name: "Home", exact: true }).click();
     const canvas = page.locator(".image-canvas");
     const title = window.locator(".widget-titlebar");
     const area = (await canvas.boundingBox())!;

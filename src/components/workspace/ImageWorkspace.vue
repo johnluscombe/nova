@@ -1,5 +1,10 @@
 <template>
     <section class="image-workspace" aria-label="Image workspace">
+        <ImageComparisonDialog
+            v-if="comparisonOpen"
+            :images="comparisonImages"
+            :active-id="activeId"
+            @close="comparisonOpen = false" />
         <VideoAdjustDialog
             v-if="videoAdjustment"
             :appearance="
@@ -228,6 +233,7 @@ import { useImageEditHistory } from "@/composables/useImageEditHistory";
 import { undoShortcut } from "@/utils/edit-history";
 import ImageEditorDialog from "@/components/image/ImageEditorDialog.vue";
 import type { ImageEditorTool } from "@/types/image-edit";
+import ImageComparisonDialog from "@/components/comparison/ImageComparisonDialog.vue";
 import { DEFAULT_IMAGE_VIEW } from "@/types/image-link";
 import { isStandardImage, type ImageTransform } from "@/types/image-edit";
 import { useLinkedImages } from "@/composables/useLinkedImages";
@@ -279,6 +285,26 @@ const savingImage = ref(false);
 
 const canvas = ref<HTMLDivElement>();
 const windows = ref<ImageWindow[]>([]);
+const comparisonOpen = ref(false);
+const comparisonImages = computed(() =>
+    windows.value.filter(
+        widget =>
+            !widget.loading &&
+            !widget.error &&
+            !widget.graph &&
+            !diagnosticProduct(widget) &&
+            widget.image.media?.kind !== "video" &&
+            !!widget.image.previewDataUrl
+    )
+);
+
+/** Open visual comparison for ready still images, preferring the active source. */
+function compareImages() {
+    if (comparisonImages.value.length >= 2) {
+        comparisonOpen.value = true;
+    }
+}
+
 const { linkedCursor, toggleLink, updateView, updateCursor } =
     useLinkedImages(windows);
 const bounds = reactive({ width: 0, height: 0 });
@@ -1289,6 +1315,7 @@ watch(
                 !savingImage.value,
             available: !!widget,
             windowLayout: windowLayout.state.value,
+            canCompare: comparisonImages.value.length >= 2,
             video: source?.media?.kind === "video",
             ...(source?.media?.kind === "video"
                 ? videoHistory.state(widget)
@@ -1410,6 +1437,7 @@ defineExpose({
     adjustVideo,
     captureVideoFrame,
     arrangeWindows,
+    compareImages,
     openColorScale
 } satisfies ImageWorkspaceAPI);
 

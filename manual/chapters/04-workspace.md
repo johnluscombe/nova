@@ -67,3 +67,22 @@ Snapped and tiled regions follow workspace resizing, including sidebar changes,
 and persist in scenarios together with free-window restore sizes. Arranging
 windows keeps their image navigation, content, and link membership. For a linked
 comparison pair, use Side by Side to fill both halves in one action.
+
+## Compare images
+
+Open two or more still images, then choose **Home → Window → Compare**. The
+active image is selected on the left; a linked partner is preferred on the
+right. Choose other open images from the selectors or use **Swap** to reverse
+them. Videos, graphs, and intermediate diagnostic plots are excluded.
+
+**Swipe** overlays both displayed previews. Drag the divider on the image or
+use the slider below it to reveal either source. The divider also supports
+arrow keys, Shift for larger steps, and Home/End. **Side by Side** shows both
+previews in equal panes. Wheel to zoom and drag to pan; both views navigate
+together. **Fit** restores the full images.
+
+Comparison uses the current displayed scaling and colors. Navigation is matched
+relative to image dimensions; this does not geographically register products or
+compute numerical differences. Closing comparison leaves source windows and
+scenario navigation unchanged. Comparison controls are temporary and are not
+saved in scenarios.

@@ -5,6 +5,14 @@
                 flat
                 stack
                 no-caps
+                icon="compare"
+                label="Compare"
+                :disable="busy || !canCompare"
+                @click="$emit('compare')" />
+            <q-btn
+                flat
+                stack
+                no-caps
                 icon="dashboard"
                 label="Arrange"
                 :disable="busy || !state?.hasWindows">
@@ -117,8 +125,12 @@ import type {
     WindowLayoutState
 } from "@/types/window-layout";
 
-defineProps<{ state?: WindowLayoutState | undefined; busy: boolean }>();
-defineEmits<{ arrange: [action: WindowArrangement] }>();
+defineProps<{
+    state?: WindowLayoutState | undefined;
+    busy: boolean;
+    canCompare?: boolean;
+}>();
+defineEmits<{ arrange: [action: WindowArrangement]; compare: [] }>();
 </script>
 <style scoped>
 .ribbon-actions {
