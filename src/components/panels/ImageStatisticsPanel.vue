@@ -2,7 +2,13 @@
     <section class="statistics-panel" aria-label="Image statistics">
         <div class="row items-center justify-between">
             <strong>
-                {{ widget.region ? "Region statistics" : "Statistics" }}
+                {{
+                    widget.region
+                        ? (widget.polygons?.find(
+                              polygon => polygon.id === widget.activePolygonId
+                          )?.name ?? "Region statistics")
+                        : "Statistics"
+                }}
             </strong>
             <q-btn
                 flat

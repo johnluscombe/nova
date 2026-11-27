@@ -541,6 +541,14 @@
                             flat
                             stack
                             no-caps
+                            icon="folder_open"
+                            label="Polygons"
+                            :disable="!regionState.available"
+                            @click="$emit('managePolygons')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
                             icon="deselect"
                             label="Clear Region"
                             :disable="
@@ -717,6 +725,8 @@ const props = defineProps<{
 const { imageContext, pluginStatus } = toRefs(props);
 
 defineEmits<{
+    managePolygons: [];
+
     compare: [];
 
     newScenario: [];

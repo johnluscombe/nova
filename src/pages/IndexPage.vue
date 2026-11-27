@@ -30,6 +30,7 @@
             @statistics="workspace?.toggleStatistics()"
             @crop="workspace?.toggleCrop()"
             @polygon="workspace?.togglePolygon()"
+            @manage-polygons="workspace?.managePolygons()"
             @clear-region="workspace?.clearRegion()"
             @slice="workspace?.toggleSlice()"
             @attach-metadata="workspace?.attachMetadata()"

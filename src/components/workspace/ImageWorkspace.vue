@@ -1,5 +1,13 @@
 <template>
     <section class="image-workspace" aria-label="Image workspace">
+        <NamedPolygonsDialog
+            v-if="namedPolygons.manager.value"
+            :widget="namedPolygons.manager.value"
+            :error="namedPolygons.error.value"
+            @close="namedPolygons.close"
+            @select="namedPolygons.select"
+            @rename="namedPolygons.rename"
+            @remove="namedPolygons.remove" />
         <ImageComparisonDialog
             v-if="comparisonOpen"
             :images="comparisonImages"
@@ -233,6 +241,8 @@ import { useImageEditHistory } from "@/composables/useImageEditHistory";
 import { undoShortcut } from "@/utils/edit-history";
 import ImageEditorDialog from "@/components/image/ImageEditorDialog.vue";
 import type { ImageEditorTool } from "@/types/image-edit";
+import NamedPolygonsDialog from "@/components/image/NamedPolygonsDialog.vue";
+import { useNamedPolygons } from "@/composables/useNamedPolygons";
 import ImageComparisonDialog from "@/components/comparison/ImageComparisonDialog.vue";
 import { DEFAULT_IMAGE_VIEW } from "@/types/image-link";
 import { isStandardImage, type ImageTransform } from "@/types/image-edit";
@@ -285,6 +295,19 @@ const savingImage = ref(false);
 
 const canvas = ref<HTMLDivElement>();
 const windows = ref<ImageWindow[]>([]);
+
+/** Open saved regions only for images that offer scientific polygon analysis. */
+function managePolygons() {
+    if (
+        canSlice.value &&
+        activeWidget.value &&
+        !isStandardImage(activeWidget.value.image) &&
+        activeWidget.value.image.media?.kind !== "video"
+    ) {
+        namedPolygons.open();
+    }
+}
+
 const comparisonOpen = ref(false);
 const comparisonImages = computed(() =>
     windows.value.filter(
@@ -347,6 +370,13 @@ const {
     initializePreviewStatistics,
     refreshRegion
 } = useImageStatistics(windows);
+
+const namedPolygons = useNamedPolygons(
+    windows,
+    activeWidget,
+    refreshRegion,
+    clearRegion
+);
 
 const {
     startGesture,
@@ -606,6 +636,8 @@ async function selectRasterBand(widget: ImageWindow, band: number) {
             previous.height !== image.height
         ) {
             delete widget.region;
+            delete widget.activePolygonId;
+            delete widget.polygons;
             delete widget.regionResult;
             widget.regionVersion = (widget.regionVersion ?? 0) + 1;
             widget.regionBusy = false;
@@ -740,6 +772,15 @@ function togglePolygon() {
  * inside it.
  */
 function selectRegion(widget: ImageWindow, polygon: PolygonPoint[]) {
+    try {
+        namedPolygons.record(widget, polygon);
+    } catch (cause) {
+        emit(
+            "scalingError",
+            cause instanceof Error ? cause.message : String(cause)
+        );
+        return;
+    }
     widget.region = polygon;
     widget.polygonDrawing = false;
     widget.statisticsOpen = true;
@@ -750,9 +791,7 @@ function selectRegion(widget: ImageWindow, polygon: PolygonPoint[]) {
  * Invalidate pending region reads and restore the whole-image statistics
  * view.
  */
-async function clearRegion() {
-    const widget = activeWidget.value;
-
+async function clearRegion(widget = activeWidget.value) {
     if (!widget || widget.graph) {
         return;
     }
@@ -760,6 +799,7 @@ async function clearRegion() {
     widget.polygonDrawing = false;
     widget.regionVersion = (widget.regionVersion ?? 0) + 1;
     delete widget.region;
+    delete widget.activePolygonId;
     delete widget.regionResult;
     delete widget.regionError;
     widget.regionBusy = false;
@@ -929,6 +969,8 @@ function replaceEditedImage(
         editHistory.record(widget, image, name);
     }
     delete widget.region;
+    delete widget.activePolygonId;
+    delete widget.polygons;
     delete widget.regionResult;
     delete widget.previewWholeStatistics;
     delete widget.colorScale;
@@ -1145,6 +1187,17 @@ function snapshot(): SavedImageWindow[] {
             ...(widget.region
                 ? { region: widget.region.map(point => ({ ...point })) }
                 : {}),
+            ...(widget.polygons?.length
+                ? {
+                      polygons: widget.polygons.map(polygon => ({
+                          ...polygon,
+                          points: polygon.points.map(point => ({ ...point }))
+                      }))
+                  }
+                : {}),
+            ...(widget.activePolygonId
+                ? { activePolygonId: widget.activePolygonId }
+                : {}),
             ...(widget.metadataAxesSource !== undefined
                 ? { metadataAxesSource: widget.metadataAxesSource }
                 : {}),
@@ -1215,6 +1268,17 @@ function hydrate(saved: RestoredImageWindow[]) {
                   region: widget.region.map(point => ({ ...point })),
                   statisticsOpen: true
               }
+            : {}),
+        ...(widget.polygons?.length
+            ? {
+                  polygons: widget.polygons.map(polygon => ({
+                      ...polygon,
+                      points: polygon.points.map(point => ({ ...point }))
+                  }))
+              }
+            : {}),
+        ...(widget.activePolygonId
+            ? { activePolygonId: widget.activePolygonId }
             : {}),
         loading: widget.loading ?? false,
         rect: widget.placement
@@ -1429,6 +1493,7 @@ defineExpose({
     toggleAxes,
     toggleCrop,
     togglePolygon,
+    managePolygons,
     clearRegion,
     setScaling,
     formSicd,

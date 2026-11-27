@@ -252,3 +252,53 @@ export function polygonIntervals(
 
     return merged;
 }
+
+/** A reusable named region, stored with its image window in the scenario. */
+export interface NamedPolygon {
+    /** Stable selection key independent of the editable display name. */
+    id: string;
+
+    /** Unique, human-readable name within this image's polygon library. */
+    name: string;
+
+    /** Closed simple polygon in original source pixel-edge coordinates. */
+    points: PolygonPoint[];
+}
+
+/** Validate and detach scenario polygon libraries before accepting saved data. */
+export function validateNamedPolygons(value: unknown): NamedPolygon[] {
+    if (!Array.isArray(value) || value.length > 256) {
+        throw new Error("An image can contain up to 256 named polygons.");
+    }
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    return value.map((entry: unknown) => {
+        const polygon = entry as NamedPolygon | null;
+        if (
+            !polygon ||
+            typeof polygon.id !== "string" ||
+            !polygon.id ||
+            polygon.id.length > 100 ||
+            typeof polygon.name !== "string" ||
+            !polygon.name.trim() ||
+            polygon.name.length > 80 ||
+            ids.has(polygon.id) ||
+            names.has(polygon.name.trim().toLowerCase())
+        ) {
+            throw new Error(
+                "Named polygons need unique IDs and names of 1–80 characters."
+            );
+        }
+        ids.add(polygon.id);
+        names.add(polygon.name.trim().toLowerCase());
+        return {
+            id: polygon.id,
+            name: polygon.name.trim(),
+            points: validatePolygon(
+                polygon.points,
+                Number.MAX_SAFE_INTEGER,
+                Number.MAX_SAFE_INTEGER
+            )
+        };
+    });
+}

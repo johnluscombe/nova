@@ -13,8 +13,12 @@ Pixels whose centers lie inside or on the boundary contribute to the region. Tra
 
 - Backspace or Delete removes the last draft vertex. Escape cancels the draft.
 - Polygons must have 3–256 vertices, nonzero area, and no crossing edges.
-- Each image supports one closed polygon. Drawing a new one replaces it only after successful completion.
-- Closed polygons are saved in scenarios; unfinished drafts are temporary.
+- Each closed polygon is saved with a default name such as Polygon 1. Drawing another keeps earlier polygons in the image's library.
+- Choose **Analysis → Polygons** to rename, select, or delete saved polygons. Edit a name and click its checkmark to save it. Names must be unique within the image and contain 1–80 characters.
+- Selecting a polygon shows its outline and recalculates Statistics using the current scaling and band. Only the selected polygon contributes to Statistics.
+- **Clear Region** returns to whole-image statistics without deleting saved polygons. Deleting the selected polygon also clears its selection.
+- Each image window stores up to 256 named polygons in the scenario, including the current selection. Reopening restores their names and source-pixel vertices; statistics are recalculated. Closing the image window removes its library from the scenario.
+- Unfinished drafts are temporary. Polygons belong to the source pixel grid; replacing pixels or switching to a band with different dimensions clears that window's saved polygons.
 
 ## Take a slice
 

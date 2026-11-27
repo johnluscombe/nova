@@ -7,7 +7,12 @@ import type { WindowArrangement, WindowLayoutState } from "./window-layout";
 import { isVideoAppearance, type VideoAppearance } from "./video-view";
 import { isImageLinkView, type ImageLinkView } from "./image-link";
 import { validateColorScale, type ColorScale } from "./color-scale";
-import { validatePolygon, type PolygonPoint } from "./region";
+import {
+    validateNamedPolygons,
+    validatePolygon,
+    type PolygonPoint,
+    type NamedPolygon
+} from "./region";
 import { isScaling, type Scaling } from "./scaling";
 import type { ImageInfo } from "./image";
 
@@ -41,6 +46,11 @@ export interface SavedImageWindow {
 
     /** Closed polygon vertices in source pixel-edge coordinates. */
     region?: PolygonPoint[];
+
+    /** Saved region library and currently selected entry; clearing a selection keeps the library. */
+    polygons?: NamedPolygon[];
+
+    activePolygonId?: string;
 
     /**
      * "embedded" or one of metadataFiles, identifying the saved axis
@@ -183,6 +193,21 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
             );
         }
 
+        const polygons =
+            item.polygons !== undefined
+                ? validateNamedPolygons(item.polygons)
+                : [];
+        if (
+            item.activePolygonId !== undefined &&
+            (typeof item.activePolygonId !== "string" ||
+                !polygons.some(
+                    polygon => polygon.id === item.activePolygonId
+                ) ||
+                !item.region)
+        ) {
+            throw new Error("Invalid active named polygon.");
+        }
+
         if (item.colorScale !== undefined) {
             validateColorScale(item.colorScale);
         }
@@ -276,6 +301,9 @@ export interface ImageWorkspaceAPI {
      * Toggle polygon drawing and leave rectangular crop mode.
      */
     togglePolygon(): void;
+
+    /** Manage saved named polygons for the active image. */
+    managePolygons(): void;
 
     /**
      * Invalidate pending region reads and restore the whole-image

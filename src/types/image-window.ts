@@ -1,6 +1,6 @@
 import type { ColorScale } from "./color-scale";
 import type { ImageInfo } from "./image";
-import type { PolygonPoint, RegionStatistics } from "./region";
+import type { NamedPolygon, PolygonPoint, RegionStatistics } from "./region";
 import type { SliceData, SliceSelection } from "./slice";
 import type { WindowRect, WindowRegion } from "@/utils/window-geometry";
 
@@ -74,6 +74,11 @@ export interface ImageWindow {
 
     /** Selected polygon in source pixel-edge coordinates. */
     region?: PolygonPoint[];
+
+    /** Saved region library and currently selected entry; clearing a selection keeps the library. */
+    polygons?: NamedPolygon[];
+
+    activePolygonId?: string;
 
     regionResult?: RegionStatistics;
 

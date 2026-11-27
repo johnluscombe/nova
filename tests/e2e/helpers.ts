@@ -67,6 +67,7 @@ export async function selectRibbonFor(page: Page, label: string) {
         "Color Scale",
         "Slice",
         "Polygon",
+        "Polygons",
         "Crop",
         "Clear Region"
     ].includes(label);
