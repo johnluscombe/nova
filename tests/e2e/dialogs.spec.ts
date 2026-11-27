@@ -45,3 +45,38 @@ test("dialogs leave the titlebar outside their backdrops and content", async ({
         await expect(dialog).not.toBeVisible();
     }
 });
+
+test("short dialogs keep their title and actions fixed while the body scrolls", async ({
+    application
+}) => {
+    const page = await application.firstWindow();
+    await page.setViewportSize({ width: 1000, height: 480 });
+    await clickRibbon(page, "Settings");
+    const dialog = page.getByRole("dialog", { name: "Settings", exact: true });
+    const body = dialog.getByRole("tabpanel", { name: "General", exact: true });
+    await expect
+        .poll(() =>
+            body.evaluate(
+                element => element.scrollHeight > element.clientHeight
+            )
+        )
+        .toBe(true);
+    const header = dialog.locator(".q-card__section").first();
+    const footer = dialog.locator(".q-card__actions");
+    const headerBefore = await header.boundingBox();
+    const footerBefore = await footer.boundingBox();
+    await body.evaluate(element => {
+        element.scrollTop = element.scrollHeight;
+    });
+    expect(await header.boundingBox()).toEqual(headerBefore);
+    expect(await footer.boundingBox()).toEqual(footerBefore);
+    expect(
+        await dialog.evaluate(
+            element => element.scrollHeight - element.clientHeight
+        )
+    ).toBeLessThanOrEqual(1);
+    await expect(
+        dialog.getByRole("button", { name: "Save", exact: true })
+    ).toBeInViewport();
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+});

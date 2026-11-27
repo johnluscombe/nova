@@ -90,3 +90,42 @@ body.body--dark {
         background: #243b53 !important;
     }
 }
+
+/* Dialog cards are bounded columns. Only their bodies scroll; titles and actions
+   stay fixed. Settings and the image editor retain their internal scroll panes. */
+.nova-dialog-card.q-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.nova-dialog-card
+    > :not(.nova-dialog-body):not(.nova-dialog-form):not(.settings-panels):not(
+        .editor-body
+    ) {
+    flex-shrink: 0;
+}
+
+.nova-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.nova-dialog-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.nova-dialog-form > .q-card__actions {
+    flex-shrink: 0;
+}
+
+.nova-dialog-card .settings-panel,
+.nova-dialog-card .editor-options {
+    overscroll-behavior: contain;
+}

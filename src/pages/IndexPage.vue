@@ -53,8 +53,10 @@
         <q-dialog
             :model-value="!!actionMessage"
             @update:model-value="actionMessage = ''">
-            <q-card>
-                <q-card-section>{{ actionMessage }}</q-card-section>
+            <q-card class="nova-dialog-card">
+                <q-card-section class="nova-dialog-body">
+                    {{ actionMessage }}
+                </q-card-section>
                 <q-card-actions align="right">
                     <q-btn flat label="OK" @click="actionMessage = ''" />
                 </q-card-actions>

@@ -3,7 +3,7 @@
         :model-value="true"
         @update:model-value="!$event && $emit('close')">
         <q-card
-            class="histogram-dialog"
+            class="nova-dialog-card histogram-dialog"
             role="region"
             aria-label="Image histograms">
             <q-card-section class="row items-center">
@@ -18,60 +18,64 @@
                     @click="$emit('close')" />
             </q-card-section>
             <ClassificationBanner :marking="classification" scope="Product" />
-            <div class="histogram-controls">
-                <q-select
-                    v-model="bins"
-                    :options="[16, 32, 64, 128, 256]"
-                    label="Histogram bins"
-                    outlined
-                    dense />
-                <q-btn-toggle
-                    v-model="percent"
-                    :options="[
-                        { label: 'Count', value: false },
-                        { label: 'Percent', value: true }
-                    ]"
-                    no-caps
-                    unelevated
-                    toggle-color="primary"
-                    aria-label="Histogram vertical scale" />
-                <q-checkbox
-                    v-model="useRegions"
-                    label="Use selected polygons"
-                    :disable="!images.some(image => image.region)" />
-                <q-btn
-                    flat
-                    no-caps
-                    icon="refresh"
-                    label="Refresh"
-                    :disable="entries.some(entry => entry.loading)"
-                    @click="load" />
+            <div class="nova-dialog-body">
+                <div class="histogram-controls">
+                    <q-select
+                        v-model="bins"
+                        :options="[16, 32, 64, 128, 256]"
+                        label="Histogram bins"
+                        outlined
+                        dense />
+                    <q-btn-toggle
+                        v-model="percent"
+                        :options="[
+                            { label: 'Count', value: false },
+                            { label: 'Percent', value: true }
+                        ]"
+                        no-caps
+                        unelevated
+                        toggle-color="primary"
+                        aria-label="Histogram vertical scale" />
+                    <q-checkbox
+                        v-model="useRegions"
+                        label="Use selected polygons"
+                        :disable="!images.some(image => image.region)" />
+                    <q-btn
+                        flat
+                        no-caps
+                        icon="refresh"
+                        label="Refresh"
+                        :disable="entries.some(entry => entry.loading)"
+                        @click="load" />
+                </div>
+                <div class="histogram-grid">
+                    <section
+                        v-for="entry in entries"
+                        :key="entry.id"
+                        class="histogram-product"
+                        :aria-label="`Histogram for ${entry.name}`">
+                        <h3>{{ entry.name }}</h3>
+                        <p class="histogram-scope">{{ entry.scope }}</p>
+                        <p v-if="entry.loading" role="status">
+                            Loading histogram…
+                        </p>
+                        <p v-else-if="entry.error" role="alert">
+                            {{ entry.error }}
+                        </p>
+                        <HistogramChart
+                            v-else-if="entry.data"
+                            :data="rebinHistogram(entry.data, bins)"
+                            :name="entry.name"
+                            :percent="percent" />
+                    </section>
+                </div>
+                <p class="histogram-note">
+                    Each histogram uses its own quantity and range. Nonfinite
+                    and transparent values are excluded; large images may be
+                    sampled. Preview values describe displayed luminance, not
+                    original scientific samples.
+                </p>
             </div>
-            <div class="histogram-grid">
-                <section
-                    v-for="entry in entries"
-                    :key="entry.id"
-                    class="histogram-product"
-                    :aria-label="`Histogram for ${entry.name}`">
-                    <h3>{{ entry.name }}</h3>
-                    <p class="histogram-scope">{{ entry.scope }}</p>
-                    <p v-if="entry.loading" role="status">Loading histogram…</p>
-                    <p v-else-if="entry.error" role="alert">
-                        {{ entry.error }}
-                    </p>
-                    <HistogramChart
-                        v-else-if="entry.data"
-                        :data="rebinHistogram(entry.data, bins)"
-                        :name="entry.name"
-                        :percent="percent" />
-                </section>
-            </div>
-            <p class="histogram-note">
-                Each histogram uses its own quantity and range. Nonfinite and
-                transparent values are excluded; large images may be sampled.
-                Preview values describe displayed luminance, not original
-                scientific samples.
-            </p>
             <ClassificationBanner :marking="classification" scope="Product" />
         </q-card>
     </q-dialog>
@@ -205,7 +209,6 @@ onBeforeUnmount(() => {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
     gap: 16px;
     padding: 16px;
-    overflow: auto;
 }
 
 .histogram-product {

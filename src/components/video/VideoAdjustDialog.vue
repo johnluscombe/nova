@@ -1,41 +1,43 @@
 <template>
     <q-dialog :model-value="true" @hide="$emit('close')">
-        <q-card class="video-adjust-card">
+        <q-card class="nova-dialog-card video-adjust-card">
             <q-card-section>
                 <strong>Adjust video display</strong>
             </q-card-section>
-            <q-card-section class="video-adjust-preview">
-                <img
-                    :src="preview"
-                    alt="Video adjustment preview"
-                    :style="{
-                        filter: videoFilter(value),
-                        transform: `rotate(${value.rotation}deg) scale(${value.flipX ? -1 : 1}, ${value.flipY ? -1 : 1})`
-                    }" />
-            </q-card-section>
-            <q-card-section>
-                <template v-for="control in controls" :key="control.key">
-                    <label>
-                        {{ control.label }}: {{ value[control.key] }}%
-                    </label>
-                    <q-slider
-                        v-model="value[control.key]"
-                        :min="0"
-                        :max="control.max"
-                        :aria-label="`Video ${control.label.toLowerCase()}`"
-                        label />
-                </template>
-                <q-select
-                    v-model="value.effect"
-                    :options="['none', 'grayscale', 'sepia', 'invert']"
-                    label="Video effect"
-                    outlined
-                    dense />
-                <p>
-                    Display adjustments affect playback and captured frames.
-                    Save keeps the original video bytes.
-                </p>
-            </q-card-section>
+            <div class="nova-dialog-body">
+                <q-card-section class="video-adjust-preview">
+                    <img
+                        :src="preview"
+                        alt="Video adjustment preview"
+                        :style="{
+                            filter: videoFilter(value),
+                            transform: `rotate(${value.rotation}deg) scale(${value.flipX ? -1 : 1}, ${value.flipY ? -1 : 1})`
+                        }" />
+                </q-card-section>
+                <q-card-section>
+                    <template v-for="control in controls" :key="control.key">
+                        <label>
+                            {{ control.label }}: {{ value[control.key] }}%
+                        </label>
+                        <q-slider
+                            v-model="value[control.key]"
+                            :min="0"
+                            :max="control.max"
+                            :aria-label="`Video ${control.label.toLowerCase()}`"
+                            label />
+                    </template>
+                    <q-select
+                        v-model="value.effect"
+                        :options="['none', 'grayscale', 'sepia', 'invert']"
+                        label="Video effect"
+                        outlined
+                        dense />
+                    <p>
+                        Display adjustments affect playback and captured frames.
+                        Save keeps the original video bytes.
+                    </p>
+                </q-card-section>
+            </div>
             <q-card-actions align="right">
                 <q-btn
                     flat

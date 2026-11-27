@@ -1,6 +1,6 @@
 <template>
     <q-dialog :model-value="true" persistent @hide="$emit('close')">
-        <q-card class="editor-card">
+        <q-card class="nova-dialog-card editor-card">
             <ClassificationBanner :marking="classification" scope="Product" />
             <q-card-section class="row items-center justify-between">
                 <strong>Edit {{ image.name }}</strong>

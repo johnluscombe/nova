@@ -2,7 +2,7 @@
     <q-dialog
         :model-value="true"
         @update:model-value="!$event && $emit('close')">
-        <q-card class="named-polygons-dialog">
+        <q-card class="nova-dialog-card named-polygons-dialog">
             <q-card-section class="row items-center">
                 <strong>Polygons · {{ widget.image.name }}</strong>
                 <q-space />
@@ -14,7 +14,7 @@
                     aria-label="Close polygons"
                     @click="$emit('close')" />
             </q-card-section>
-            <q-card-section class="polygon-list">
+            <q-card-section class="nova-dialog-body polygon-list">
                 <p>
                     Closed polygons are saved with this image in the scenario.
                     Select a region to use it for statistics.
@@ -103,7 +103,6 @@ const drafts = reactive<Record<string, string>>({});
 }
 
 .polygon-list {
-    max-height: 60vh;
     overflow: auto;
 }
 

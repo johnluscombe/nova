@@ -3,7 +3,7 @@
         :model-value="true"
         @update:model-value="!$event && $emit('close')">
         <q-card
-            class="comparison-dialog"
+            class="nova-dialog-card comparison-dialog"
             role="region"
             aria-label="Image comparison">
             <q-card-section class="comparison-header">
@@ -17,115 +17,126 @@
                     aria-label="Close comparison"
                     @click="$emit('close')" />
             </q-card-section>
-            <div class="comparison-controls">
-                <q-select
-                    v-model="leftId"
-                    :options="options"
-                    emit-value
-                    map-options
-                    outlined
-                    dense
-                    label="Left image" />
-                <q-btn
-                    flat
-                    dense
-                    round
-                    icon="swap_horiz"
-                    aria-label="Swap comparison images"
-                    @click="swap" />
-                <q-select
-                    v-model="rightId"
-                    :options="options"
-                    emit-value
-                    map-options
-                    outlined
-                    dense
-                    label="Right image" />
-                <q-btn-toggle
-                    v-model="mode"
-                    no-caps
-                    unelevated
-                    toggle-color="primary"
-                    :options="[
-                        { label: 'Swipe', value: 'swipe' },
-                        { label: 'Side by Side', value: 'side-by-side' }
-                    ]"
-                    aria-label="Comparison layout" />
-                <q-btn
-                    flat
-                    dense
-                    no-caps
-                    label="Fit"
-                    icon="fit_screen"
-                    @click="navigation = { ...DEFAULT_IMAGE_VIEW }" />
-            </div>
-            <ClassificationBanner :marking="classification" scope="Product" />
-            <div v-if="left && right" class="comparison-stage" :class="mode">
-                <div
-                    class="comparison-layer comparison-right"
-                    aria-label="Right comparison image">
-                    <ImageSliceView
-                        :key="right.id"
-                        :image="right.image"
-                        :preview-url="right.colorPreviewDataUrl"
-                        :enabled="false"
-                        :navigation="navigation"
-                        @navigation="navigation = $event" />
-                    <span class="comparison-name right-name">
-                        {{ right.image.name }}
-                    </span>
+            <div class="nova-dialog-body comparison-body">
+                <div class="comparison-controls">
+                    <q-select
+                        v-model="leftId"
+                        :options="options"
+                        emit-value
+                        map-options
+                        outlined
+                        dense
+                        label="Left image" />
+                    <q-btn
+                        flat
+                        dense
+                        round
+                        icon="swap_horiz"
+                        aria-label="Swap comparison images"
+                        @click="swap" />
+                    <q-select
+                        v-model="rightId"
+                        :options="options"
+                        emit-value
+                        map-options
+                        outlined
+                        dense
+                        label="Right image" />
+                    <q-btn-toggle
+                        v-model="mode"
+                        no-caps
+                        unelevated
+                        toggle-color="primary"
+                        :options="[
+                            { label: 'Swipe', value: 'swipe' },
+                            { label: 'Side by Side', value: 'side-by-side' }
+                        ]"
+                        aria-label="Comparison layout" />
+                    <q-btn
+                        flat
+                        dense
+                        no-caps
+                        label="Fit"
+                        icon="fit_screen"
+                        @click="navigation = { ...DEFAULT_IMAGE_VIEW }" />
                 </div>
+                <ClassificationBanner
+                    :marking="classification"
+                    scope="Product" />
                 <div
-                    class="comparison-layer comparison-left"
-                    :style="
-                        mode === 'swipe'
-                            ? { clipPath: `inset(0 ${100 - divider}% 0 0)` }
-                            : undefined
-                    "
-                    aria-label="Left comparison image">
-                    <ImageSliceView
-                        :key="left.id"
-                        :image="left.image"
-                        :preview-url="left.colorPreviewDataUrl"
-                        :enabled="false"
-                        :navigation="navigation"
-                        @navigation="navigation = $event" />
-                    <span class="comparison-name">{{ left.image.name }}</span>
+                    v-if="left && right"
+                    class="comparison-stage"
+                    :class="mode">
+                    <div
+                        class="comparison-layer comparison-right"
+                        aria-label="Right comparison image">
+                        <ImageSliceView
+                            :key="right.id"
+                            :image="right.image"
+                            :preview-url="right.colorPreviewDataUrl"
+                            :enabled="false"
+                            :navigation="navigation"
+                            @navigation="navigation = $event" />
+                        <span class="comparison-name right-name">
+                            {{ right.image.name }}
+                        </span>
+                    </div>
+                    <div
+                        class="comparison-layer comparison-left"
+                        :style="
+                            mode === 'swipe'
+                                ? { clipPath: `inset(0 ${100 - divider}% 0 0)` }
+                                : undefined
+                        "
+                        aria-label="Left comparison image">
+                        <ImageSliceView
+                            :key="left.id"
+                            :image="left.image"
+                            :preview-url="left.colorPreviewDataUrl"
+                            :enabled="false"
+                            :navigation="navigation"
+                            @navigation="navigation = $event" />
+                        <span class="comparison-name">
+                            {{ left.image.name }}
+                        </span>
+                    </div>
+                    <button
+                        v-if="mode === 'swipe'"
+                        type="button"
+                        class="comparison-divider"
+                        :style="{ left: `${divider}%` }"
+                        role="slider"
+                        aria-label="Drag comparison divider"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        :aria-valuenow="divider"
+                        aria-orientation="horizontal"
+                        @pointerdown="startDivider"
+                        @pointermove="moveDivider"
+                        @keydown="dividerKey"></button>
                 </div>
-                <button
-                    v-if="mode === 'swipe'"
-                    type="button"
-                    class="comparison-divider"
-                    :style="{ left: `${divider}%` }"
-                    role="slider"
-                    aria-label="Drag comparison divider"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    :aria-valuenow="divider"
-                    aria-orientation="horizontal"
-                    @pointerdown="startDivider"
-                    @pointermove="moveDivider"
-                    @keydown="dividerKey"></button>
+                <div v-else class="comparison-empty">
+                    Open at least two still images to compare.
+                </div>
+                <ClassificationBanner
+                    :marking="classification"
+                    scope="Product" />
+                <div v-if="mode === 'swipe'" class="comparison-swipe-control">
+                    <span>Left</span>
+                    <q-slider
+                        v-model="divider"
+                        :min="0"
+                        :max="100"
+                        :step="1"
+                        label
+                        aria-label="Comparison divider" />
+                    <span>Right</span>
+                </div>
+                <p class="comparison-hint">
+                    Wheel to zoom; drag to pan. Views share relative image
+                    coordinates; images are not geographically registered.
+                </p>
             </div>
-            <div v-else class="comparison-empty">
-                Open at least two still images to compare.
-            </div>
-            <ClassificationBanner :marking="classification" scope="Product" />
-            <div v-if="mode === 'swipe'" class="comparison-swipe-control">
-                <span>Left</span>
-                <q-slider
-                    v-model="divider"
-                    :min="0"
-                    :max="100"
-                    :step="1"
-                    label
-                    aria-label="Comparison divider" />
-                <span>Right</span>
-            </div>
-            <p class="comparison-hint">
-                Wheel to zoom; drag to pan. Views share relative image
-                coordinates; images are not geographically registered.
-            </p>
         </q-card>
     </q-dialog>
 </template>
@@ -250,6 +261,15 @@ watch([leftId, rightId], ([left, right], [oldLeft, oldRight]) => {
     flex-direction: column;
     color: var(--nova-text);
     background: var(--nova-surface);
+}
+
+.comparison-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.comparison-body > :not(.comparison-stage) {
+    flex-shrink: 0;
 }
 
 .comparison-header,

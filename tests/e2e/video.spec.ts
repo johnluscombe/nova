@@ -265,6 +265,9 @@ test("window playback controls retain independent video preferences", async ({
         exact: true
     });
     await expect(second.locator("video")).toBeVisible();
+    // Focusing the titlebar activates the target even when another window overlaps it.
+    await second.locator(".widget-titlebar").focus();
+    await expect(second).toHaveClass(/active/);
     await page.getByRole("tab", { name: "Video", exact: true }).click();
     const secondPlayback = second.getByRole("group", {
         name: "Playback",

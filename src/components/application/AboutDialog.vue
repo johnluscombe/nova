@@ -1,6 +1,9 @@
 <template>
     <q-dialog v-model="open">
-        <q-card class="about-dialog" role="dialog" aria-label="About Nova">
+        <q-card
+            class="nova-dialog-card about-dialog"
+            role="dialog"
+            aria-label="About Nova">
             <q-card-section class="row items-center no-wrap q-gutter-md">
                 <img :src="logo" alt="" width="64" height="64" />
                 <div>
@@ -10,7 +13,7 @@
                     </div>
                 </div>
             </q-card-section>
-            <q-card-section class="q-pt-none">
+            <q-card-section class="nova-dialog-body q-pt-none">
                 <p class="q-mb-none">
                     A workspace for viewing and analyzing radar imagery.
                 </p>

@@ -58,7 +58,10 @@ test("creates a scenario, opens a raster widget, and shows metadata", async ({
     });
 
     await expect(widget.getByRole("img", { name: "sample.png" })).toBeVisible();
-    await selectRibbonFor(page, "Statistics");
+    await selectRibbonFor(page, "Metadata");
+    await expect(
+        page.getByRole("tab", { name: "Analysis", exact: true })
+    ).toHaveCount(0);
     for (const name of [
         "Statistics",
         "Axes",

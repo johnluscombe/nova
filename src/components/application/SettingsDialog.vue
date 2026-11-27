@@ -1,6 +1,9 @@
 <template>
     <q-dialog v-model="open">
-        <q-card class="settings-dialog" role="dialog" aria-label="Settings">
+        <q-card
+            class="nova-dialog-card settings-dialog"
+            role="dialog"
+            aria-label="Settings">
             <q-card-section class="text-h6">Settings</q-card-section>
             <q-tabs
                 v-model="activeTab"
@@ -322,7 +325,6 @@ function save() {
     flex-direction: column;
     width: 640px;
     max-width: 90vw;
-    max-height: min(90dvh, calc(100dvh - var(--nova-titlebar-height) - 48px));
     overflow: hidden;
 }
 

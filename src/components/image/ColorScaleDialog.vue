@@ -2,10 +2,10 @@
     <q-dialog
         :model-value="open"
         @update:model-value="!$event && $emit('cancel')">
-        <q-card class="color-scale-dialog">
+        <q-card class="nova-dialog-card color-scale-dialog">
             <q-card-section class="text-h6">Color Scale</q-card-section>
-            <q-form @submit.prevent="apply">
-                <q-card-section class="color-scale-fields">
+            <q-form class="nova-dialog-form" @submit.prevent="apply">
+                <q-card-section class="nova-dialog-body color-scale-fields">
                     <p>
                         {{
                             sourceValues
