@@ -29,7 +29,11 @@ if TYPE_CHECKING:
 
 
 def report_progress(percent: int) -> None:
-    """Send progress separately from the worker's JSON result on stdout."""
+    """Send progress separately from the worker's JSON result on stdout.
+
+    Args:
+        percent: Completed export work as an integer percentage from 0 to 100.
+    """
     print(f"NOVA_EXPORT_PROGRESS:{percent}", file=sys.stderr, flush=True)
 
 
@@ -209,9 +213,12 @@ def export_numerical(
                 values.flush()
                 encoded = json.dumps(metadata, allow_nan=False)
                 if target.suffix.lower() == ".npz":
-                    np.savez_compressed(
-                        target, values=values, metadata=np.asarray(encoded)
+                    save = (
+                        np.savez_compressed
+                        if options.get("compressed", True) is not False
+                        else np.savez
                     )
+                    save(target, values=values, metadata=np.asarray(encoded))
                 else:
                     with target.open(
                         "x", encoding="utf-8", newline=""

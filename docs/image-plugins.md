@@ -623,6 +623,8 @@ exportNumerical(filePath, outputPath, options, parameters): Promise<void>
 ```
 
 `outputPath` is a host-assigned staging filename ending in `.npz` or `.csv`.
+`options.compressed` defaults to true; false requests an uncompressed NPZ archive.
+This option does not affect CSV exports.
 `options` contains the current `scaling`, optional `polygon`, one-based
 `rasterBand`, whole-image `peakPower` reference, and an optional main-process
 `signal: AbortSignal`. Exporters must honor the signal, stop their worker, and

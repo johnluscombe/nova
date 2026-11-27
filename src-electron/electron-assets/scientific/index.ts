@@ -435,6 +435,7 @@ export default {
                 outputPath,
                 JSON.stringify({
                     scaling: options.scaling ?? DEFAULT_SCALING,
+                    compressed: options.compressed !== false,
                     polygon: options.polygon,
                     peakPower: options.peakPower ?? 0,
                     band: options.rasterBand

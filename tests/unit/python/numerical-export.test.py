@@ -6,6 +6,7 @@ import json
 import runpy
 import tempfile
 import unittest
+import zipfile
 
 import numpy as np
 
@@ -60,6 +61,37 @@ class NumericalExportTests(unittest.TestCase):
                 rows[:, 2], np.abs(data).reshape(-1), rtol=1e-6
             )
             self.assertEqual(before, source.read_bytes())
+
+    def test_uncompressed_npz_preserves_values_and_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "source.nitf"
+            data = np.full((4, 5), 3 + 4j, dtype=np.complex64)
+            fixtures["SicdPreviewTests"]().fixture(source, data)
+            compressed = Path(directory) / "compressed.npz"
+            uncompressed = Path(directory) / "uncompressed.npz"
+            export_numerical(source, compressed, {"scaling": "real"})
+            export_numerical(
+                source, uncompressed, {"scaling": "real", "compressed": False}
+            )
+            for output, method in (
+                (compressed, zipfile.ZIP_DEFLATED),
+                (uncompressed, zipfile.ZIP_STORED),
+            ):
+                with zipfile.ZipFile(output) as archive:
+                    self.assertTrue(
+                        all(
+                            entry.compress_type == method
+                            for entry in archive.infolist()
+                        )
+                    )
+            with (
+                np.load(compressed, allow_pickle=False) as first,
+                np.load(uncompressed, allow_pickle=False) as second,
+            ):
+                np.testing.assert_array_equal(first["values"], second["values"])
+                self.assertEqual(
+                    first["metadata"].item(), second["metadata"].item()
+                )
 
     def test_relative_power_uses_one_reference_across_source_tiles(self):
         with tempfile.TemporaryDirectory() as directory:

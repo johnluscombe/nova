@@ -6,6 +6,9 @@ export interface NumericalExportOptions {
     /** Decoder that opened the source product. */
     pluginId: string;
 
+    /** Compress NPZ archives by default; false writes an uncompressed archive. Ignored for CSV. */
+    compressed?: boolean | undefined;
+
     /** Current scalar quantity, matching Pixel Values rather than display contrast. */
     scaling?: Scaling | undefined;
 

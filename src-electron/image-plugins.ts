@@ -707,6 +707,7 @@ export class ImagePlugins {
             outputPath,
             {
                 scaling: options.scaling,
+                compressed: options.compressed !== false,
                 polygon,
                 rasterBand: options.rasterBand,
                 signal,

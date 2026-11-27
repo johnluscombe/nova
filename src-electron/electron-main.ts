@@ -610,6 +610,7 @@ async function createWindow() {
                             "Open a scientific image before exporting numerical data."
                         );
                     }
+                    let compressed = true;
                     return await saveNumericalExport(
                         source,
                         async () => {
@@ -623,12 +624,16 @@ async function createWindow() {
                                     ),
                                     filters: [
                                         {
-                                            name: "NumPy archive with metadata",
+                                            name: "CSV numerical samples with metadata",
+                                            extensions: ["csv"]
+                                        },
+                                        {
+                                            name: "NPZ — compressed with metadata",
                                             extensions: ["npz"]
                                         },
                                         {
-                                            name: "CSV numerical samples with metadata",
-                                            extensions: ["csv"]
+                                            name: "NPZ — uncompressed with metadata",
+                                            extensions: ["uncompressed.npz"]
                                         }
                                     ],
                                     properties: [
@@ -637,6 +642,11 @@ async function createWindow() {
                                     ]
                                 }
                             );
+                            // Electron does not expose the selected save-dialog filter.
+                            // Preserve the compound suffix to identify uncompressed NPZ.
+                            compressed = !result.filePath
+                                ?.toLowerCase()
+                                .endsWith(".uncompressed.npz");
                             return result.canceled
                                 ? null
                                 : (result.filePath ?? null);
@@ -645,7 +655,7 @@ async function createWindow() {
                             imagePlugins.exportNumerical(
                                 source,
                                 target,
-                                options,
+                                { ...options, compressed },
                                 operation.signal,
                                 percent =>
                                     mainWindow?.webContents.send(

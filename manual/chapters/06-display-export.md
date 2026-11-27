@@ -153,7 +153,10 @@ Apply exports the configured output dimensions rather than the visible viewport.
 ## Numerical export
 
 For scientific images, use **Image → Data → Export Data** and choose **Whole
-image…** or **Selected polygon…**. The save dialog offers **NPZ** and **CSV**.
+image…** or **Selected polygon…**. The save dialog offers **compressed NPZ**, **uncompressed NPZ**, and **CSV**.
+Uncompressed NPZ uses the filename suffix `.uncompressed.npz` and writes faster
+at the cost of larger files. Both NPZ options contain the same values and
+metadata. Keep that suffix when choosing uncompressed NPZ. CSV is always uncompressed.
 The export uses the current scalar scaling and selected band/measurement, at
 original resolution. It does not apply preview sampling, display stretching,
 clipping, color scales, zoom, or the linked image's settings. Export applies to
