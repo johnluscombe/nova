@@ -157,10 +157,32 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             ["Metadata", "metadata"],
             ["Axes", "axes"],
             ["Pixel Values", "pixelValues"],
-            ["Statistics", "statistics"],
             ["Color Scale", "colorScale"],
             ["Crop", "crop"],
-            ["Attach Metadata", "attachMetadata"],
+            ["Attach Metadata", "attachMetadata"]
+        ]) {
+            await click(label!);
+            expect(wrapper.emitted(event!)).toHaveLength(1);
+        }
+        await click("Real");
+        expect(wrapper.emitted("scaling")).toEqual([["real"]]);
+        expect(
+            wrapper.find('[aria-labelledby="zoom-group-label"]').exists()
+        ).toBe(true);
+        expect(wrapper.text()).not.toContain("Clear Region");
+        wrapper
+            .getComponent({ name: "QTabs" })
+            .vm.$emit("update:modelValue", "analysis-tools");
+        await wrapper.vm.$nextTick();
+        expect(
+            wrapper
+                .find('[aria-labelledby="analysis-zoom-group-label"]')
+                .exists()
+        ).toBe(true);
+        expect(wrapper.text()).not.toContain("Attach Metadata");
+        for (const [label, event] of [
+            ["Statistics", "statistics"],
+            ["Histogram", "histogram"],
             ["Polygon", "polygon"],
             ["Clear Region", "clearRegion"],
             ["Slice", "slice"]
@@ -168,8 +190,6 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             await click(label!);
             expect(wrapper.emitted(event!)).toHaveLength(1);
         }
-        await click("Real");
-        expect(wrapper.emitted("scaling")).toEqual([["real"]]);
         wrapper
             .getComponent({ name: "QTabs" })
             .vm.$emit("update:modelValue", "family-tools");
@@ -187,6 +207,30 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             "test",
             "extra-action"
         ]);
+        wrapper
+            .getComponent({ name: "QTabs" })
+            .vm.$emit("update:modelValue", "analysis-tools");
+        await wrapper.vm.$nextTick();
+        await wrapper.setProps({
+            imageContext: { available: true, standard: true, scientific: false }
+        } as Record<string, unknown>);
+        expect(wrapper.text()).toContain("Metadata");
+        expect(wrapper.text()).not.toContain("Statistics");
+        expect(
+            wrapper
+                .find('[aria-labelledby="analysis-zoom-group-label"]')
+                .exists()
+        ).toBe(false);
+        expect(
+            wrapper.find('[aria-labelledby="zoom-group-label"]').exists()
+        ).toBe(true);
+        await wrapper.setProps({ imageContext: { available: false } } as Record<
+            string,
+            unknown
+        >);
+        expect(
+            wrapper.find('[aria-labelledby="scenario-group-label"]').exists()
+        ).toBe(true);
     } finally {
         wrapper.unmount();
     }

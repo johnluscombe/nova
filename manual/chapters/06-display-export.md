@@ -131,7 +131,7 @@ For standard images, the ribbon separates **History** (Undo/Redo), **Transform**
 (Crop, Resize, Rotate, Flip), and **Tools** (Draw, Erase, Adjust). Rotate and Flip
 open menus for their two directions. Resize and Erase open their editor controls
 directly; Adjust contains brightness, contrast, recoloring, effects, transparency,
-and background removal. Scientific imagery retains its Edit and Analysis groups.
+and background removal. Scientific imagery provides Edit controls on Image and a separate Analysis tab.
 
 ## Adjustment preview navigation
 
@@ -208,7 +208,7 @@ error in Nova. Readers without numerical-export support leave the button disable
 
 ## Measurements
 
-On a scientific image, choose **Image → Analysis → Measure**:
+On a scientific image, choose **Analysis → Explore → Measure**:
 
 - **Distance:** click two endpoints.
 - **Angle:** click an endpoint, the vertex, then the other endpoint. The result is the interior angle from 0° to 180°.

@@ -14,6 +14,10 @@
                 name="image-tools"
                 :label="imageContext.video ? 'Video' : 'Image'" />
             <q-tab
+                v-if="hasAnalysisTools"
+                name="analysis-tools"
+                label="Analysis" />
+            <q-tab
                 v-if="hasFamilyTools"
                 name="family-tools"
                 :label="imageContext.tabLabel ?? 'Processing'" />
@@ -187,24 +191,6 @@
                             :aria-pressed="pixelValuesActive"
                             :color="pixelValuesActive ? 'primary' : undefined"
                             @click="$emit('pixelValues')" />
-                        <q-btn
-                            flat
-                            stack
-                            no-caps
-                            v-if="!imageContext.standard && !imageContext.video"
-                            icon="bar_chart"
-                            label="Statistics"
-                            :disable="!hasActiveStatistics"
-                            @click="$emit('statistics')" />
-                        <q-btn
-                            v-if="!imageContext.standard && !imageContext.video"
-                            flat
-                            stack
-                            no-caps
-                            icon="insert_chart"
-                            label="Histogram"
-                            :disable="!hasSliceImage"
-                            @click="$emit('histogram')" />
                     </div>
                     <div id="view-group-label" class="ribbon-group-label">
                         View
@@ -570,12 +556,97 @@
                         Data
                     </div>
                 </div>
+            </template>
+            <template v-if="activeTab === 'analysis-tools' && hasAnalysisTools">
+                <div
+                    class="ribbon-group"
+                    role="group"
+                    aria-labelledby="statistics-group-label">
+                    <div class="ribbon-actions">
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            v-if="!imageContext.standard && !imageContext.video"
+                            icon="bar_chart"
+                            label="Statistics"
+                            :disable="!hasActiveStatistics"
+                            @click="$emit('statistics')" />
+                        <q-btn
+                            v-if="!imageContext.standard && !imageContext.video"
+                            flat
+                            stack
+                            no-caps
+                            icon="insert_chart"
+                            label="Histogram"
+                            :disable="!hasSliceImage"
+                            @click="$emit('histogram')" />
+                    </div>
+                    <div id="statistics-group-label" class="ribbon-group-label">
+                        Statistics
+                    </div>
+                </div>
                 <div
                     v-if="!imageContext.standard && !imageContext.video"
                     class="ribbon-group"
                     role="group"
-                    aria-labelledby="analysis-group-label">
+                    aria-labelledby="regions-group-label">
                     <div class="ribbon-actions">
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="polyline"
+                            label="Polygon"
+                            :disable="!regionState.available"
+                            :aria-pressed="regionState.drawing"
+                            :color="regionState.drawing ? 'primary' : undefined"
+                            @click="$emit('polygon')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="folder_open"
+                            label="Polygons"
+                            :disable="!regionState.available"
+                            @click="$emit('managePolygons')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="deselect"
+                            label="Clear Region"
+                            :disable="
+                                !regionState.available ||
+                                (!regionState.selected && !regionState.drawing)
+                            "
+                            @click="$emit('clearRegion')" />
+                    </div>
+                    <div id="regions-group-label" class="ribbon-group-label">
+                        Regions
+                    </div>
+                </div>
+                <div
+                    class="ribbon-group"
+                    role="group"
+                    aria-labelledby="explore-group-label">
+                    <div class="ribbon-actions">
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            v-if="!imageContext.standard && !imageContext.video"
+                            icon="content_cut"
+                            label="Slice"
+                            :disable="
+                                !(
+                                    hasSliceImage ||
+                                    (imageContext.video && imageContext.canZoom)
+                                )
+                            "
+                            :aria-pressed="sliceModeActive"
+                            :color="sliceModeActive ? 'primary' : undefined"
+                            @click="$emit('slice')" />
                         <q-btn
                             flat
                             stack
@@ -612,54 +683,51 @@
                                 </q-list>
                             </q-menu>
                         </q-btn>
-                        <q-btn
-                            flat
-                            stack
-                            no-caps
-                            icon="polyline"
-                            label="Polygon"
-                            :disable="!regionState.available"
-                            :aria-pressed="regionState.drawing"
-                            :color="regionState.drawing ? 'primary' : undefined"
-                            @click="$emit('polygon')" />
-                        <q-btn
-                            flat
-                            stack
-                            no-caps
-                            icon="folder_open"
-                            label="Polygons"
-                            :disable="!regionState.available"
-                            @click="$emit('managePolygons')" />
-                        <q-btn
-                            flat
-                            stack
-                            no-caps
-                            icon="deselect"
-                            label="Clear Region"
-                            :disable="
-                                !regionState.available ||
-                                (!regionState.selected && !regionState.drawing)
-                            "
-                            @click="$emit('clearRegion')" />
-                        <q-btn
-                            flat
-                            stack
-                            no-caps
-                            v-if="!imageContext.standard && !imageContext.video"
-                            icon="content_cut"
-                            label="Slice"
-                            :disable="
-                                !(
-                                    hasSliceImage ||
-                                    (imageContext.video && imageContext.canZoom)
-                                )
-                            "
-                            :aria-pressed="sliceModeActive"
-                            :color="sliceModeActive ? 'primary' : undefined"
-                            @click="$emit('slice')" />
                     </div>
-                    <div id="analysis-group-label" class="ribbon-group-label">
-                        Analysis
+                    <div id="explore-group-label" class="ribbon-group-label">
+                        Explore
+                    </div>
+                </div>
+                <div
+                    class="ribbon-group"
+                    role="group"
+                    aria-labelledby="analysis-zoom-group-label">
+                    <div class="ribbon-actions">
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="zoom_in"
+                            label="Zoom In"
+                            :disable="
+                                !imageContext.canZoom ||
+                                (imageContext.zoom ?? 1) >= 32
+                            "
+                            @click="$emit('zoom', 'in')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="zoom_out"
+                            label="Zoom Out"
+                            :disable="
+                                !imageContext.canZoom ||
+                                (imageContext.zoom ?? 1) <= 1
+                            "
+                            @click="$emit('zoom', 'out')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="fit_screen"
+                            label="Fit"
+                            :disable="!imageContext.canZoom"
+                            @click="$emit('zoom', 'fit')" />
+                    </div>
+                    <div
+                        id="analysis-zoom-group-label"
+                        class="ribbon-group-label">
+                        Zoom
                     </div>
                 </div>
             </template>
@@ -924,6 +992,20 @@ const measurementTools: {
     { value: "area", label: "Area", icon: "pentagon" }
 ];
 const activeTab = ref("home");
+
+/** Scientific inspection and geometry tools are hidden for standard images and videos. */
+const hasAnalysisTools = computed(
+    () =>
+        imageContext.value.available &&
+        !imageContext.value.standard &&
+        !imageContext.value.video
+);
+
+watch(hasAnalysisTools, available => {
+    if (!available && activeTab.value === "analysis-tools") {
+        activeTab.value = imageContext.value.available ? "image-tools" : "home";
+    }
+});
 
 /** Family tabs contain only operations offered by the active source. */
 const hasFamilyTools = computed(

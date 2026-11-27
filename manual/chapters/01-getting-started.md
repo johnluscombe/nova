@@ -13,7 +13,7 @@ Nova is a desktop workspace for viewing images, inspecting source values, and an
 1. On the Home tab, choose Scenario → New. Choose a name and location for the .scenario file.
 2. Choose Image → Add Image and select one or more files. PNG, JPEG, and SVG are useful starting points; scientific products need the runtime described in [Scientific imagery](08-scientific-imagery.md).
 3. Click an image window to make it active. A shared Image tab appears in the ribbon.
-4. Open that tab and choose View → Metadata or Statistics to inspect the active image.
+4. Choose Image → View → Metadata to inspect the active image. Scientific imagery also has an Analysis tab, with Statistics, Histogram, regions, slices, and measurements.
 5. Move and resize the image windows. Nova saves their layout automatically.
 
 ## Find the right tool
@@ -22,10 +22,13 @@ Nova is a desktop workspace for viewing images, inspecting source values, and an
 | --------------------------- | ---------------------------------------------------------------- |
 | Home → Scenario             | Create, open, and close scenarios.                               |
 | Home → Image                | Add images or save the active image to another file.             |
-| Active image tab → View     | Show metadata, axes, pixel values, and statistics.               |
+| Active image tab → View     | Show metadata, axes, and pixel values.               |
 | Active image tab → Edit     | Change scaling or color scale, or crop an image.                 |
-| Active image tab → Data     | Attach JSON metadata; create scientific products when supported. |
-| Active image tab → Analysis | Draw a polygon, clear a region, or take a slice.                 |
+| Active image tab → Data     | Attach JSON metadata or export numerical data. |
+| Analysis → Statistics | Show statistics or histograms. |
+| Analysis → Regions | Draw, manage, or clear polygons. |
+| Analysis → Explore | Take slices or measure distance, angle, and area. |
+| Image / Analysis → Zoom | Zoom in, zoom out, or fit the image. |
 | Settings / Help groups      | Set preferences, open this manual, or check Nova's version.      |
 
 > **Keep in mind**

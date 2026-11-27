@@ -41,6 +41,15 @@ export async function chooseFile(
 
 /** Select the tab that owns a built-in ribbon control. */
 export async function selectRibbonFor(page: Page, label: string) {
+    const analysisTools = [
+        "Statistics",
+        "Histogram",
+        "Slice",
+        "Measure",
+        "Polygon",
+        "Polygons",
+        "Clear Region"
+    ].includes(label);
     const imageTools = [
         "Zoom In",
         "Zoom Out",
@@ -82,9 +91,11 @@ export async function selectRibbonFor(page: Page, label: string) {
                     ? "CPHD"
                     : label === "Create SIDD"
                       ? "SICD"
-                      : imageTools
-                        ? "Image"
-                        : "Home",
+                      : analysisTools
+                        ? "Analysis"
+                        : imageTools
+                          ? "Image"
+                          : "Home",
             exact: true
         })
         .click();

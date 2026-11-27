@@ -394,29 +394,38 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
     expect(
         wrapper!.get('[aria-labelledby="edit-group-label"]').text()
     ).toContain("Scaling");
-    expect(labels()).toContain("Slice");
-    expect(
-        wrapper!.get('[aria-labelledby="view-group-label"]').text()
-    ).toContain("Statistics");
-
-    for (const label of ["Metadata", "Axes", "Pixel Values", "Statistics"]) {
+    expect(labels()).not.toContain("Slice");
+    expect(labels()).not.toContain("Statistics");
+    for (const label of ["Metadata", "Axes", "Pixel Values"]) {
         expect(
             wrapper!.get('[aria-labelledby="view-group-label"]').text()
         ).toContain(label);
     }
-
     expect(
         wrapper!.get('[aria-labelledby="edit-group-label"]').text()
     ).toContain("Crop");
-
-    for (const label of ["Slice", "Polygon", "Clear Region"]) {
+    expect(labels()).not.toContain("Create SIDD");
+    wrapper!
+        .getComponent({ name: "QTabs" })
+        .vm.$emit("update:modelValue", "analysis-tools");
+    await flushPromises();
+    for (const label of ["Polygon", "Polygons", "Clear Region"]) {
         expect(
-            wrapper!.get('[aria-labelledby="analysis-group-label"]').text()
+            wrapper!.get('[aria-labelledby="regions-group-label"]').text()
         ).toContain(label);
     }
-
-    expect(labels()).toContain("Metadata");
-    expect(labels()).not.toContain("Create SIDD");
+    for (const label of ["Slice", "Measure"]) {
+        expect(
+            wrapper!.get('[aria-labelledby="explore-group-label"]').text()
+        ).toContain(label);
+    }
+    for (const label of ["Statistics", "Histogram"]) {
+        expect(
+            wrapper!.get('[aria-labelledby="statistics-group-label"]').text()
+        ).toContain(label);
+    }
+    expect(labels()).toContain("Zoom In");
+    expect(labels()).not.toContain("Metadata");
     wrapper!
         .getComponent({ name: "QTabs" })
         .vm.$emit("update:modelValue", "family-tools");

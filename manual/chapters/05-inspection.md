@@ -48,13 +48,13 @@ Scientific values follow the selected scaling mode. Undefined phase, logarithms 
 
 ## Statistics
 
-Choose View → Statistics to show the available percentile values. The label identifies the quantity being measured. With a closed polygon, the panel shows that region; Clear Region restores whole-image statistics.
+Choose Analysis → Statistics → Statistics to show the available percentile values. The label identifies the quantity being measured. With a closed polygon, the panel shows that region; Clear Region restores whole-image statistics.
 
 Large images and regions may be sampled. Read the sample count and sampled indicator before comparing results. Settings → General → Image statistics controls which percentiles are displayed, from 0 through 100.
 
 ## Histograms
 
-Choose **Image → View → Histogram** for the active scientific image. Ready linked
+Choose **Analysis → Statistics → Histogram** for the active scientific image. Ready linked
 scientific images appear alongside it, each with its own quantity and numerical
 range. Ordinary image editors, videos, graphs, and diagnostic plots do not show
 this tool.

@@ -219,7 +219,7 @@ characters, and string values up to 10,000 characters. Nested objects are reject
 
 ## Image statistics
 
-The contextual image tab's View group's Statistics button toggles a panel below the active
+The Analysis tab's Statistics group's Statistics button toggles a panel below the active
 widget's image, independently of Metadata. Plugins may return a `statistics`
 object using the same scalar values and size limits as `metadata`, for example
 `{ statistics: { "50th percentile": 2.5 } }`.
@@ -237,7 +237,7 @@ an additional file read.
 
 ## Image slices
 
-The contextual image tab's Analysis group's Slice toggle reveals selection strips at the left and
+The Analysis tab's Explore group's Slice toggle reveals selection strips at the left and
 bottom of the active image widget. Hover on the left strip to preview a horizontal
 line; hover on the bottom strip for a vertical line. Click to open a graph of that
 line. Letterboxed margins are excluded, so the line tracks the actual image even
@@ -361,10 +361,12 @@ so selected coordinate sources also apply consistently to slice graphs. See
 
 ## Built-in image ribbon
 
-Every active image uses the shared **Image** tab for View, Edit, Analysis and
-Data controls. These include metadata, axes, pixel values, statistics, scaling,
-color scales, cropping, regions, slices and metadata attachment, enabled according
-to the active source's capabilities.
+Every active image uses the shared **Image** tab for View, Edit, Data and Zoom
+controls. Scientific imagery also exposes an **Analysis** tab: Statistics holds
+Statistics and Histogram; Regions holds Polygon, Polygons and Clear Region;
+Explore holds Slice and Measure. Zoom is available on both tabs. Controls are
+enabled according to the active source's capabilities. Standard images and
+videos retain their existing editor and video controls without an Analysis tab.
 
 Family-specific processing has a separate contextual tab using the decoder's
 `imageTab` label: **CPHD → Processing → Form SICD** and
