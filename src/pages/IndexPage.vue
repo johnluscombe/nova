@@ -20,6 +20,7 @@
             @open-image="openImage()"
             @color-scale="workspace?.openColorScale()"
             @save-image="workspace?.saveImage()"
+            @export-numerical="workspace?.exportNumerical($event)"
             @settings="settingsOpen = true"
             @about="aboutOpen = true"
             @help="openHelp"
@@ -130,6 +131,9 @@
                 @scaling-change="scalingState = $event"
                 @scaling-error="error = $event"
                 @metadata-error="error = $event"
+                @numerical-exported="
+                    actionMessage = `Numerical data exported to ${$event}`
+                "
                 :key="workspaceSession"
                 ref="workspace"
                 @change="saveLayout" />

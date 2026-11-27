@@ -59,6 +59,7 @@ export async function selectRibbonFor(page: Page, label: string) {
         "Flip Horizontal",
         "Flip Vertical",
         "Attach Metadata",
+        "Export Data",
         "Metadata",
         "Axes",
         "Pixel Values",

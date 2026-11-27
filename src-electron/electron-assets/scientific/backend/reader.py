@@ -91,6 +91,10 @@ def dispatch(argv: list[str]) -> JsonValue:
         result = probe_tiff(argv[1])
     elif len(argv) == 5 and argv[2] == ARG_DISPLAY:
         result = render(argv[1], argv[3], json.loads(argv[4]))
+    elif len(argv) == 5 and argv[2] == "--export-numerical":
+        from ribbon.data.export_numerical import export_numerical
+
+        result = export_numerical(argv[1], argv[3], json.loads(argv[4]))
     elif len(argv) in (5, 6) and argv[2] == ARG_EXPORT:
         from ribbon.image.save import export_image
 

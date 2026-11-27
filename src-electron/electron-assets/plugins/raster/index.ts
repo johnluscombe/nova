@@ -42,6 +42,8 @@ function isNumericalRaster(filePath: string): boolean {
 }
 
 export default {
+    exportNumerical: (file, output, options, parameters) =>
+        scientificWorker.exportNumerical(file, output, options, parameters),
     exportImage: (filePath, outputPath, parameters, scaling, colorScale) =>
         scientificWorker.exportImage(
             filePath,
@@ -157,6 +159,7 @@ export default {
         return {
             width,
             height,
+            supportsNumericalExport: false,
             supportsSourcePixels: false,
             supportsSourceSlices: false,
             supportsSourceRegions: false,

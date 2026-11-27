@@ -308,6 +308,12 @@ export interface ImageWorkspaceAPI {
     /** Show source or explicitly labelled preview histograms for ready scientific images. */
     showHistograms(): void;
 
+    /** Export full-resolution source scalars to an NPZ/CSV file. */
+    exportNumerical(selected: boolean): Promise<void>;
+
+    /** Cancel an in-progress numerical export without replacing its destination. */
+    cancelNumericalExport(): Promise<void>;
+
     /**
      * Invalidate pending region reads and restore the whole-image
      * statistics view.
@@ -364,6 +370,11 @@ export interface ImageWorkspaceAPI {
  * enable product creation.
  */
 export interface ImageContext {
+    /** Native numerical export availability and current operation state. */
+    canExportNumerical?: boolean;
+
+    exportingNumerical?: boolean;
+
     /** At least two still-image previews are ready for visual comparison. */
     canCompare?: boolean;
 

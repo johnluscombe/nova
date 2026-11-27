@@ -38,6 +38,13 @@ export function createScientificPlugin(family: string): ImagePlugin {
                     image.metadata?.Format === "SICD / NITF"
             };
         },
+        exportNumerical: (file, output, options, parameters) =>
+            shared.exportNumerical(
+                file,
+                output,
+                options,
+                parametersFor(parameters)
+            ),
         exportImage: (file, output, parameters, scaling, colors) =>
             shared.exportImage(
                 file,

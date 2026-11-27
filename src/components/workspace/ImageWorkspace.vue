@@ -1,5 +1,26 @@
 <template>
     <section class="image-workspace" aria-label="Image workspace">
+        <div
+            v-if="exportingNumerical"
+            class="numerical-export-progress"
+            role="status"
+            aria-label="Numerical export progress">
+            <q-spinner size="22px" />
+            <span>
+                {{
+                    cancellingNumerical
+                        ? "Cancelling export…"
+                        : `Exporting numerical data… ${numericalExportPercent}%`
+                }}
+            </span>
+            <q-btn
+                flat
+                dense
+                no-caps
+                label="Cancel Export"
+                :disable="cancellingNumerical"
+                @click="cancelNumericalExport" />
+        </div>
         <HistogramDialog
             v-if="histogramOpen"
             :images="histogramImages"
@@ -321,6 +342,9 @@ import { activeScenario } from "@/composables/useScenario";
 import { fitWindow } from "@/utils/window-geometry.ts";
 
 const savingImage = ref(false);
+const exportingNumerical = ref(false);
+const numericalExportPercent = ref(0);
+const cancellingNumerical = ref(false);
 
 const canvas = ref<HTMLDivElement>();
 const windows = ref<ImageWindow[]>([]);
@@ -614,6 +638,69 @@ function setVideoMetadata(
 }
 
 /** Save the native source or export its selected display scaling without workspace overlays. */
+/** Export full-resolution source quantities in the current scaling/band, optionally masked by the active polygon. */
+/** Stop the host operation independently of other queued document actions. */
+async function cancelNumericalExport() {
+    if (!exportingNumerical.value || cancellingNumerical.value) {
+        return;
+    }
+    cancellingNumerical.value = true;
+    try {
+        await window.images!.cancelNumericalExport();
+    } catch (cause) {
+        cancellingNumerical.value = false;
+        emit(
+            "scalingError",
+            cause instanceof Error ? cause.message : String(cause)
+        );
+    }
+}
+
+async function exportNumerical(selected: boolean) {
+    const widget = activeWidget.value;
+    if (
+        !widget ||
+        widget.loading ||
+        widget.graph ||
+        !widget.image.supportsNumericalExport ||
+        exportingNumerical.value ||
+        (selected && !widget.region)
+    ) {
+        return;
+    }
+    numericalExportPercent.value = 0;
+    exportingNumerical.value = true;
+    cancellingNumerical.value = false;
+    const image = widget.image;
+    try {
+        const destination = await window.images!.exportNumerical(
+            image.path,
+            {
+                pluginId: image.pluginId,
+                scaling: image.scaling,
+                rasterBand: image.rasterBand,
+                ...(selected && widget.region
+                    ? { polygon: widget.region.map(point => ({ ...point })) }
+                    : {})
+            },
+            percent => {
+                numericalExportPercent.value = percent;
+            }
+        );
+        if (destination) {
+            emit("numericalExported", destination);
+        }
+    } catch (cause) {
+        emit(
+            "scalingError",
+            cause instanceof Error ? cause.message : String(cause)
+        );
+    } finally {
+        exportingNumerical.value = false;
+        cancellingNumerical.value = false;
+    }
+}
+
 async function saveImage() {
     const widget = activeWidget.value;
 
@@ -1501,6 +1588,8 @@ const emit = defineEmits<{
     scalingError: [message: string];
 
     metadataError: [message: string];
+
+    numericalExported: [path: string];
 }>();
 
 watch(
@@ -1526,6 +1615,15 @@ watch(
         const source = widget?.graph?.source ?? widget?.image;
 
         return {
+            canExportNumerical:
+                !!widget &&
+                !widget.loading &&
+                !widget.graph &&
+                !widget.error &&
+                !diagnosticProduct(widget) &&
+                !!source?.supportsNumericalExport &&
+                !exportingNumerical.value,
+            exportingNumerical: exportingNumerical.value,
             canSave:
                 !!widget &&
                 !widget.graph &&
@@ -1657,6 +1755,8 @@ defineExpose({
     formSicd,
     createSidd,
     saveImage,
+    exportNumerical,
+    cancelNumericalExport,
     adjustVideo,
     captureVideoFrame,
     arrangeWindows,
@@ -1717,11 +1817,29 @@ function close(widget: ImageWindow) {
 }
 
 .image-workspace {
+    position: relative;
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     min-width: 0;
+}
+
+.numerical-export-progress {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100% - 32px);
+    padding: 8px 12px;
+    border: 1px solid var(--nova-border);
+    border-radius: 6px;
+    background: var(--nova-surface);
+    color: var(--nova-text);
+    box-shadow: 0 3px 12px #0003;
 }
 
 .show-formation-sidebar {

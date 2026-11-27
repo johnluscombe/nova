@@ -18,6 +18,7 @@ export default {
     },
     open: (...args) => implementation.open!(...args),
     canOpen: (...args) => implementation.canOpen!(...args),
+    exportNumerical: (...args) => implementation.exportNumerical!(...args),
     exportImage: (...args) => implementation.exportImage!(...args),
     crop: (...args) => implementation.crop!(...args),
     readPixel: (...args) => implementation.readPixel!(...args),

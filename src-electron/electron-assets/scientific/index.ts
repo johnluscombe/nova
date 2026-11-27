@@ -1,3 +1,4 @@
+import { abortableProcess } from "./abortable-process.ts";
 import type { ColorScale } from "../../../src/types/color-scale.ts";
 import type { ImageCrop } from "../../../src/types/crop.ts";
 import type { SiddSettings } from "../../../src/types/sidd.ts";
@@ -419,6 +420,27 @@ export default {
             (await executeReader(filePath, parameters, execute, [
                 WORKER_ARGUMENTS.probeVendor
             ])) === true
+        );
+    },
+    exportNumerical: async (filePath, outputPath, options, parameters) => {
+        await executeReader(
+            filePath,
+            parameters,
+            abortableProcess(
+                options.signal ?? new AbortController().signal,
+                options.onProgress
+            ),
+            [
+                "--export-numerical",
+                outputPath,
+                JSON.stringify({
+                    scaling: options.scaling ?? DEFAULT_SCALING,
+                    polygon: options.polygon,
+                    peakPower: options.peakPower ?? 0,
+                    band: options.rasterBand
+                })
+            ],
+            PROCESSING_TIMEOUT_MS
         );
     },
     exportImage: async (

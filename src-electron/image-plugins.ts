@@ -1,3 +1,4 @@
+import type { NumericalExportOptions } from "../src/types/numerical-export";
 import { validateHistogram } from "../src/types/histogram";
 import { videoFiles } from "./video-stream";
 import { videoFormat } from "./electron-assets/video-formats";
@@ -43,6 +44,20 @@ import type {
 export interface ImagePlugin {
     /** Receive host services without changing existing decoder argument signatures. */
     initialize?(context: ImagePluginContext): void | Promise<void>;
+
+    /** Export full-resolution numerical values to a host-assigned NPZ or CSV file. */
+    exportNumerical?(
+        filePath: string,
+        outputPath: string,
+        options: Omit<NumericalExportOptions, "pluginId"> & {
+            peakPower?: number;
+            /** Main-process-only cancellation signal; never serialized into worker JSON. */
+            signal?: AbortSignal | undefined;
+            /** Main-process-only progress callback, from 0 to 100. */
+            onProgress?: ((percent: number) => void) | undefined;
+        },
+        parameters: PluginParameters
+    ): Promise<void>;
 
     /** Encode a display raster at source resolution in the requested output format. */
     exportImage?(
@@ -258,6 +273,8 @@ export class ImagePlugins {
             supportsSourceSlices?: boolean;
 
             supportsSourceRegions?: boolean;
+
+            supportsNumericalExport?: boolean;
 
             supportsSourceColorScale?: boolean;
 
@@ -485,6 +502,8 @@ export class ImagePlugins {
                         typeof module.default.createSidd !== "function") ||
                     (module.default.formSicd !== undefined &&
                         typeof module.default.formSicd !== "function") ||
+                    (module.default.exportNumerical !== undefined &&
+                        typeof module.default.exportNumerical !== "function") ||
                     (module.default.readRegion !== undefined &&
                         typeof module.default.readRegion !== "function") ||
                     (module.default.readPixel !== undefined &&
@@ -641,6 +660,63 @@ export class ImagePlugins {
      * Validate an opened image and polygon, then validate finite source
      * statistics returned by its plugin.
      */
+    /** Require an opened source and validate scaling, band and polygon before numerical export. */
+    async exportNumerical(
+        filePath: string,
+        outputPath: string,
+        options: NumericalExportOptions,
+        signal?: AbortSignal,
+        onProgress?: (percent: number) => void
+    ): Promise<void> {
+        const image = this.openedImages.get(
+            JSON.stringify(
+                options.rasterBand === undefined
+                    ? [filePath, options.pluginId]
+                    : [filePath, options.pluginId, options.rasterBand]
+            )
+        );
+        const plugin = this.plugins.find(
+            item => item.manifest.id === options.pluginId
+        );
+        if (
+            !image?.supportsNumericalExport ||
+            !image.width ||
+            !image.height ||
+            !plugin?.implementation.exportNumerical
+        ) {
+            throw new Error("This reader does not support numerical export.");
+        }
+        if (
+            options.scaling !== undefined &&
+            (!isScaling(options.scaling) ||
+                (image.scalingOptions &&
+                    !image.scalingOptions.includes(options.scaling)))
+        ) {
+            throw new Error("Scaling is unavailable for this image.");
+        }
+        if (
+            ![".npz", ".csv"].includes(path.extname(outputPath).toLowerCase())
+        ) {
+            throw new Error("Choose .npz or .csv for numerical export.");
+        }
+        const polygon = options.polygon
+            ? validatePolygon(options.polygon, image.width, image.height)
+            : undefined;
+        await plugin.implementation.exportNumerical(
+            filePath,
+            outputPath,
+            {
+                scaling: options.scaling,
+                polygon,
+                rasterBand: options.rasterBand,
+                signal,
+                onProgress,
+                peakPower: image.peakPower ?? 0
+            },
+            rasterParameters(plugin.manifest.parameters, options.rasterBand)
+        );
+    }
+
     async readRegion(
         filePath: string,
         pluginId: string,
@@ -1348,6 +1424,10 @@ export class ImagePlugins {
                         ? { supportsCrop: true }
                         : {}),
                     ...(formationProducts ? { formationProducts } : {}),
+                    ...(implementation.exportNumerical &&
+                    result.supportsNumericalExport !== false
+                        ? { supportsNumericalExport: true }
+                        : {}),
                     ...(implementation.readRegion &&
                     result.supportsSourceRegions !== false
                         ? { supportsSourceRegions: true }
@@ -1439,6 +1519,7 @@ export class ImagePlugins {
                     supportsCrop: !!info.supportsCrop,
                     supportsSourceSlices: !!info.supportsSourceSlices,
                     supportsSourceRegions: !!info.supportsSourceRegions,
+                    supportsNumericalExport: !!info.supportsNumericalExport,
                     supportsSourceColorScale: !!info.supportsSourceColorScale,
                     width: info.width,
                     height: info.height,

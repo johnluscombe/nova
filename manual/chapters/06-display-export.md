@@ -149,3 +149,56 @@ zooms, **Home**/**0** fits, and arrow keys pan a zoomed preview.
 Preview navigation is independent of image resizing and edit history. Drawings
 and erase strokes remain anchored to source pixels at every zoom level, and
 Apply exports the configured output dimensions rather than the visible viewport.
+
+## Numerical export
+
+For scientific images, use **Image → Data → Export Data** and choose **Whole
+image…** or **Selected polygon…**. The save dialog offers **NPZ** and **CSV**.
+The export uses the current scalar scaling and selected band/measurement, at
+original resolution. It does not apply preview sampling, display stretching,
+clipping, color scales, zoom, or the linked image's settings. Export applies to
+the active source image; standard images, videos, graphs, and diagnostic previews
+do not provide this action.
+
+- **NPZ** contains a two-dimensional `values` array of float64 scalars and a
+  `metadata` string containing JSON. It can be loaded with `allow_pickle=False`.
+- **CSV** starts with two comment lines, including the JSON metadata, then
+  `row,column,value`. Records use zero-based original source indices and 17
+  significant digits for values. It is a long-form table, not a rendered image.
+
+A selected polygon exports its source-grid bounding box. Pixels outside the
+polygon, NoData, transparent samples, and nonfinite values become NaN. Metadata
+records source dimensions, row/column offsets, output shape, selected scaling and
+band, source metadata/classification when available, and embedded source axes.
+Relative power retains the same sampled whole-image peak reference used by the
+viewer; the exported pixels themselves are not sampled.
+
+These are scalar quantities matching Pixel Values. To export real or imaginary
+components, choose that Scaling mode first. Export does not produce an original
+complex-valued array, a new SICD/SIDD, all bands, attached JSON sidecars, or baked
+application classification banners. Source axes are retained; attached metadata
+axis overrides are not applied to the numerical file.
+
+```python
+import json
+import numpy as np
+
+with np.load("image-values.npz", allow_pickle=False) as archive:
+    values = archive["values"]
+    metadata = json.loads(archive["metadata"].item())
+    source_row = metadata["row_offset"]  # index represented by values[0, 0]
+    source_column = metadata["column_offset"]
+```
+
+While an export is running, a floating status control offers **Cancel Export**,
+including from other ribbon tabs. Cancellation stops the built-in Python worker,
+waits for it to exit, and removes staging data before the status closes. Existing
+destinations are preserved when cancellation happens before the final atomic
+replacement. Cancel cannot undo an export that has already finished. Closing Nova
+also requests cancellation before its normal save/close guard finishes.
+
+Writes use bounded source tiles and disk staging for large arrays. CSV can be
+substantially larger than NPZ. Canceling does not create an export; failures leave
+existing destinations unchanged. The input product and its aliases cannot be
+selected as an output. The action reports the completed file path or a closeable
+error in Nova. Readers without numerical-export support leave the button disabled.

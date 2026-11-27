@@ -525,6 +525,46 @@
                             label="Attach Metadata"
                             :disable="busy || !hasActiveWidget"
                             @click="$emit('attachMetadata')" />
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
+                            icon="file_download"
+                            label="Export Data"
+                            :disable="
+                                busy ||
+                                !!imageContext.exportingNumerical ||
+                                !imageContext.canExportNumerical
+                            "
+                            title="Export full-resolution numerical values in the current scaling and band">
+                            <q-menu>
+                                <q-list
+                                    dense
+                                    aria-label="Numerical export scope">
+                                    <q-item
+                                        clickable
+                                        v-close-popup
+                                        role="menuitem"
+                                        @click="
+                                            $emit('exportNumerical', false)
+                                        ">
+                                        <q-item-section>
+                                            Whole image…
+                                        </q-item-section>
+                                    </q-item>
+                                    <q-item
+                                        clickable
+                                        v-close-popup
+                                        role="menuitem"
+                                        :disable="!regionState.selected"
+                                        @click="$emit('exportNumerical', true)">
+                                        <q-item-section>
+                                            Selected polygon…
+                                        </q-item-section>
+                                    </q-item>
+                                </q-list>
+                            </q-menu>
+                        </q-btn>
                     </div>
                     <div id="data-group-label" class="ribbon-group-label">
                         Data
@@ -734,6 +774,8 @@ const props = defineProps<{
 const { imageContext, pluginStatus } = toRefs(props);
 
 defineEmits<{
+    exportNumerical: [selected: boolean];
+
     histogram: [];
 
     managePolygons: [];

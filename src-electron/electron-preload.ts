@@ -37,6 +37,31 @@ contextBridge.exposeInMainWorld("images", {
             scaling,
             band
         ),
+    cancelNumericalExport: () =>
+        ipcRenderer.invoke("image:cancel-numerical-export"),
+    exportNumerical: async (filePath, options, onProgress) => {
+        const progress = (
+            _event: Electron.IpcRendererEvent,
+            percent: number
+        ) => {
+            if (Number.isFinite(percent) && percent >= 0 && percent <= 100) {
+                onProgress?.(percent);
+            }
+        };
+        ipcRenderer.on("image:numerical-export-progress", progress);
+        try {
+            return await ipcRenderer.invoke(
+                "image:export-numerical",
+                filePath,
+                options
+            );
+        } finally {
+            ipcRenderer.removeListener(
+                "image:numerical-export-progress",
+                progress
+            );
+        }
+    },
     save: (filePath, options) =>
         ipcRenderer.invoke("image:save", filePath, options),
     region: (filePath, pluginId, polygon, scaling, band) =>

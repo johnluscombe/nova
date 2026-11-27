@@ -106,6 +106,8 @@ beforeEach(() => {
         transform: vi.fn(),
         selectBand: vi.fn(),
         save: vi.fn(),
+        exportNumerical: vi.fn(),
+        cancelNumericalExport: vi.fn(),
         colorScale: vi.fn(),
         crop: vi.fn(),
         createSidd: vi.fn(),

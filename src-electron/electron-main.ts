@@ -1,3 +1,5 @@
+import { saveNumericalExport } from "./numerical-export";
+import type { NumericalExportOptions } from "../src/types/numerical-export";
 import {
     classificationPolicyPath,
     loadClassificationPolicy
@@ -233,12 +235,14 @@ async function createWindow() {
     await imagePlugins.reload();
 
     // Serialize document actions, including native dialogs and asynchronous backups.
+    let numericalExport: AbortController | undefined;
     let pending: Promise<unknown> = Promise.resolve();
     let documentActions = 0;
     let closeConfirmed = false;
     let rendererReady = false;
 
     mainWindow.on("close", event => {
+        numericalExport?.abort();
         if (
             !closeConfirmed &&
             rendererReady &&
@@ -584,6 +588,95 @@ async function createWindow() {
                 );
             })
     );
+    mainWindow.webContents.ipc.handle(
+        "image:export-numerical",
+        async (_event, source: string, options: NumericalExportOptions) => {
+            if (numericalExport) {
+                throw new Error("A numerical export is already running.");
+            }
+            const operation = new AbortController();
+            numericalExport = operation;
+            try {
+                return await documentAction(async () => {
+                    operation.signal.throwIfAborted();
+                    if (
+                        !scenario.current ||
+                        typeof source !== "string" ||
+                        !path.isAbsolute(source) ||
+                        !options ||
+                        typeof options.pluginId !== "string"
+                    ) {
+                        throw new Error(
+                            "Open a scientific image before exporting numerical data."
+                        );
+                    }
+                    return await saveNumericalExport(
+                        source,
+                        async () => {
+                            const result = await dialog.showSaveDialog(
+                                mainWindow,
+                                {
+                                    title: `Export numerical data (${options.scaling ?? "amplitude"})`,
+                                    defaultPath: path.join(
+                                        path.dirname(source),
+                                        `${path.parse(source).name}-values.npz`
+                                    ),
+                                    filters: [
+                                        {
+                                            name: "NumPy archive with metadata",
+                                            extensions: ["npz"]
+                                        },
+                                        {
+                                            name: "CSV numerical samples with metadata",
+                                            extensions: ["csv"]
+                                        }
+                                    ],
+                                    properties: [
+                                        "showOverwriteConfirmation",
+                                        "createDirectory"
+                                    ]
+                                }
+                            );
+                            return result.canceled
+                                ? null
+                                : (result.filePath ?? null);
+                        },
+                        target =>
+                            imagePlugins.exportNumerical(
+                                source,
+                                target,
+                                options,
+                                operation.signal,
+                                percent =>
+                                    mainWindow?.webContents.send(
+                                        "image:numerical-export-progress",
+                                        percent
+                                    )
+                            ),
+                        operation.signal
+                    );
+                });
+            } catch (cause) {
+                if (
+                    operation.signal.aborted &&
+                    cause instanceof Error &&
+                    cause.name === "AbortError"
+                ) {
+                    return null;
+                }
+                throw cause;
+            } finally {
+                if (numericalExport === operation) {
+                    numericalExport = undefined;
+                }
+            }
+        }
+    );
+    // Cancellation must bypass the document queue that the export itself occupies.
+    mainWindow.webContents.ipc.handle("image:cancel-numerical-export", () => {
+        numericalExport?.abort();
+    });
+
     const imageSaver = new ImageSaver();
 
     mainWindow.webContents.ipc.handle(

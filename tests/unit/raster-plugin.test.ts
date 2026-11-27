@@ -107,6 +107,7 @@ test("raster limits preview width while preserving source dimensions and rejects
         expect(await raster.open(file)).toEqual({
             width: 4096,
             height: 2048,
+            supportsNumericalExport: false,
             supportsSourcePixels: false,
             supportsSourceSlices: false,
             supportsSourceRegions: false,

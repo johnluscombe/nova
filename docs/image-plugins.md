@@ -613,3 +613,36 @@ Built-in scientific workers provide this field automatically. The Histogram tool
 uses a full-image rectangle when no polygon is selected. Older plugins remain
 compatible: Nova samples their source slices when available or labels its preview
 luminance fallback explicitly. The tool does not estimate bins from percentiles.
+
+## Numerical export operation
+
+Plugins may implement:
+
+```ts
+exportNumerical(filePath, outputPath, options, parameters): Promise<void>
+```
+
+`outputPath` is a host-assigned staging filename ending in `.npz` or `.csv`.
+`options` contains the current `scaling`, optional `polygon`, one-based
+`rasterBand`, whole-image `peakPower` reference, and an optional main-process
+`signal: AbortSignal`. Exporters must honor the signal, stop their worker, and
+settle only after output handles have closed. The host does not commit an aborted
+export. JavaScript plugins run in-process, so Nova cannot forcibly interrupt
+custom code that ignores cancellation. Built-in scientific exporters terminate
+the Python process and await exit before cleanup. Do not serialize the signal into
+worker JSON. Source numerical values must
+retain original resolution and avoid display transformations. Write only to the
+assigned path and reject unsupported representations. The host validates opened
+source identity, band, scaling, and polygon, then atomically installs the result
+at the user's chosen destination. Reader errors remove staging data.
+
+An implementation advertises `supportsNumericalExport` automatically; return
+`supportsNumericalExport: false` to opt out for a particular opened product.
+Standard Raster images opt out; numerical Raster and scientific family adapters
+use the shared worker. Existing plugins without this optional operation continue
+to load with numerical export disabled.
+
+Built-in NPZ files contain `values` (float64) and `metadata` (JSON in a Unicode
+array). CSV uses two comment lines and `row,column,value` records. A polygon uses
+its bounding box with NaN outside; metadata retains original-coordinate offsets,
+quantity, source axes, and available source metadata, including classification.

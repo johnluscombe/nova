@@ -1,3 +1,4 @@
+import type { NumericalExportOptions } from "./numerical-export";
 import type { ColorScale } from "./color-scale";
 import type { ImageSaveOptions } from "./image-export";
 import type { ImageCrop } from "./crop";
@@ -59,6 +60,9 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
+    /** Native scalar numerical export is available independently of display raster saving. */
+    supportsNumericalExport?: boolean;
+
     /** Video sources use the built-in player rather than an image preview. */
     media?: { kind: "video"; mimeType: string };
 
@@ -219,6 +223,16 @@ export interface ImageAPI {
      * Always request a destination.
      */
     save(filePath: string, options?: ImageSaveOptions): Promise<string | null>;
+
+    /** Cancel the active numerical export and stop its source worker. */
+    cancelNumericalExport(): Promise<void>;
+
+    /** Ask for an NPZ/CSV destination and atomically export current source quantities. */
+    exportNumerical(
+        filePath: string,
+        options: NumericalExportOptions,
+        onProgress?: (percent: number) => void
+    ): Promise<string | null>;
 
     /** Read the original ordinary image for full-resolution color sampling. */
     editorSource(filePath: string): Promise<string>;
