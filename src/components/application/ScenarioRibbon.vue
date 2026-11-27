@@ -568,34 +568,6 @@
                     </div>
                 </div>
             </template>
-            <template v-if="activeTab === 'image-tools' && imageContext.video">
-                <div
-                    class="ribbon-group"
-                    role="group"
-                    aria-labelledby="playback-group-label">
-                    <div class="ribbon-actions">
-                        <PlaybackSpeedButton
-                            :speed="imageContext.videoSpeed ?? 1"
-                            :disabled="busy || !imageContext.canSave"
-                            @update="$emit('videoSpeed', $event)" />
-                        <q-btn
-                            flat
-                            stack
-                            no-caps
-                            icon="repeat"
-                            label="Loop"
-                            :aria-pressed="!!imageContext.videoLoop"
-                            :color="
-                                imageContext.videoLoop ? 'primary' : undefined
-                            "
-                            :disable="busy || !imageContext.canSave"
-                            @click="$emit('videoLoop')" />
-                    </div>
-                    <div id="playback-group-label" class="ribbon-group-label">
-                        Playback
-                    </div>
-                </div>
-            </template>
             <template v-if="activeTab === 'family-tools' && hasFamilyTools">
                 <div
                     class="ribbon-group"
@@ -697,7 +669,6 @@
 
 <script setup lang="ts">
 import WindowRibbonGroup from "@/components/workspace/WindowRibbonGroup.vue";
-import PlaybackSpeedButton from "@/components/video/PlaybackSpeedButton.vue";
 import { mdiEraser } from "@quasar/extras/mdi-v7";
 import { imageEditorTools, type ImageEditorTool } from "@/types/image-edit";
 import { computed, ref, toRefs, watch } from "vue";
@@ -791,10 +762,6 @@ defineEmits<{
     videoAdjust: [];
 
     captureFrame: [];
-
-    videoSpeed: [speed: number];
-
-    videoLoop: [];
 
     editHistory: [direction: "undo" | "redo"];
 

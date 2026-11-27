@@ -9,7 +9,7 @@ windows and are restored when the scenario reopens.
 ## Playback
 
 The player provides play/pause, seeking, volume/mute, and fullscreen
-controls, plus **Video → Playback** ribbon controls for speed (0.25×–2×) and Loop. The Speed button opens a slider with a
+controls, plus playback speed (0.25×–2×) and Loop in each window. The Playback speed button opens a slider with a
 Normal (1×) reset. Playback starts paused.
 Minimizing or closing a video pauses it; closing releases its file stream.
 Reopened scenarios start their videos paused at the beginning. Playback position,

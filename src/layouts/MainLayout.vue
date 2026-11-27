@@ -5,6 +5,7 @@
                 class="nova-toolbar"
                 :class="{
                     'nova-toolbar-mac': isMac,
+                    'nova-toolbar-mac-fullscreen': isMac && fullscreen,
                     'nova-toolbar-windows': isWindows
                 }">
                 <img
@@ -112,15 +113,17 @@ const windowTitle = computed(() =>
     activeScenario.value ? `${activeScenario.value.name} - Nova` : "Nova"
 );
 const maximized = ref(false);
+const fullscreen = ref(false);
 const windowError = ref("");
 let unsubscribe: (() => void) | undefined;
 let mounted = false;
 
 /**
- * Apply native maximization updates to the custom window controls.
+ * Apply native window state to title-bar spacing and controls.
  */
 const updateState = (state: WindowState) => {
     maximized.value = state.maximized;
+    fullscreen.value = state.fullscreen;
 };
 
 /**
@@ -185,6 +188,10 @@ onBeforeUnmount(() => {
     /* Leave room for macOS's native close, minimize, and fullscreen buttons. */
     padding-left: 88px;
     padding-right: 16px;
+}
+
+.nova-toolbar-mac-fullscreen {
+    padding-left: 16px;
 }
 
 .window-controls :deep(.q-btn) {

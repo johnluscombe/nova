@@ -1,10 +1,10 @@
 <template>
     <q-btn
         flat
-        stack
-        no-caps
+        dense
+        round
         icon="speed"
-        label="Speed"
+        title="Playback speed"
         aria-label="Playback speed"
         :disable="disabled">
         <q-menu>

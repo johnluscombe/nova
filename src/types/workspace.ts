@@ -313,12 +313,6 @@ export interface ImageWorkspaceAPI {
     /** Capture an adjusted, full-resolution frame as an editable PNG window. */
     captureVideoFrame(): Promise<void>;
 
-    /** Set the active video window's playback rate. */
-    setVideoSpeed(speed: number): void;
-
-    /** Toggle repeat playback for the active video window. */
-    toggleVideoLoop(): void;
-
     /** Undo or redo an applied standard-image edit in the current session. */
     moveEditHistory(direction: "undo" | "redo"): Promise<void>;
 
@@ -338,11 +332,6 @@ export interface ImageWorkspaceAPI {
 export interface ImageContext {
     /** Home-tab layout commands apply across all media window types. */
     windowLayout?: WindowLayoutState;
-
-    /** Playback controls reflect the active video window. */
-    videoSpeed?: number;
-
-    videoLoop?: boolean;
 
     /** A video player is active instead of an image canvas. */
     video?: boolean;

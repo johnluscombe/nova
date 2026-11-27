@@ -1,12 +1,12 @@
 import { test, expect } from "./fixtures";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { createScenario, chooseFile, clickRibbon } from "./helpers";
 import { writeFile, readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
-/** Set the rate through the accessible ribbon popup's slider. */
-async function setPlaybackSpeed(page: Page) {
-    await page
+/** Set the rate through the player's accessible popup slider. */
+async function setPlaybackSpeed(page: Page, player: Locator) {
+    await player
         .getByRole("button", { name: "Playback speed", exact: true })
         .click();
     await page
@@ -17,6 +17,9 @@ async function setPlaybackSpeed(page: Page) {
         await page.keyboard.press("ArrowLeft");
     }
     await page.keyboard.press("Escape");
+    await expect(
+        page.getByRole("slider", { name: "Playback speed slider", exact: true })
+    ).toHaveCount(0);
 }
 
 /** Generate a synthetic moving color chart using the same bundled browser media encoder. */
@@ -99,6 +102,10 @@ for (const [extension, mime] of [
         }
         await chooseFile(application, file);
         await clickRibbon(page, "Add Image");
+        const widget = page.getByRole("article", {
+            name: `movie.${extension}`,
+            exact: true
+        });
         const video = page.getByLabel(`Video movie.${extension}`, {
             exact: true
         });
@@ -143,11 +150,11 @@ for (const [extension, mime] of [
                 video.evaluate((el: HTMLVideoElement) => el.currentTime)
             )
             .toBeCloseTo(0.5, 1);
-        await setPlaybackSpeed(page);
+        await setPlaybackSpeed(page, widget);
         expect(
             await video.evaluate((el: HTMLVideoElement) => el.playbackRate)
         ).toBe(1.5);
-        await page
+        await widget
             .getByRole("group", { name: "Playback", exact: true })
             .getByRole("button", { name: "Loop", exact: true })
             .click();
@@ -210,7 +217,7 @@ test("unsupported video codecs show a dismissible player error", async ({
     await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("ribbon playback controls follow the active video and retain independent window preferences", async ({
+test("window playback controls retain independent video preferences", async ({
     application,
     profile
 }) => {
@@ -226,8 +233,16 @@ test("ribbon playback controls follow the active video and retain independent wi
         exact: true
     });
     await page.getByRole("tab", { name: "Video", exact: true }).click();
-    const playback = page.getByRole("group", { name: "Playback", exact: true });
-    await setPlaybackSpeed(page);
+    const playback = first.getByRole("group", {
+        name: "Playback",
+        exact: true
+    });
+    await expect(
+        page
+            .getByRole("region", { name: "Scenario ribbon" })
+            .getByRole("button", { name: "Playback speed", exact: true })
+    ).toHaveCount(0);
+    await setPlaybackSpeed(page, first);
     await playback.getByRole("button", { name: "Loop", exact: true }).click();
     await expect
         .poll(() =>
@@ -238,7 +253,7 @@ test("ribbon playback controls follow the active video and retain independent wi
         .toEqual([1.5, true]);
     await expect(
         first.getByLabel("Playback speed", { exact: true })
-    ).toHaveCount(0);
+    ).toBeVisible();
 
     await chooseFile(
         application,
@@ -251,7 +266,11 @@ test("ribbon playback controls follow the active video and retain independent wi
     });
     await expect(second.locator("video")).toBeVisible();
     await page.getByRole("tab", { name: "Video", exact: true }).click();
-    await playback
+    const secondPlayback = second.getByRole("group", {
+        name: "Playback",
+        exact: true
+    });
+    await secondPlayback
         .getByRole("button", { name: "Playback speed", exact: true })
         .click();
     await expect(
@@ -259,7 +278,10 @@ test("ribbon playback controls follow the active video and retain independent wi
     ).toHaveAttribute("aria-valuenow", "1");
     await page.keyboard.press("Escape");
     await expect(
-        playback.getByRole("button", { name: "Loop", exact: true })
+        page.getByRole("slider", { name: "Playback speed slider", exact: true })
+    ).toHaveCount(0);
+    await expect(
+        secondPlayback.getByRole("button", { name: "Loop", exact: true })
     ).toHaveAttribute("aria-pressed", "false");
     await first
         .locator(".widget-titlebar")
@@ -272,6 +294,9 @@ test("ribbon playback controls follow the active video and retain independent wi
     ).toHaveAttribute("aria-valuenow", "1.5");
     await page.keyboard.press("Escape");
     await expect(
+        page.getByRole("slider", { name: "Playback speed slider", exact: true })
+    ).toHaveCount(0);
+    await expect(
         playback.getByRole("button", { name: "Loop", exact: true })
     ).toHaveAttribute("aria-pressed", "true");
     await expect
@@ -281,4 +306,71 @@ test("ribbon playback controls follow the active video and retain independent wi
                 .evaluate((el: HTMLVideoElement) => [el.playbackRate, el.loop])
         )
         .toEqual([1, false]);
+});
+
+test("narrow players keep volume visible and collapse secondary controls", async ({
+    application,
+    profile
+}) => {
+    const page = await application.firstWindow();
+    await createScenario(application, page, profile);
+    await chooseFile(
+        application,
+        path.resolve("examples/data/video/moving-chart.webm")
+    );
+    await clickRibbon(page, "Add Image");
+    const widget = page.getByRole("article", {
+        name: "moving-chart.webm",
+        exact: true
+    });
+    await expect(
+        widget.getByRole("button", { name: "Playback speed", exact: true })
+    ).toBeEnabled();
+    await setPlaybackSpeed(page, widget);
+    const resize = widget.getByRole("button", {
+        name: "Resize moving-chart.webm with arrow keys",
+        exact: true
+    });
+    for (let i = 0; i < 5; i++) {
+        await resize.press("Shift+ArrowLeft");
+    }
+    const more = widget.getByRole("button", {
+        name: "More playback options",
+        exact: true
+    });
+    await expect(more).toBeVisible();
+    await expect(
+        widget.getByRole("slider", { name: "Video volume", exact: true })
+    ).toBeVisible();
+    await expect(
+        widget.getByRole("button", { name: "Mute video", exact: true })
+    ).toBeVisible();
+    await expect(
+        widget.getByRole("button", { name: "Loop", exact: true })
+    ).toHaveCount(0);
+    const controls = widget.getByRole("group", {
+        name: "Playback",
+        exact: true
+    });
+    expect(
+        await controls.evaluate(el => el.scrollWidth <= el.clientWidth)
+    ).toBe(true);
+    await more.click();
+    await page.getByRole("button", { name: "Loop", exact: true }).click();
+    await expect
+        .poll(() =>
+            widget
+                .locator("video")
+                .evaluate((el: HTMLVideoElement) => [el.playbackRate, el.loop])
+        )
+        .toEqual([1.5, true]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".playback-options.compact")).toHaveCount(0);
+    for (let i = 0; i < 5; i++) {
+        await resize.press("Shift+ArrowRight");
+    }
+    await expect(more).toHaveCount(0);
+    await expect(
+        widget.getByRole("button", { name: "Loop", exact: true })
+    ).toHaveAttribute("aria-pressed", "true");
 });

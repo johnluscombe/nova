@@ -1,10 +1,13 @@
 /** Native Electron window state used by the application title-bar controls. */
 export interface WindowState {
     maximized: boolean;
+
+    /** Whether the native window occupies a macOS Space or other full-screen display. */
+    fullscreen: boolean;
 }
 
 /**
- * Preload bridge for native desktop window actions and maximization
+ * Preload bridge for native desktop window actions and maximization and full-screen
  * notifications.
  */
 export interface WindowControlsAPI {
@@ -12,7 +15,7 @@ export interface WindowControlsAPI {
     readonly platform: string;
 
     /**
-     * Read the native maximization state.
+     * Read the native maximization and full-screen state.
      */
     getState(): Promise<WindowState>;
 
@@ -32,7 +35,7 @@ export interface WindowControlsAPI {
     close(): Promise<void>;
 
     /**
-     * Subscribe to native maximization updates and return an unsubscribe
+     * Subscribe to native maximization and full-screen updates and return an unsubscribe
      * function.
      */
     onStateChanged(callback: (state: WindowState) => void): () => void;

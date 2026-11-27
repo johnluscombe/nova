@@ -84,52 +84,80 @@
                 {{ Number((view.zoom * 100).toFixed(1)) }}%
             </span>
         </div>
-        <div class="video-controls">
+        <div class="video-controls" role="group" aria-label="Playback">
+            <div class="video-transport">
+                <q-btn
+                    flat
+                    dense
+                    round
+                    :icon="playing ? 'pause' : 'play_arrow'"
+                    :aria-label="playing ? 'Pause video' : 'Play video'"
+                    :disable="!ready || !!error"
+                    @click="togglePlay" />
+                <span class="video-time">{{ timeLabel(time) }}</span>
+                <q-slider
+                    :model-value="time"
+                    :min="0"
+                    :max="Math.max(duration, 1)"
+                    :step="0.01"
+                    :disable="!ready || !duration"
+                    aria-label="Video position"
+                    @update:model-value="seek" />
+                <span class="video-time">{{ timeLabel(duration) }}</span>
+            </div>
+            <span class="video-control-divider" aria-hidden="true"></span>
+            <div class="video-audio" role="group" aria-label="Volume">
+                <q-btn
+                    flat
+                    dense
+                    round
+                    :icon="muted || !volume ? 'volume_off' : 'volume_up'"
+                    :aria-label="muted ? 'Unmute video' : 'Mute video'"
+                    @click="toggleMute" />
+                <q-slider
+                    v-model="volume"
+                    class="video-volume"
+                    :min="0"
+                    :max="1"
+                    :step="0.01"
+                    aria-label="Video volume"
+                    @update:model-value="setVolume" />
+            </div>
+            <span class="video-control-divider" aria-hidden="true"></span>
+            <template v-if="!compactControls">
+                <VideoPlaybackOptions
+                    :speed="speed ?? 1"
+                    :loop="!!loop"
+                    :disabled="!ready || !!error"
+                    @speed="$emit('speed', $event)"
+                    @loop="$emit('loop', $event)"
+                    @fullscreen="fullscreen" />
+            </template>
             <q-btn
+                v-else
                 flat
                 dense
                 round
-                :icon="playing ? 'pause' : 'play_arrow'"
-                :aria-label="playing ? 'Pause video' : 'Play video'"
-                :disable="!ready || !!error"
-                @click="togglePlay" />
-            <span class="video-time">{{ timeLabel(time) }}</span>
-            <q-slider
-                :model-value="time"
-                :min="0"
-                :max="Math.max(duration, 1)"
-                :step="0.01"
-                :disable="!ready || !duration"
-                aria-label="Video position"
-                @update:model-value="seek" />
-            <span class="video-time">{{ timeLabel(duration) }}</span>
-            <q-btn
-                flat
-                dense
-                round
-                :icon="muted || !volume ? 'volume_off' : 'volume_up'"
-                :aria-label="muted ? 'Unmute video' : 'Mute video'"
-                @click="toggleMute" />
-            <q-slider
-                v-model="volume"
-                class="video-volume"
-                :min="0"
-                :max="1"
-                :step="0.01"
-                aria-label="Video volume"
-                @update:model-value="setVolume" />
-            <q-btn
-                flat
-                dense
-                round
-                icon="fullscreen"
-                aria-label="Fullscreen video"
-                @click="fullscreen" />
+                icon="more_vert"
+                aria-label="More playback options"
+                title="More playback options">
+                <q-menu>
+                    <VideoPlaybackOptions
+                        :speed="speed ?? 1"
+                        :loop="!!loop"
+                        :disabled="!ready || !!error"
+                        @speed="$emit('speed', $event)"
+                        @loop="$emit('loop', $event)"
+                        @fullscreen="fullscreen"
+                        compact />
+                </q-menu>
+            </q-btn>
         </div>
     </div>
 </template>
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import VideoPlaybackOptions from "./VideoPlaybackOptions.vue";
 import type { ImageInfo } from "@/types/image";
 import { DEFAULT_IMAGE_VIEW, type ImageLinkView } from "@/types/image-link";
 import {
@@ -154,6 +182,8 @@ const emit = defineEmits<{
     ];
     navigation: [value: ImageLinkView];
     ready: [value: boolean];
+    speed: [value: number];
+    loop: [value: boolean];
 }>();
 const player = ref<HTMLVideoElement>();
 const stage = ref<HTMLDivElement>();
@@ -170,6 +200,7 @@ const width = ref(0),
     height = ref(0),
     sourceWidth = ref(0),
     sourceHeight = ref(0);
+const compactControls = computed(() => width.value < 460);
 const view = computed(() => props.navigation ?? DEFAULT_IMAGE_VIEW);
 const appearance = computed(() => props.appearance ?? defaultVideoAppearance());
 const showZoom = ref(view.value.zoom !== 1);
@@ -646,25 +677,55 @@ video {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px;
+    flex-wrap: nowrap;
+    padding: 4px 8px;
     background: var(--nova-surface);
+}
+
+.video-transport {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.video-transport {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.video-audio {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 2px;
+    padding-right: 6px;
+}
+
+.video-audio :deep(.video-volume) {
+    width: 64px;
+    min-width: 64px;
+    color: var(--nova-accent-text);
+}
+
+.video-control-divider {
+    flex: 0 0 1px;
+    height: 24px;
+    background: var(--nova-border);
 }
 
 .video-controls :deep(.q-btn) {
     color: var(--nova-text);
 }
 
-.video-controls :deep(.q-slider) {
+.video-transport :deep(.q-slider) {
     color: var(--nova-accent-text) !important;
     flex: 1;
     min-width: 30px;
-}
-
-.video-controls :deep(.video-volume) {
-    flex: 0 1 70px;
+    margin-inline: 10px;
 }
 
 .video-time {
+    flex-shrink: 0;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -704,7 +765,7 @@ video {
     left: 8px;
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 6px;
     padding: 6px;
     background: #162330ed;

@@ -48,10 +48,13 @@ function controls() {
     const unsubscribe = vi.fn();
     const api = {
         platform: "win32",
-        getState: vi.fn(async () => ({ maximized: false })),
+        getState: vi.fn(async () => ({ maximized: false, fullscreen: false })),
         minimize: vi.fn(async () => {}),
         close: vi.fn(async () => {}),
-        toggleMaximize: vi.fn(async () => ({ maximized: true })),
+        toggleMaximize: vi.fn(async () => ({
+            maximized: true,
+            fullscreen: false
+        })),
         onStateChanged: vi.fn((callback: (state: WindowState) => void) => {
             publish = callback;
 
@@ -75,7 +78,7 @@ test("Windows controls dispatch actions, reflect native state and unsubscribe on
     await flushPromises();
     await layout.get('[aria-label="Minimize window"]').trigger("click");
     await layout.get('[aria-label="Maximize window"]').trigger("click");
-    publish({ maximized: true });
+    publish({ maximized: true, fullscreen: false });
     await flushPromises();
     expect(layout.find('[aria-label="Restore window"]').exists()).toBe(true);
     await layout.get('[aria-label="Restore window"]').trigger("click");
@@ -104,8 +107,8 @@ test("native API failures show feedback and subsequent actions clear it", async 
     expect(layout.find('[role="alert"]').exists()).toBe(false);
 });
 
-test("macOS and browser mode omit custom window controls", async () => {
-    const { api } = controls();
+test("macOS title spacing follows full-screen state and omits custom controls", async () => {
+    const { api, publish } = controls();
 
     api.platform = "darwin";
 
@@ -113,6 +116,19 @@ test("macOS and browser mode omit custom window controls", async () => {
 
     await flushPromises();
     expect(mac.find('[aria-label="Window controls"]').exists()).toBe(false);
+    expect(mac.get(".nova-toolbar").classes()).not.toContain(
+        "nova-toolbar-mac-fullscreen"
+    );
+    publish({ maximized: false, fullscreen: true });
+    await flushPromises();
+    expect(mac.get(".nova-toolbar").classes()).toContain(
+        "nova-toolbar-mac-fullscreen"
+    );
+    publish({ maximized: false, fullscreen: false });
+    await flushPromises();
+    expect(mac.get(".nova-toolbar").classes()).not.toContain(
+        "nova-toolbar-mac-fullscreen"
+    );
     mac.unmount();
     delete window.windowControls;
 
@@ -137,7 +153,7 @@ test("a late state response after unmount does not update a destroyed layout", a
 
     layout.unmount();
     wrapper = undefined;
-    resolve({ maximized: true });
+    resolve({ maximized: true, fullscreen: false });
     await flushPromises();
     expect(unsubscribe).toHaveBeenCalledOnce();
 });

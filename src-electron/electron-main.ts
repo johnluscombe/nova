@@ -123,11 +123,13 @@ async function createWindow() {
     /**
      * Read the native window state exposed to the custom title bar.
      */
-    const windowState = () => ({ maximized: mainWindow.isMaximized() });
+    const windowState = () => ({
+        maximized: mainWindow.isMaximized(),
+        fullscreen: mainWindow.isFullScreen()
+    });
 
     /**
-     * Notify the renderer after the native window changes maximization
-     * state.
+     * Notify the renderer after native maximization or full-screen changes.
      */
     const publishWindowState = () => {
         mainWindow.webContents.send("window:state-changed", windowState());
@@ -135,6 +137,8 @@ async function createWindow() {
 
     mainWindow.on("maximize", publishWindowState);
     mainWindow.on("unmaximize", publishWindowState);
+    mainWindow.on("enter-full-screen", publishWindowState);
+    mainWindow.on("leave-full-screen", publishWindowState);
     mainWindow.webContents.ipc.handle("window:state", windowState);
     mainWindow.webContents.ipc.handle("window:minimize", () =>
         mainWindow.minimize()

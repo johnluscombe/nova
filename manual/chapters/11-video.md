@@ -10,7 +10,7 @@ a playback error instead of attempting to convert an unsupported video.
 
 Use the player's play/pause, timeline, volume/mute, and fullscreen controls.
 The picture can be zoomed or rotated without changing those controls.
-**Video → Playback → Speed** opens a slider that changes the active video’s rate from 0.25×
+The player’s **Playback speed** button opens a slider that changes its rate from 0.25×
 to 2×; **Loop** repeats it. Each video retains its own speed and loop settings
 while switching between windows.
 Videos start paused, and minimizing a video pauses playback. Closing its window

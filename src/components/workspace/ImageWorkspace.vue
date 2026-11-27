@@ -104,6 +104,8 @@
                                 @ready="widget.videoReady = $event"
                                 :speed="widget.videoSpeed ?? 1"
                                 :loop="!!widget.videoLoop"
+                                @speed="widget.videoSpeed = $event"
+                                @loop="widget.videoLoop = $event"
                                 @metadata="setVideoMetadata(widget, $event)" />
                             <LineGraph
                                 v-else-if="widget.graph?.data"
@@ -427,27 +429,6 @@ async function captureVideoFrame() {
             "scalingError",
             cause instanceof Error ? cause.message : String(cause)
         );
-    }
-}
-
-/** Apply the ribbon speed choice only to the active video. */
-function setVideoSpeed(speed: number) {
-    const widget = activeWidget.value;
-    if (
-        widget?.image.media?.kind === "video" &&
-        Number.isFinite(speed) &&
-        speed >= 0.25 &&
-        speed <= 2
-    ) {
-        widget.videoSpeed = speed;
-    }
-}
-
-/** Toggle the active video's loop preference independently from other windows. */
-function toggleVideoLoop() {
-    const widget = activeWidget.value;
-    if (widget?.image.media?.kind === "video") {
-        widget.videoLoop = !widget.videoLoop;
     }
 }
 
@@ -1309,8 +1290,6 @@ watch(
             available: !!widget,
             windowLayout: windowLayout.state.value,
             video: source?.media?.kind === "video",
-            videoSpeed: widget?.videoSpeed ?? 1,
-            videoLoop: !!widget?.videoLoop,
             ...(source?.media?.kind === "video"
                 ? videoHistory.state(widget)
                 : editHistory.state(widget)),
@@ -1431,8 +1410,6 @@ defineExpose({
     adjustVideo,
     captureVideoFrame,
     arrangeWindows,
-    setVideoSpeed,
-    toggleVideoLoop,
     openColorScale
 } satisfies ImageWorkspaceAPI);
 

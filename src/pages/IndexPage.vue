@@ -39,8 +39,6 @@
             @arrange-windows="workspace?.arrangeWindows($event)"
             @video-adjust="workspace?.adjustVideo()"
             @capture-frame="workspace?.captureVideoFrame()"
-            @video-speed="workspace?.setVideoSpeed($event)"
-            @video-loop="workspace?.toggleVideoLoop()"
             @edit-history="workspace?.moveEditHistory($event)"
             @edit-image="workspace?.editImage($event)"
             @transform="workspace?.transformImage($event)"
@@ -646,7 +644,9 @@ async function closeScenario() {
 .workspace-info {
     position: absolute;
     top: 12px;
-    right: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
     z-index: 100000;
     width: min(560px, calc(100% - 32px));
     max-height: calc(100% - 24px);
