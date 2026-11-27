@@ -1,3 +1,4 @@
+import type { MeasurementTool } from "./measurement";
 import {
     isWindowRegion,
     type WindowRegion,
@@ -301,6 +302,9 @@ export interface ImageWorkspaceAPI {
      * Toggle polygon drawing and leave rectangular crop mode.
      */
     togglePolygon(): void;
+
+    /** Select a transient distance, angle, or area tool for the active scientific image. */
+    measure(tool: MeasurementTool | undefined): void;
 
     /** Manage saved named polygons for the active image. */
     managePolygons(): void;

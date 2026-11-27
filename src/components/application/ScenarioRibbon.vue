@@ -580,6 +580,42 @@
                             flat
                             stack
                             no-caps
+                            icon="straighten"
+                            label="Measure"
+                            :disable="busy || !regionState.available">
+                            <q-menu>
+                                <q-list dense aria-label="Measurement tools">
+                                    <q-item
+                                        v-for="tool in measurementTools"
+                                        :key="tool.value"
+                                        clickable
+                                        v-close-popup
+                                        role="menuitem"
+                                        @click="$emit('measure', tool.value)">
+                                        <q-item-section avatar>
+                                            <q-icon :name="tool.icon" />
+                                        </q-item-section>
+                                        <q-item-section>
+                                            {{ tool.label }}
+                                        </q-item-section>
+                                    </q-item>
+                                    <q-separator />
+                                    <q-item
+                                        clickable
+                                        v-close-popup
+                                        role="menuitem"
+                                        @click="$emit('measure', undefined)">
+                                        <q-item-section>
+                                            Close measurement
+                                        </q-item-section>
+                                    </q-item>
+                                </q-list>
+                            </q-menu>
+                        </q-btn>
+                        <q-btn
+                            flat
+                            stack
+                            no-caps
                             icon="polyline"
                             label="Polygon"
                             :disable="!regionState.available"
@@ -727,6 +763,7 @@
 </template>
 
 <script setup lang="ts">
+import type { MeasurementTool } from "@/types/measurement";
 import WindowRibbonGroup from "@/components/workspace/WindowRibbonGroup.vue";
 import { mdiEraser } from "@quasar/extras/mdi-v7";
 import { imageEditorTools, type ImageEditorTool } from "@/types/image-edit";
@@ -774,6 +811,8 @@ const props = defineProps<{
 const { imageContext, pluginStatus } = toRefs(props);
 
 defineEmits<{
+    measure: [tool: MeasurementTool | undefined];
+
     exportNumerical: [selected: boolean];
 
     histogram: [];
@@ -875,6 +914,15 @@ const editorTransformGroups = [
     }
 ] as const;
 
+const measurementTools: {
+    value: MeasurementTool;
+    label: string;
+    icon: string;
+}[] = [
+    { value: "distance", label: "Distance", icon: "straighten" },
+    { value: "angle", label: "Angle", icon: "square_foot" },
+    { value: "area", label: "Area", icon: "pentagon" }
+];
 const activeTab = ref("home");
 
 /** Family tabs contain only operations offered by the active source. */

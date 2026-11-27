@@ -31,6 +31,7 @@
             @statistics="workspace?.toggleStatistics()"
             @histogram="workspace?.showHistograms()"
             @crop="workspace?.toggleCrop()"
+            @measure="workspace?.measure($event)"
             @polygon="workspace?.togglePolygon()"
             @manage-polygons="workspace?.managePolygons()"
             @clear-region="workspace?.clearRegion()"

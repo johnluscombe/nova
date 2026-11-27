@@ -68,6 +68,7 @@ export async function selectRibbonFor(page: Page, label: string) {
         "Scaling",
         "Color Scale",
         "Slice",
+        "Measure",
         "Polygon",
         "Polygons",
         "Crop",

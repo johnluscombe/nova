@@ -94,6 +94,15 @@
                     left: rect.left + linkedCursor.x * rect.width + 'px',
                     top: rect.top + linkedCursor.y * rect.height + 'px'
                 }"></div>
+            <ImageMeasurementOverlay
+                v-if="measurement"
+                :tool="measurement"
+                :axes="image.axes"
+                :source-width="sourceWidth"
+                :source-height="sourceHeight"
+                :rect="rect"
+                :point-at="imagePoint"
+                @close="$emit('closeMeasurement')" />
             <ImageCropOverlay
                 ref="cropOverlay"
                 :cropping="!!cropping"
@@ -247,6 +256,8 @@ import type { ImageCrop } from "@/types/crop";
 import type { PolygonDraft, PolygonPoint } from "@/types/region";
 import { slicePosition } from "@/utils/slice-axes";
 import ImageCropOverlay from "@/components/image/ImageCropOverlay.vue";
+import ImageMeasurementOverlay from "@/components/image/ImageMeasurementOverlay.vue";
+import type { MeasurementTool } from "@/types/measurement";
 import ImageRegionOverlay from "@/components/image/ImageRegionOverlay.vue";
 import ImageAxes from "@/components/image/ImageAxes.vue";
 import { axisCoordinate } from "@/types/axes";
@@ -263,6 +274,8 @@ import { previewPixel } from "@/utils/image-pixel";
 import type { PixelData, PixelPosition } from "@/types/pixel";
 
 const props = defineProps<{
+    measurement?: MeasurementTool | undefined;
+
     linked?: boolean;
 
     linkedSlice?: LinkedSlicePreview | undefined;
@@ -295,6 +308,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    closeMeasurement: [];
+
     dimensions: [size: { width: number; height: number }];
 
     navigation: [view: ImageLinkView];

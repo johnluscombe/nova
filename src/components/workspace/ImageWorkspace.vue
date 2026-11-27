@@ -170,6 +170,12 @@
                             <ImageSliceView
                                 v-else-if="widget.image.previewDataUrl"
                                 :image="widget.image"
+                                :measurement="
+                                    activeId === widget.id
+                                        ? measurementTool
+                                        : undefined
+                                "
+                                @close-measurement="measurementTool = undefined"
                                 @dimensions="
                                     Object.assign(widget.image, $event)
                                 "
@@ -283,6 +289,7 @@
 </template>
 
 <script setup lang="ts">
+import type { MeasurementTool } from "@/types/measurement";
 import { useWindowLayout } from "@/composables/useWindowLayout";
 import { regionRect } from "@/utils/window-geometry";
 import VideoAdjustDialog from "@/components/video/VideoAdjustDialog.vue";
@@ -356,6 +363,7 @@ const cancellingNumerical = ref(false);
 
 const canvas = ref<HTMLDivElement>();
 const windows = ref<ImageWindow[]>([]);
+const measurementTool = ref<MeasurementTool>();
 const loadingPercent = ref<Record<string, number>>({});
 let stopLoadProgress: (() => void) | undefined;
 onMounted(() => {
@@ -963,6 +971,7 @@ const canSlice = computed(
  * Toggle the interactive slice selectors on the active image.
  */
 function toggleSlice() {
+    measurementTool.value = undefined;
     if (
         canSlice.value &&
         activeWidget.value &&
@@ -985,10 +994,35 @@ function toggleSlice() {
     }
 }
 
+/** Select a transient measurement tool for the active scientific image. */
+function measure(tool: MeasurementTool | undefined) {
+    const widget = activeWidget.value;
+    if (
+        !widget ||
+        widget.loading ||
+        widget.graph ||
+        widget.error ||
+        isStandardImage(widget.image) ||
+        widget.image.media?.kind === "video"
+    ) {
+        return;
+    }
+    widget.cropping = false;
+    linkedPolygons.setMode(widget, false);
+    widget.sliceEnabled = false;
+    widget.pixelValuesEnabled = false;
+    measurementTool.value = tool;
+}
+
+watch(activeId, () => {
+    measurementTool.value = undefined;
+});
+
 /**
  * Toggle rectangular crop selection and leave polygon drawing mode.
  */
 function toggleCrop() {
+    measurementTool.value = undefined;
     const widget = activeWidget.value;
 
     if (canSlice.value && widget?.image.supportsCrop) {
@@ -1001,6 +1035,7 @@ function toggleCrop() {
  * Toggle polygon drawing and leave rectangular crop mode.
  */
 function togglePolygon() {
+    measurementTool.value = undefined;
     const widget = activeWidget.value;
 
     if (canSlice.value && widget) {
@@ -1101,6 +1136,7 @@ function toggleAxes() {
  * Toggle inspection across linked scientific images, keeping standard eyedroppers independent.
  */
 function togglePixelValues() {
+    measurementTool.value = undefined;
     if (
         (canSlice.value || activeWidget.value?.image.media?.kind === "video") &&
         activeWidget.value
@@ -1749,6 +1785,7 @@ watch(
     { deep: true }
 );
 defineExpose({
+    measure,
     add,
     complete,
     fail,

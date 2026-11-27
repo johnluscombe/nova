@@ -205,3 +205,23 @@ substantially larger than NPZ. Canceling does not create an export; failures lea
 existing destinations unchanged. The input product and its aliases cannot be
 selected as an output. The action reports the completed file path or a closeable
 error in Nova. Readers without numerical-export support leave the button disabled.
+
+## Measurements
+
+On a scientific image, choose **Image → Analysis → Measure**:
+
+- **Distance:** click two endpoints.
+- **Angle:** click an endpoint, the vertex, then the other endpoint. The result is the interior angle from 0° to 180°.
+- **Area:** click polygon vertices, then press Enter, double-click, or click the first vertex to close. Self-intersecting polygons are rejected.
+
+The overlay shows the result and the selected points. Backspace undoes the last
+point; **Clear measurement** starts over, and Escape or **Close measurement**
+exits. After completing a measurement, click to begin another one. Measurements
+are temporary and clear when you switch image windows or tools.
+
+When both image axes are in meters, measurements use their individual sample
+spacing and display meters or square meters. These are measurements in the
+image coordinate grid, not terrain-corrected ground distances. Angles also
+account for different row and column spacing. Images with missing axes,
+geographic degrees, or mixed units use source pixels and square pixels; the
+readout explicitly identifies that fallback. Zoom does not change the result.
