@@ -166,7 +166,8 @@ export interface ImagePlugin {
         filePath: string,
         parameters: PluginParameters,
         scaling?: Scaling,
-        colorScale?: ColorScale
+        colorScale?: ColorScale,
+        onProgress?: (percent: number) => void
     ): ImagePluginResult | Promise<ImagePluginResult>;
 
     /**
@@ -1155,7 +1156,8 @@ export class ImagePlugins {
         pluginId?: string,
         scaling?: Scaling,
         colorScale?: ColorScale,
-        band?: number
+        band?: number,
+        onProgress?: (percent: number) => void
     ): Promise<ImageInfo> {
         if (!this.plugins.length) {
             throw new Error("Install an image plugin before opening images.");
@@ -1213,7 +1215,8 @@ export class ImagePlugins {
                     filePath,
                     rasterParameters(manifest.parameters, band),
                     scaling,
-                    colorScale ? validateColorScale(colorScale) : undefined
+                    colorScale ? validateColorScale(colorScale) : undefined,
+                    onProgress
                 );
 
                 if (!result || typeof result !== "object") {

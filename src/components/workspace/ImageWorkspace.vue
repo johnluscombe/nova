@@ -128,6 +128,14 @@
                                             ? "Loading slice…"
                                             : "Loading image…"
                                     }}
+                                    <template
+                                        v-if="
+                                            loadingPercent[
+                                                widget.image.path
+                                            ] !== undefined
+                                        ">
+                                        {{ loadingPercent[widget.image.path] }}%
+                                    </template>
                                 </span>
                             </div>
                             <VideoView
@@ -348,6 +356,14 @@ const cancellingNumerical = ref(false);
 
 const canvas = ref<HTMLDivElement>();
 const windows = ref<ImageWindow[]>([]);
+const loadingPercent = ref<Record<string, number>>({});
+let stopLoadProgress: (() => void) | undefined;
+onMounted(() => {
+    stopLoadProgress = window.images?.onLoadProgress?.((filePath, percent) => {
+        loadingPercent.value[filePath] = percent;
+    });
+});
+onBeforeUnmount(() => stopLoadProgress?.());
 
 /** Open saved regions only for images that offer scientific polygon analysis. */
 function managePolygons() {
@@ -1320,6 +1336,7 @@ function activate(widget: ImageWindow) {
  * identifier.
  */
 function add(image: ImageInfo, loading = false) {
+    delete loadingPercent.value[image.path];
     const position = (windows.value.length % 8) * 28 + 16;
     const widget: ImageWindow = {
         id: ++sequence,
@@ -1475,6 +1492,7 @@ function snapshot(): SavedImageWindow[] {
  * and formation navigation.
  */
 function hydrate(saved: RestoredImageWindow[]) {
+    loadingPercent.value = {};
     windowLayout.clear();
     editHistory.clear();
     videoHistory.clear();

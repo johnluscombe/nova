@@ -21,12 +21,13 @@ export function createScientificPlugin(family: string): ImagePlugin {
                 filePath,
                 parametersFor(parameters)
             )) === family,
-        open: async (filePath, parameters, scaling, colorScale) => {
+        open: async (filePath, parameters, scaling, colorScale, onProgress) => {
             const image = await shared.open(
                 filePath,
                 parametersFor(parameters),
                 scaling,
-                colorScale
+                colorScale,
+                onProgress
             );
             return {
                 ...image,

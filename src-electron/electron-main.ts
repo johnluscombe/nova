@@ -356,7 +356,13 @@ async function createWindow() {
                         saved.pluginId,
                         saved.scaling,
                         saved.colorScale,
-                        saved.rasterBand
+                        saved.rasterBand,
+                        percent =>
+                            mainWindow.webContents.send(
+                                "image:load-progress",
+                                saved.path,
+                                percent
+                            )
                     );
 
                     if (saved.metadataFiles?.length) {
@@ -1285,7 +1291,19 @@ async function createWindow() {
                     send({ key, status: "loading", image: loading });
 
                     try {
-                        const image = await imagePlugins.open(entry.filePath);
+                        const image = await imagePlugins.open(
+                            entry.filePath,
+                            undefined,
+                            undefined,
+                            undefined,
+                            undefined,
+                            percent =>
+                                mainWindow.webContents.send(
+                                    "image:load-progress",
+                                    entry.filePath,
+                                    percent
+                                )
+                        );
 
                         if (entry.metadata.length) {
                             image.attachedMetadata = entry.metadata;
@@ -1343,7 +1361,19 @@ async function createWindow() {
                     pluginName: "Loading…"
                 });
 
-                return imagePlugins.open(filePath);
+                return imagePlugins.open(
+                    filePath,
+                    undefined,
+                    undefined,
+                    undefined,
+                    undefined,
+                    percent =>
+                        mainWindow.webContents.send(
+                            "image:load-progress",
+                            filePath,
+                            percent
+                        )
+                );
             })
     );
     mainWindow.webContents.ipc.handle(

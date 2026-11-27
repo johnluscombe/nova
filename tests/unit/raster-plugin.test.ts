@@ -155,15 +155,23 @@ test("TIFF delegates to the numerical worker without decoding or reducing source
     ];
 
     workerMock.open.mockResolvedValue(source);
+    const progress = vi.fn();
     expect(
-        await raster.open("image.TIFF", parameters, undefined, colorScale)
+        await raster.open(
+            "image.TIFF",
+            parameters,
+            undefined,
+            colorScale,
+            progress
+        )
     ).toBe(source);
     expect(workerMock.open).toHaveBeenCalledWith(
         "image.TIFF",
         parameters,
         undefined,
         undefined,
-        colorScale
+        colorScale,
+        progress
     );
     await raster.readPixel("image.tif", 2, 3, parameters);
     expect(workerMock.pixel).toHaveBeenCalledWith(

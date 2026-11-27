@@ -75,3 +75,20 @@ test("worker progress handles split lines and ignores diagnostics and invalid pe
     expect(result.stdout).toBe("{}");
     expect(progress.mock.calls).toEqual([[20], [80]]);
 });
+
+test("worker supports the independent image-loading progress channel", async () => {
+    const progress = vi.fn();
+    await abortableProcess(
+        new AbortController().signal,
+        progress,
+        "NOVA_LOAD_PROGRESS:"
+    )(
+        process.execPath,
+        [
+            "-e",
+            String.raw`process.stderr.write('NOVA_LOAD_PROGRESS:50\nNOVA_EXPORT_PROGRESS:80\n');process.stdout.write('{}')`
+        ],
+        { encoding: "utf8" }
+    );
+    expect(progress.mock.calls).toEqual([[50]]);
+});

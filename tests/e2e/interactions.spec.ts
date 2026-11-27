@@ -62,7 +62,8 @@ test.use({
         }),
         "test/index.ts": `import { access } from 'node:fs/promises';
         export default {
-            async open(file: string) {
+            async open(file: string, _parameters: unknown, _scaling: unknown, _colors: unknown, onProgress?: (percent: number) => void) {
+                if (file.endsWith("slow.test")) onProgress?.(50);
                 if (file.includes('slow')) {
                     for (let i = 0; i < 500; i++) {
                         try { await access(file + '.ready'); break; } catch {}
@@ -104,7 +105,7 @@ test("widget loading, statistics, keyboard movement, dragging, resizing and wind
     });
 
     await expect(
-        widget.getByText("Loading image…", { exact: true })
+        widget.getByText("Loading image… 50%", { exact: true })
     ).toBeVisible();
     await selectRibbonFor(page, "Statistics");
     await expect(

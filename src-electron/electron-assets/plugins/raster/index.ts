@@ -131,7 +131,8 @@ export default {
         filePath: string,
         parameters: PluginParameters = {},
         scaling?: Scaling,
-        colorScale?: ColorScale
+        colorScale?: ColorScale,
+        onProgress?: (percent: number) => void
     ) {
         if (isNumericalRaster(filePath)) {
             return openScientificImage(
@@ -139,7 +140,8 @@ export default {
                 parameters,
                 undefined,
                 scaling,
-                colorScale
+                colorScale,
+                onProgress
             );
         }
 

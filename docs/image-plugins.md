@@ -648,3 +648,12 @@ Built-in NPZ files contain `values` (float64) and `metadata` (JSON in a Unicode
 array). CSV uses two comment lines and `row,column,value` records. A polygon uses
 its bounding box with NaN outside; metadata retains original-coordinate offsets,
 quantity, source axes, and available source metadata, including classification.
+
+### Image loading progress
+
+Decoder `open(filePath, parameters, scaling, colorScale, onProgress)` receives an
+optional callback for integer percentages from 0 to 100. Report completed work
+when it can be measured; omit updates when progress is unknown. Nova displays
+these updates inside loading widgets during imports and scenario restores.
+The built-in scientific readers report sampled preview rows, then finish
+statistics and preview encoding; the percentage is not an elapsed-time estimate.

@@ -227,6 +227,11 @@ export interface ImageAPI {
     /** Cancel the active numerical export and stop its source worker. */
     cancelNumericalExport(): Promise<void>;
 
+    /** Subscribe to measured preview loading progress; return a listener cleanup function. */
+    onLoadProgress?(
+        callback: (filePath: string, percent: number) => void
+    ): () => void;
+
     /** Ask for an NPZ/CSV destination and atomically export current source quantities. */
     exportNumerical(
         filePath: string,

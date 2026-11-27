@@ -6,7 +6,8 @@ import {
 /** Stop the worker on cancellation and await process exit before the host removes staging files. */
 export function abortableProcess(
     signal: AbortSignal,
-    onProgress?: (percent: number) => void
+    onProgress?: (percent: number) => void,
+    progressPrefix = "NOVA_EXPORT_PROGRESS:"
 ) {
     return (
         executable: string,
@@ -37,7 +38,9 @@ export function abortableProcess(
                 const lines = pending.split("\n");
                 pending = lines.pop() ?? "";
                 for (const line of lines) {
-                    const match = /^NOVA_EXPORT_PROGRESS:(\d+)$/.exec(line);
+                    const match = line.startsWith(progressPrefix)
+                        ? /^(\d+)$/.exec(line.slice(progressPrefix.length))
+                        : null;
                     if (match) {
                         const percent = Number(match[1]);
                         if (percent >= 0 && percent <= 100) {

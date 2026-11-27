@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from load_progress import report_load_progress
+
 import base64
 import math
 from typing import TYPE_CHECKING
@@ -112,6 +114,9 @@ def render_derived(
             )
 
         preview[out_row] = samples[0]
+        report_load_progress(
+            5 + int(85 * (out_row + 1) / math.ceil(height / step))
+        )
 
     values, value_label = derived_values(preview, reader.reader_type)
     value_label = getattr(reader, "value_label", value_label)

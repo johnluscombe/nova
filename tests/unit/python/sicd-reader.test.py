@@ -602,5 +602,31 @@ class SicdPreviewTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["width"], 2)
 
 
+class LoadingProgressTests(unittest.TestCase):
+    def test_preview_reports_completed_rows_without_changing_samples(self):
+        import contextlib
+        import io
+        import numpy as np
+        from ribbon.image.add_image import complex_preview_samples
+
+        data = (
+            np.arange(12, dtype=np.float32).reshape(4, 3).astype(np.complex64)
+        )
+
+        class Reader:
+            def read(self, rows, columns, **kwargs):
+                return data[rows, columns]
+
+        messages = io.StringIO()
+        with contextlib.redirect_stderr(messages):
+            actual, step = complex_preview_samples(Reader(), 3, 4)
+        np.testing.assert_array_equal(actual, data)
+        self.assertEqual(step, 1)
+        progress = [
+            int(line.split(":")[1]) for line in messages.getvalue().splitlines()
+        ]
+        self.assertEqual(progress, [26, 47, 68, 90])
+
+
 if __name__ == "__main__":
     unittest.main()

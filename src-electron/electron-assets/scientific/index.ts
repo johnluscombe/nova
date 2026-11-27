@@ -217,12 +217,19 @@ export async function openScientificImage(
     parameters: PluginParameters = {},
     run: Runner = execute,
     scaling?: Scaling,
-    colorScale?: ColorScale
+    colorScale?: ColorScale,
+    onProgress?: (percent: number) => void
 ): Promise<ImagePluginResult> {
     const result = (await executeReader(
         filePath,
         parameters,
-        run,
+        onProgress
+            ? abortableProcess(
+                  new AbortController().signal,
+                  onProgress,
+                  "NOVA_LOAD_PROGRESS:"
+              )
+            : run,
         colorScale
             ? [
                   WORKER_ARGUMENTS.display,
@@ -498,8 +505,21 @@ export default {
             execute,
             scaling
         ),
-    open: (filePath, parameters, scaling?: Scaling, colorScale?: ColorScale) =>
-        openScientificImage(filePath, parameters, execute, scaling, colorScale)
+    open: (
+        filePath,
+        parameters,
+        scaling?: Scaling,
+        colorScale?: ColorScale,
+        onProgress?: (percent: number) => void
+    ) =>
+        openScientificImage(
+            filePath,
+            parameters,
+            execute,
+            scaling,
+            colorScale,
+            onProgress
+        )
 } satisfies ImagePlugin;
 
 /** Identify a source family without generating a preview or reading image arrays. */

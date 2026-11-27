@@ -26,6 +26,25 @@ contextBridge.exposeInMainWorld("help", {
 } satisfies HelpAPI);
 
 contextBridge.exposeInMainWorld("images", {
+    onLoadProgress: callback => {
+        const listener = (
+            _event: Electron.IpcRendererEvent,
+            filePath: string,
+            percent: number
+        ) => {
+            if (
+                typeof filePath === "string" &&
+                Number.isFinite(percent) &&
+                percent >= 0 &&
+                percent <= 100
+            ) {
+                callback(filePath, percent);
+            }
+        };
+        ipcRenderer.on("image:load-progress", listener);
+        return () =>
+            ipcRenderer.removeListener("image:load-progress", listener);
+    },
     selectBand: (filePath, pluginId, band) =>
         ipcRenderer.invoke("image:band", filePath, pluginId, band),
     colorScale: (filePath, pluginId, scale, scaling, band) =>

@@ -16,6 +16,7 @@ from constants import (
     UINT8_MAX,
 )
 from enums import ReaderType, ScalingMode
+from load_progress import report_load_progress
 from imaging import png_preview
 from readers import image_axes, image_metadata, reader_session
 from readers.derived import render_derived
@@ -64,6 +65,9 @@ def complex_preview_samples(
             squeeze=False,
         )
         complex_samples[output_row] = samples.reshape(-1)
+        report_load_progress(
+            5 + int(85 * (output_row + 1) / len(complex_samples))
+        )
 
     return complex_samples, step
 
@@ -227,9 +231,11 @@ def render(
         color_scale: Optional source-unit clipping limits and ordered RGB palette.
     """
 
+    report_load_progress(0)
     validate_image_source(file_path)
 
     with reader_session(file_path) as reader:
+        report_load_progress(5)
         if scaling is None:
             scaling = getattr(reader, "default_scaling", ScalingMode.AMPLITUDE)
 
@@ -237,6 +243,8 @@ def render(
             if scaling != ScalingMode.AMPLITUDE:
                 raise ValueError(ERROR_COMPLEX_SCALING_UNAVAILABLE)
 
-            return render_derived(reader, color_scale)
-
-        return render_complex(reader, scaling, color_scale)
+            result = render_derived(reader, color_scale)
+        else:
+            result = render_complex(reader, scaling, color_scale)
+        report_load_progress(99)
+        return result
