@@ -948,7 +948,9 @@ fixtures.SicdPreviewTests().fixture(pathlib.Path(sys.argv[2]),data)`,
         exact: true
     });
 
-    await expectScientific(pane).toContainText("Region statistics");
+    await expectScientific(
+        pane.getByText("Polygon 1", { exact: true })
+    ).toBeVisible();
     await expectScientific(pane).toContainText("9 finite samples");
 
     const median = pane
@@ -966,6 +968,9 @@ fixtures.SicdPreviewTests().fixture(pathlib.Path(sys.argv[2]),data)`,
     await chooseFile(application, scenario);
     await clickRibbon(page, "Open");
     await expectScientific(median).toHaveText("3");
+    await expectScientific(
+        pane.getByText("Polygon 1", { exact: true })
+    ).toBeVisible();
     await expectScientific(source.locator(".closed-polygon")).toBeVisible();
     await clickRibbon(page, "Clear Region");
     await expectScientific(median).toHaveText("100");
