@@ -8,6 +8,12 @@ import type { SliceSelection } from "@/types/slice";
 import type { Scaling } from "@/types/scaling";
 import { formationSettings, siddSettings } from "@/composables/useSettings";
 import { sliceAxes, slicePosition } from "@/utils/slice-axes";
+import {
+    supportsLinkedSlice,
+    sliceFraction,
+    relativeSlice,
+    combineSlices
+} from "@/utils/linked-slices";
 import { previewSlice } from "@/utils/image-slice";
 
 /**
@@ -98,53 +104,99 @@ export function useImageProcessing(context: ProcessingContext) {
      */
     async function createSliceGraph(
         source: ImageInfo,
-        { orientation, index }: SliceSelection
+        selection: SliceSelection
     ) {
-        const title = `${orientation === "horizontal" ? "Horizontal" : "Vertical"} slice: ${source.name} · ${slicePosition(source, orientation, index)}`;
+        const { orientation, index } = selection;
+        const original = windows.value.find(widget => widget.image === source);
+        const peers = original?.linked
+            ? windows.value.filter(
+                  widget =>
+                      widget !== original &&
+                      widget.linked &&
+                      supportsLinkedSlice(widget)
+              )
+            : [];
+        const fraction = sliceFraction(source, selection);
+        const sources = [
+            { source, sourceId: original?.id, selection },
+            ...peers.map(widget => ({
+                source: widget.image,
+                sourceId: widget.id,
+                selection: relativeSlice(widget.image, orientation, fraction)
+            }))
+        ];
+        const title = peers.length
+            ? `Linked ${orientation} slice: ${sources.map(item => item.source.name).join(" + ")}`
+            : `${orientation === "horizontal" ? "Horizontal" : "Vertical"} slice: ${source.name} · ${slicePosition(source, orientation, index)}`;
+        const commonOptions = peers.length
+            ? source.scalingOptions?.filter(scaling =>
+                  sources.every(
+                      item =>
+                          item.source.supportsSourceSlices &&
+                          item.source.scalingOptions?.includes(scaling)
+                  )
+              )
+            : source.scalingOptions;
+        const sameScaling = sources.every(
+            item => item.source.scaling === source.scaling
+        );
         const id = add(
             {
                 name: title,
                 path: source.path,
                 pluginId: "",
                 pluginName: "Slice graph",
-                ...(source.scalingOptions
+                ...(commonOptions?.length
                     ? {
-                          scalingOptions: source.scalingOptions,
-                          scaling: source.scaling
+                          scalingOptions: commonOptions,
+                          ...(sameScaling ? { scaling: source.scaling } : {})
                       }
                     : {})
             },
             true
         );
-
         windows.value.find(widget => widget.id === id)!.graph = {
             source,
-            sourceId: windows.value.find(item => item.image === source)?.id,
-            selection: { orientation, index }
+            sourceId: original?.id,
+            selection: { ...selection }
         };
-
         try {
-            const data = source.supportsSourceSlices
-                ? await window.images!.slice(
-                      source.path,
-                      source.pluginId,
-                      orientation,
-                      index,
-                      source.scaling,
-                      ...(source.rasterBand !== undefined
-                          ? [source.rasterBand]
-                          : [])
-                  )
-                : await previewSlice(source, orientation, index);
+            const results = await Promise.all(
+                sources.map(async item => {
+                    try {
+                        return {
+                            ...item,
+                            rawData: await readSlice(
+                                item.source,
+                                item.selection
+                            )
+                        };
+                    } catch (cause) {
+                        if (!peers.length) {
+                            throw cause;
+                        }
+                        throw new Error(
+                            `${item.source.name}: ${cause instanceof Error ? cause.message : String(cause)}`
+                        );
+                    }
+                })
+            );
             const widget = windows.value.find(widget => widget.id === id);
-
             if (widget?.graph) {
-                widget.graph.rawData = data;
-                widget.graph.data = sliceAxes(
-                    data,
-                    widget.graph.source,
-                    orientation
-                );
+                widget.graph.rawData = results[0]!.rawData;
+                if (peers.length) {
+                    widget.graph.series = results.map(item => ({
+                        ...item,
+                        sourceId: item.sourceId!
+                    }));
+                    widget.graph.data = combinedGraph(widget.graph.series);
+                } else {
+                    widget.graph.data = sliceAxes(
+                        results[0]!.rawData,
+                        source,
+                        orientation
+                    );
+                }
                 widget.loading = false;
             }
         } catch (cause) {
@@ -155,6 +207,42 @@ export function useImageProcessing(context: ProcessingContext) {
                     : "Unable to read image slice."
             );
         }
+    }
+
+    /** Read the same selected samples from a native source reader or its labelled preview fallback. */
+    async function readSlice(
+        source: ImageInfo,
+        selection: SliceSelection,
+        scaling = source.scaling
+    ) {
+        return source.supportsSourceSlices
+            ? window.images!.slice(
+                  source.path,
+                  source.pluginId,
+                  selection.orientation,
+                  selection.index,
+                  scaling,
+                  ...(source.rasterBand !== undefined
+                      ? [source.rasterBand]
+                      : [])
+              )
+            : previewSlice(source, selection.orientation, selection.index);
+    }
+
+    /** Build labelled, axis-aware traces from captured linked source samples. */
+    function combinedGraph(
+        series: NonNullable<NonNullable<ImageWindow["graph"]>["series"]>
+    ) {
+        return combineSlices(
+            series.map(item => ({
+                name: `${item.source.name} · ${slicePosition(item.source, item.selection.orientation, item.selection.index)}`,
+                data: sliceAxes(
+                    item.rawData,
+                    item.source,
+                    item.selection.orientation
+                )
+            }))
+        );
     }
 
     /**
@@ -266,24 +354,43 @@ export function useImageProcessing(context: ProcessingContext) {
 
         try {
             if (widget.graph) {
-                const { source, selection } = widget.graph;
-                const data = await window.images!.slice(
-                    source.path,
-                    source.pluginId,
-                    selection.orientation,
-                    selection.index,
-                    scaling,
-                    ...(source.rasterBand !== undefined
-                        ? [source.rasterBand]
-                        : [])
-                );
+                if (widget.graph.series) {
+                    const updated = await Promise.all(
+                        widget.graph.series.map(async item => ({
+                            ...item,
+                            rawData: await readSlice(
+                                item.source,
+                                item.selection,
+                                scaling
+                            )
+                        }))
+                    );
+                    if (!windows.value.includes(widget)) {
+                        return;
+                    }
+                    widget.graph.series = updated;
+                    widget.graph.rawData = updated[0]!.rawData;
+                    widget.graph.data = combinedGraph(updated);
+                } else {
+                    const { source, selection } = widget.graph;
+                    const data = await window.images!.slice(
+                        source.path,
+                        source.pluginId,
+                        selection.orientation,
+                        selection.index,
+                        scaling,
+                        ...(source.rasterBand !== undefined
+                            ? [source.rasterBand]
+                            : [])
+                    );
 
-                widget.graph.rawData = data;
-                widget.graph.data = sliceAxes(
-                    data,
-                    widget.graph.source,
-                    selection.orientation
-                );
+                    widget.graph.rawData = data;
+                    widget.graph.data = sliceAxes(
+                        data,
+                        widget.graph.source,
+                        selection.orientation
+                    );
+                }
                 widget.image.scaling = scaling;
             } else {
                 const image = await window.images!.rescale(

@@ -1,0 +1,226 @@
+import { ref, watch, type Ref } from "vue";
+import type { ImageWindow } from "@/types/image-window";
+import {
+    validatePolygon,
+    type NamedPolygon,
+    type PolygonDraft,
+    type PolygonPoint
+} from "@/types/region";
+import { supportsLinkedSlice } from "@/utils/linked-slices";
+
+/** Coordinate linked draft overlays and persistent region selections in relative source-grid coordinates. */
+export function useLinkedPolygons(
+    windows: Ref<ImageWindow[]>,
+    record: (
+        widget: ImageWindow,
+        points: PolygonPoint[],
+        identity?: { id: string; name: string }
+    ) => void,
+    refresh: (widget: ImageWindow) => Promise<void>
+) {
+    const draft = ref<{ sourceId: number; value: PolygonDraft }>();
+
+    /** Enable or disable drawing across the current linked scientific-image group. */
+    function setMode(source: ImageWindow, enabled: boolean) {
+        draft.value = undefined;
+        for (const widget of windows.value) {
+            if (
+                widget === source ||
+                (source.linked && widget.linked && supportsLinkedSlice(widget))
+            ) {
+                widget.polygonDrawing = enabled;
+                if (enabled) {
+                    widget.cropping = false;
+                }
+            }
+        }
+    }
+
+    /** Match image edges, allowing exact outer boundaries and fractional source coordinates. */
+    function map(
+        points: PolygonPoint[],
+        source: ImageWindow,
+        target: ImageWindow
+    ) {
+        return points.map(point => ({
+            row: (point.row / source.image.height!) * target.image.height!,
+            column: (point.column / source.image.width!) * target.image.width!
+        }));
+    }
+
+    /** Ignore stale cancellations from peers while another image owns the drawing. */
+    function preview(widget: ImageWindow, value: PolygonDraft | undefined) {
+        if (value && widget.linked && supportsLinkedSlice(widget)) {
+            draft.value = { sourceId: widget.id, value };
+        } else if (draft.value?.sourceId === widget.id) {
+            draft.value = undefined;
+        }
+    }
+
+    /** Project the source's live vertices onto another linked image without creating a second drawing session. */
+    function previewFor(widget: ImageWindow): PolygonDraft | undefined {
+        const source = windows.value.find(
+            item => item.id === draft.value?.sourceId
+        );
+        if (
+            !source ||
+            source === widget ||
+            !source.linked ||
+            !widget.linked ||
+            !supportsLinkedSlice(widget) ||
+            !draft.value
+        ) {
+            return;
+        }
+        const value = draft.value.value;
+        return {
+            points: map(value.points, source, widget),
+            cursor: value.cursor
+                ? map([value.cursor], source, widget)[0]
+                : undefined
+        };
+    }
+
+    /** Prevalidate every copy before changing any image's saved library or statistics selection. */
+    function commit(
+        source: ImageWindow,
+        points: PolygonPoint[],
+        saved?: NamedPolygon
+    ) {
+        const targets = [
+            source,
+            ...windows.value.filter(
+                widget =>
+                    widget !== source &&
+                    source.linked &&
+                    widget.linked &&
+                    supportsLinkedSlice(widget)
+            )
+        ];
+        const id = saved?.id ?? crypto.randomUUID();
+        const copies = targets.map(widget => {
+            const mapped =
+                widget === source
+                    ? points.map(point => ({ ...point }))
+                    : map(points, source, widget);
+            const polygon = validatePolygon(
+                mapped,
+                widget.image.width!,
+                widget.image.height!
+            );
+            if (
+                !widget.polygons?.some(item => item.id === id) &&
+                (widget.polygons?.length ?? 0) >= 256
+            ) {
+                throw new Error(
+                    `${widget.image.name} has 256 saved polygons. Delete one before drawing another.`
+                );
+            }
+            return { widget, points: polygon };
+        });
+        let index =
+            Math.max(
+                0,
+                ...targets.map(widget => widget.polygons?.length ?? 0)
+            ) + 1;
+        while (
+            targets.some(widget =>
+                widget.polygons?.some(
+                    item => item.name.toLowerCase() === `polygon ${index}`
+                )
+            )
+        ) {
+            index++;
+        }
+        const name = saved?.name ?? `Polygon ${index}`;
+        for (const item of copies) {
+            record(item.widget, item.points, { id, name });
+            item.widget.region = item.points;
+            item.widget.polygonDrawing = false;
+            item.widget.cropping = false;
+            item.widget.statisticsOpen = true;
+            void refresh(item.widget);
+        }
+        preview(source, undefined);
+    }
+
+    /** Return only linked windows displaying the same saved region identity. */
+    function members(source: ImageWindow) {
+        return source.linked && source.region && source.activePolygonId
+            ? windows.value.filter(
+                  widget =>
+                      widget.linked &&
+                      widget.region &&
+                      widget.activePolygonId === source.activePolygonId &&
+                      supportsLinkedSlice(widget)
+              )
+            : [];
+    }
+
+    /** Locate copies of one saved region within the current link group. */
+    function copies(source: ImageWindow, id: string) {
+        return windows.value.filter(
+            widget =>
+                (widget === source || (source.linked && widget.linked)) &&
+                widget.polygons?.some(polygon => polygon.id === id)
+        );
+    }
+
+    /** Rename matching copies atomically, rejecting conflicts before any library changes. */
+    function rename(source: ImageWindow, id: string, value: string) {
+        const name = value.trim();
+        const targets = copies(source, id);
+        if (
+            !name ||
+            name.length > 80 ||
+            targets.some(widget =>
+                widget.polygons?.some(
+                    polygon =>
+                        polygon.id !== id &&
+                        polygon.name.toLowerCase() === name.toLowerCase()
+                )
+            )
+        ) {
+            throw new Error(
+                "Use a unique polygon name of 1–80 characters in every linked image."
+            );
+        }
+        for (const widget of targets) {
+            widget.polygons!.find(polygon => polygon.id === id)!.name = name;
+        }
+    }
+
+    /** Delete matching linked copies and cancel outstanding statistics for active selections. */
+    async function remove(
+        source: ImageWindow,
+        id: string,
+        clear: (widget: ImageWindow) => Promise<void>
+    ) {
+        const targets = copies(source, id);
+        const selected = targets.filter(
+            widget => widget.activePolygonId === id
+        );
+        for (const widget of targets) {
+            widget.polygons = widget.polygons!.filter(
+                polygon => polygon.id !== id
+            );
+        }
+        await Promise.all(selected.map(clear));
+    }
+
+    watch(
+        () =>
+            windows.value.some(
+                widget =>
+                    widget.id === draft.value?.sourceId &&
+                    widget.linked &&
+                    widget.polygonDrawing
+            ),
+        valid => {
+            if (!valid) {
+                draft.value = undefined;
+            }
+        }
+    );
+    return { preview, previewFor, commit, members, rename, remove, setMode };
+}

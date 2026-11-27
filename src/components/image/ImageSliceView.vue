@@ -107,6 +107,9 @@
             <ImageRegionOverlay
                 ref="regionOverlay"
                 :drawing="!!drawing"
+                :auto-focus="focusDrawing"
+                :preview="polygonPreview"
+                @preview="$emit('polygonPreview', $event)"
                 :polygon="polygon"
                 :source-width="sourceWidth"
                 :source-height="sourceHeight"
@@ -117,21 +120,25 @@
                 @cancel-region="$emit('cancelRegion')"
                 @drawing-change="leavePixel" />
             <div
-                v-if="enabled && selection"
+                v-if="
+                    displayedSelection && (enabled || (linked && linkedSlice))
+                "
                 class="slice-line"
                 :style="lineStyle"></div>
             <span
-                v-if="enabled && selection"
+                v-if="
+                    displayedSelection && (enabled || (linked && linkedSlice))
+                "
                 class="slice-index"
                 aria-live="polite">
                 {{
                     image.axes
                         ? slicePosition(
                               image,
-                              selection.orientation,
-                              selection.index
+                              displayedSelection.orientation,
+                              displayedSelection.index
                           )
-                        : `${selection.orientation === "horizontal" ? "Row" : "Column"} ${selection.index}`
+                        : `${displayedSelection.orientation === "horizontal" ? "Row" : "Column"} ${displayedSelection.index}`
                 }}
             </span>
             <div
@@ -237,7 +244,7 @@ import {
     type ImageLinkPoint
 } from "@/types/image-link";
 import type { ImageCrop } from "@/types/crop";
-import type { PolygonPoint } from "@/types/region";
+import type { PolygonDraft, PolygonPoint } from "@/types/region";
 import { slicePosition } from "@/utils/slice-axes";
 import ImageCropOverlay from "@/components/image/ImageCropOverlay.vue";
 import ImageRegionOverlay from "@/components/image/ImageRegionOverlay.vue";
@@ -245,7 +252,12 @@ import ImageAxes from "@/components/image/ImageAxes.vue";
 import { axisCoordinate } from "@/types/axes";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { ImageInfo } from "@/types/image";
-import type { SliceOrientation, SliceSelection } from "@/types/slice";
+import { relativeSlice } from "@/utils/linked-slices";
+import type {
+    LinkedSlicePreview,
+    SliceOrientation,
+    SliceSelection
+} from "@/types/slice";
 import { sliceAtOffset } from "@/utils/image-slice";
 import { previewPixel } from "@/utils/image-pixel";
 import type { PixelData, PixelPosition } from "@/types/pixel";
@@ -253,9 +265,13 @@ import type { PixelData, PixelPosition } from "@/types/pixel";
 const props = defineProps<{
     linked?: boolean;
 
+    linkedSlice?: LinkedSlicePreview | undefined;
+
     navigation?: ImageLinkView | undefined;
 
     linkedCursor?: ImageLinkPoint | undefined;
+
+    linkedPixel?: ImageLinkPoint | undefined;
 
     previewUrl?: string | undefined;
 
@@ -269,9 +285,13 @@ const props = defineProps<{
 
     drawing?: boolean;
 
+    focusDrawing?: boolean;
+
     cropping?: boolean;
 
     polygon?: PolygonPoint[] | undefined;
+
+    polygonPreview?: PolygonDraft | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -281,9 +301,15 @@ const emit = defineEmits<{
 
     linkCursor: [point: ImageLinkPoint | undefined];
 
+    pixelHover: [point: ImageLinkPoint | undefined];
+
     slice: [selection: SliceSelection];
 
+    slicePreview: [selection: SliceSelection | undefined];
+
     region: [polygon: PolygonPoint[]];
+
+    polygonPreview: [draft: PolygonDraft | undefined];
 
     cancelRegion: [];
 
@@ -303,6 +329,16 @@ const naturalWidth = ref(0);
 const naturalHeight = ref(0);
 
 const selection = ref<SliceSelection>();
+const displayedSelection = computed(() =>
+    props.linked && props.linkedSlice && !props.cropping && !props.drawing
+        ? relativeSlice(
+              { width: sourceWidth.value, height: sourceHeight.value },
+              props.linkedSlice.orientation,
+              props.linkedSlice.fraction
+          )
+        : selection.value
+);
+watch(selection, value => emit("slicePreview", value));
 
 const standardImage = computed(() => isStandardImage(props.image));
 const pinnedColor = ref<{ hex: string; rgba: number[] }>();
@@ -603,13 +639,13 @@ const rect = computed(() => {
     };
 });
 const lineStyle = computed(() => {
-    if (!selection.value) {
+    if (!displayedSelection.value) {
         return {};
     }
 
-    const horizontal = selection.value.orientation === "horizontal";
+    const horizontal = displayedSelection.value.orientation === "horizontal";
     const fraction =
-        (selection.value.index + 0.5) /
+        (displayedSelection.value.index + 0.5) /
         (horizontal ? sourceHeight.value : sourceWidth.value);
 
     return horizontal
@@ -672,6 +708,7 @@ function clearPixel() {
  * image viewport.
  */
 function leavePixel() {
+    emit("pixelHover", undefined);
     lastPointer = undefined;
     clearPixel();
 }
@@ -731,11 +768,23 @@ function refreshPixel() {
     );
 
     if (row === null || column === null) {
+        emit("pixelHover", undefined);
         clearPixel();
 
         return;
     }
 
+    if (!standardImage.value) {
+        emit("pixelHover", {
+            x: (column + 0.5) / sourceWidth.value,
+            y: (row + 0.5) / sourceHeight.value
+        });
+    }
+    schedulePixel(row, column);
+}
+
+/** Queue local or linked pixel inspection through the same versioned, debounced reader. */
+function schedulePixel(row: number, column: number) {
     if (
         pixelPosition.value?.row === row &&
         pixelPosition.value?.column === column
@@ -808,6 +857,46 @@ async function readPixel() {
 }
 
 watch(() => [props.inspect, props.image], leavePixel);
+
+watch(
+    [
+        () => props.linkedPixel,
+        () => props.inspect,
+        () => props.image,
+        () => props.drawing,
+        () => props.cropping
+    ],
+    () => {
+        if (
+            props.linkedPixel &&
+            props.inspect &&
+            !standardImage.value &&
+            !props.drawing &&
+            !props.cropping
+        ) {
+            const row = Math.max(
+                0,
+                Math.min(
+                    sourceHeight.value - 1,
+                    Math.floor(props.linkedPixel.y * sourceHeight.value)
+                )
+            );
+            const column = Math.max(
+                0,
+                Math.min(
+                    sourceWidth.value - 1,
+                    Math.floor(props.linkedPixel.x * sourceWidth.value)
+                )
+            );
+            if (sourceWidth.value > 0 && sourceHeight.value > 0) {
+                schedulePixel(row, column);
+            }
+        } else if (!lastPointer) {
+            clearPixel();
+        }
+    },
+    { immediate: true }
+);
 
 /**
  * Preserve geographic/map coordinates to ten significant digits.
@@ -882,6 +971,11 @@ function center(orientation: SliceOrientation) {
  * Move or confirm a focused slice selection using keyboard navigation.
  */
 function keyboard(event: KeyboardEvent, orientation: SliceOrientation) {
+    if (event.key === "Escape") {
+        event.preventDefault();
+        selection.value = undefined;
+        return;
+    }
     const delta = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[
         event.key
     ];
@@ -945,6 +1039,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     clearTimeout(zoomStatusTimer);
     emit("linkCursor", undefined);
+    emit("slicePreview", undefined);
     leavePixel();
     observer?.disconnect();
 });

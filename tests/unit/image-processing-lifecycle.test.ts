@@ -346,3 +346,44 @@ test("color processing ignores a source that closes while its reader is running"
     expect(s.widget.loading).toBe(false);
     expect(s.onError).not.toHaveBeenCalled();
 });
+
+test("linked graph creation maps source grids and rescaling commits all traces together", async () => {
+    const s = setup();
+    Object.assign(s.widget.image, {
+        width: 40,
+        height: 20,
+        supportsSourceSlices: true
+    });
+    s.widget.linked = true;
+    const peer: ImageWindow = {
+        ...s.widget,
+        id: 2,
+        image: {
+            ...s.widget.image,
+            path: "/peer.sicd",
+            name: "peer.sicd",
+            width: 80,
+            height: 40
+        }
+    };
+    s.windows.value.push(peer);
+    await s.processing.createSliceGraph(s.widget.image, {
+        orientation: "horizontal",
+        index: 5
+    });
+    expect(s.api.slice.mock.calls.map(call => call.slice(0, 4))).toEqual([
+        ["/source.sicd", "nova.sicd", "horizontal", 5],
+        ["/peer.sicd", "nova.sicd", "horizontal", 11]
+    ]);
+    const graph = s.windows.value.find(widget => widget.graph)!;
+    expect(graph.graph?.data?.series).toHaveLength(2);
+    s.activeId.value = graph.id;
+    const original = graph.graph!.data;
+    s.api.slice
+        .mockResolvedValueOnce({ ...data, valueLabel: "Real" })
+        .mockRejectedValueOnce(new Error("peer reader failed"));
+    await s.processing.setScaling("real");
+    expect(graph.graph!.data).toBe(original);
+    expect(graph.image.scaling).toBe("amplitude");
+    expect(s.onError).toHaveBeenCalledWith("peer reader failed");
+});

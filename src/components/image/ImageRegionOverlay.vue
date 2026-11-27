@@ -1,18 +1,22 @@
 <template>
     <svg
-        v-if="polygon?.length || (drawing && draft.length)"
+        v-if="polygon?.length || shownDraft.length"
         class="polygon-overlay"
         aria-label="Selected image region">
         <polygon
-            v-if="polygon?.length && !(drawing && draft.length)"
+            v-if="polygon?.length && !shownDraft.length"
             :points="polygonPixels(polygon)"
             class="closed-polygon" />
         <polyline
-            v-if="drawing && draft.length"
-            :points="polygonPixels(cursor ? [...draft, cursor] : draft)"
+            v-if="shownDraft.length"
+            :points="
+                polygonPixels(
+                    shownCursor ? [...shownDraft, shownCursor] : shownDraft
+                )
+            "
             class="draft-polygon" />
         <circle
-            v-for="(point, index) in drawing ? draft : []"
+            v-for="(point, index) in shownDraft"
             :key="index"
             :cx="rect.left + (point.column / sourceWidth) * rect.width"
             :cy="rect.top + (point.row / sourceHeight) * rect.height"
@@ -27,13 +31,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, toRefs } from "vue";
-import type { PolygonPoint } from "@/types/region";
+import { computed, ref, watch, nextTick, toRefs, onBeforeUnmount } from "vue";
+import type { PolygonDraft, PolygonPoint } from "@/types/region";
 import type { ImageDisplayRect } from "@/types/image-view";
 import { validatePolygon } from "@/types/region";
 
 const props = defineProps<{
     drawing: boolean;
+
+    autoFocus?: boolean | undefined;
+
+    preview?: PolygonDraft | undefined;
 
     polygon?: PolygonPoint[] | undefined;
 
@@ -55,11 +63,45 @@ const emit = defineEmits<{
     cancelRegion: [];
 
     drawingChange: [];
+
+    preview: [value: PolygonDraft | undefined];
 }>();
 
 const draft = ref<PolygonPoint[]>([]);
 const cursor = ref<PolygonPoint>();
 const polygonError = ref("");
+const shownDraft = computed(
+    () => props.preview?.points ?? (props.drawing ? draft.value : [])
+);
+const shownCursor = computed(() =>
+    props.preview
+        ? props.preview.cursor
+        : props.drawing
+          ? cursor.value
+          : undefined
+);
+watch(
+    [draft, cursor],
+    () =>
+        emit(
+            "preview",
+            props.drawing && draft.value.length
+                ? {
+                      points: draft.value.map(point => ({ ...point })),
+                      cursor: cursor.value ? { ...cursor.value } : undefined
+                  }
+                : undefined
+        ),
+    { deep: true }
+);
+onBeforeUnmount(() => emit("preview", undefined));
+
+/** Continue the shared draft when the user interacts with another linked image. */
+function adoptPreview() {
+    if (props.preview) {
+        draft.value = props.preview.points.map(point => ({ ...point }));
+    }
+}
 
 /**
  * Map source polygon vertices to the fitted SVG overlay coordinate system.
@@ -82,6 +124,7 @@ function polygonClick(event: MouseEvent) {
         return;
     }
 
+    adoptPreview();
     viewport.value?.focus({ preventScroll: true });
 
     const point = props.pointAt(event);
@@ -136,6 +179,7 @@ function finishPolygon() {
         return;
     }
 
+    adoptPreview();
     try {
         const points = validatePolygon(
             draft.value,
@@ -165,6 +209,7 @@ function polygonKeyboard(event: KeyboardEvent) {
 
     event.preventDefault();
     event.stopPropagation();
+    adoptPreview();
 
     if (event.key === "Enter") {
         finishPolygon();
@@ -184,7 +229,7 @@ watch(
         polygonError.value = "";
         emit("drawingChange");
 
-        if (props.drawing) {
+        if (props.drawing && props.autoFocus !== false) {
             void nextTick(() => viewport.value?.focus({ preventScroll: true }));
         }
     }
@@ -193,6 +238,7 @@ watch(
 /** Update the draft edge preview using the viewport's source-coordinate mapper. */
 function movePointer(event: PointerEvent) {
     if (props.drawing) {
+        adoptPreview();
         cursor.value = props.pointAt(event);
     }
 }

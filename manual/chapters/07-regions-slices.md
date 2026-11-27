@@ -29,3 +29,45 @@ A slice graph opens in its own widget and can be moved or closed independently. 
 1. Choose Analysis → Slice.
 2. Use the strip at the left to select a horizontal row, or the strip below the image to select a vertical column.
 3. Adjust the selection using the strip controls and open its graph.
+
+## Slices from linked images
+
+Link two or more scientific image windows and enable **Analysis → Slice**.
+Hover or focus a row/column selector to preview the slice on all linked analysis
+images. Different image dimensions use the same relative pixel-center position;
+this does not geographically register products. Moving away or pressing Escape
+clears the preview. Ordinary images, videos, and graphs are excluded.
+
+Opening a slice creates one graph with a colored trace and legend entry for each
+ready linked image, including its name, row/column, value quantity, and sample
+count. Source-capable readers use original values; preview-only readers retain
+their explicit luminance labels. Matching source axes share their coordinates;
+different axis quantities or units use relative horizontal positions marked as
+percentages. Different value quantities are identified in the legend.
+
+If every source supports a common scaling mode, the graph's Scaling control
+updates all traces together. Graphs capture the linked group at creation;
+unlinking or closing a source does not remove an existing trace. Slice graphs
+remain temporary and are not saved with the scenario.
+
+## Polygons on linked images
+
+With scientific image windows linked, drawing a polygon in one window previews
+its vertices and unfinished edge in the others. Backspace and Escape update or
+cancel the shared preview. The Polygon toggle enables or disables drawing on
+all ready linked scientific images. Any linked image can continue the shared
+draft. Closing it or pressing Escape exits polygon mode across the group.
+
+Closing the polygon saves a named copy in every ready linked analysis image,
+mapping vertices relative to each image's width and height. Each image computes
+statistics from its own samples and current scaling/band. Statistics panes also
+show a **Linked region statistics** table with each image's percentiles,
+quantity, sample count, and any reader error. Relative coordinates do not
+geographically register products or make different quantities equivalent.
+
+Selecting a saved polygon applies it to the current linked group. **Clear Region**
+deselects matching linked copies without deleting them. Renaming or deleting a
+saved polygon affects matching copies in the current linked group; unlinked
+images keep their independent copies. Names, source-grid vertices, shared
+identities, and active selections survive scenario reopening. Drafts remain
+temporary. Ordinary images, videos, and diagnostic plots are excluded.

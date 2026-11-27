@@ -302,3 +302,10 @@ export function validateNamedPolygons(value: unknown): NamedPolygon[] {
         };
     });
 }
+
+/** Temporary source-grid vertices and the current unfinished edge of a polygon. */
+export interface PolygonDraft {
+    points: PolygonPoint[];
+
+    cursor?: PolygonPoint | undefined;
+}

@@ -6,6 +6,12 @@ export type SliceOrientation = "horizontal" | "vertical";
  * renderer may convert positions to physical coordinates.
  */
 export interface SliceData {
+    /** Named traces for linked-image graphs; omitted for ordinary single-source slices. */
+    series?: SliceSeries[];
+
+    /** Explain relative-coordinate conversion or differing value quantities. */
+    comparisonNote?: string;
+
     /** Ordered positions and values; null values create gaps in the graph. */
     points: {
         position: number;
@@ -26,4 +32,20 @@ export interface SliceSelection {
 
     /** Zero-based row for horizontal slices, or column for vertical slices. */
     index: number;
+}
+
+/** A transient linked slice location, matched by relative pixel-center position. */
+export interface LinkedSlicePreview {
+    orientation: SliceOrientation;
+
+    fraction: number;
+
+    sourceId: number;
+}
+
+/** One labelled trace in a combined slice graph. */
+export interface SliceSeries {
+    name: string;
+
+    data: SliceData;
 }

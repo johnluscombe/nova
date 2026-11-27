@@ -36,6 +36,14 @@ retain all bands and georeferencing; visual exports render the selected band.
 
 Choose View → Pixel Values, then hover over the image. The readout shows zero-based row and column and the value under the pointer. Source-capable readers return original source quantities; preview-only readers report preview luminance.
 
+For linked scientific images, Pixel Values enables or disables inspection for
+the whole ready linked group. Hovering one image shows each image's own value
+at the corresponding relative pixel-center position. Row/column indices can
+differ when image dimensions differ. Each readout uses its image's selected
+band, scaling, and quantity; positions are not geographically registered.
+Leaving the image clears the linked readouts. Unlinked images remain independent;
+ordinary-image and video eyedroppers retain their existing behavior.
+
 Scientific values follow the selected scaling mode. Undefined phase, logarithms of zero, and invalid samples are unavailable. A fitted preview can be smaller than the source; Nova maps pointer positions back to the source grid.
 
 ## Statistics

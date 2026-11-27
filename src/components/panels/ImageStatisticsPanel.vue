@@ -18,6 +18,9 @@
                 aria-label="Close statistics"
                 @click="$emit('close')" />
         </div>
+        <LinkedRegionStatisticsTable
+            v-if="comparisons && comparisons.length > 1"
+            :widgets="comparisons" />
         <p
             v-if="
                 widget.loading ||
@@ -74,11 +77,14 @@
 </template>
 
 <script setup lang="ts">
+import LinkedRegionStatisticsTable from "./LinkedRegionStatisticsTable.vue";
 import type { ImageWindow } from "@/types/image-window";
 import { visibleStatistics } from "@/composables/useSettings";
 
 defineProps<{
     widget: ImageWindow;
+
+    comparisons?: ImageWindow[];
 
     statistics: Record<string, string | number | boolean | null>;
 

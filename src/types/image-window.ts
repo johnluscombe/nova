@@ -117,6 +117,17 @@ export interface ImageWindow {
 
         rawData?: SliceData;
 
+        /** Captured linked sources, selections, and raw samples used for legends and rescaling. */
+        series?: {
+            source: ImageInfo;
+
+            sourceId: number;
+
+            selection: SliceSelection;
+
+            rawData: SliceData;
+        }[];
+
         source: ImageInfo;
 
         sourceId?: number | undefined;

@@ -5,9 +5,9 @@
             :widget="namedPolygons.manager.value"
             :error="namedPolygons.error.value"
             @close="namedPolygons.close"
-            @select="namedPolygons.select"
-            @rename="namedPolygons.rename"
-            @remove="namedPolygons.remove" />
+            @select="selectSavedPolygon"
+            @rename="renameSavedPolygon"
+            @remove="removeSavedPolygon" />
         <ImageComparisonDialog
             v-if="comparisonOpen"
             :images="comparisonImages"
@@ -142,6 +142,18 @@
                                 "
                                 :linked="!!widget.linked"
                                 :navigation="widget.navigation"
+                                :linked-pixel="
+                                    widget.linked && supportsLinkedSlice(widget)
+                                        ? linkedPixel
+                                        : undefined
+                                "
+                                @pixel-hover="updatePixel(widget, $event)"
+                                :linked-slice="
+                                    widget.linked && supportsLinkedSlice(widget)
+                                        ? linkedSlice
+                                        : undefined
+                                "
+                                @slice-preview="updateSlice(widget, $event)"
                                 :linked-cursor="
                                     widget.linked ? linkedCursor : undefined
                                 "
@@ -174,8 +186,17 @@
                                         ? undefined
                                         : widget.region
                                 "
+                                :focus-drawing="activeId === widget.id"
+                                :polygon-preview="
+                                    linkedPolygons.previewFor(widget)
+                                "
+                                @polygon-preview="
+                                    linkedPolygons.preview(widget, $event)
+                                "
                                 @region="selectRegion(widget, $event)"
-                                @cancel-region="widget.polygonDrawing = false"
+                                @cancel-region="
+                                    linkedPolygons.setMode(widget, false)
+                                "
                                 @slice="
                                     createSliceGraph(widget.image, $event)
                                 " />
@@ -194,6 +215,7 @@
                             "
                             :widget="widget"
                             :statistics="displayStatistics(widget)"
+                            :comparisons="linkedPolygons.members(widget)"
                             :label="statisticsLabel(widget)"
                             @close="widget.statisticsOpen = false" />
                     </div>
@@ -242,10 +264,12 @@ import { undoShortcut } from "@/utils/edit-history";
 import ImageEditorDialog from "@/components/image/ImageEditorDialog.vue";
 import type { ImageEditorTool } from "@/types/image-edit";
 import NamedPolygonsDialog from "@/components/image/NamedPolygonsDialog.vue";
+import { useLinkedPolygons } from "@/composables/useLinkedPolygons";
 import { useNamedPolygons } from "@/composables/useNamedPolygons";
 import ImageComparisonDialog from "@/components/comparison/ImageComparisonDialog.vue";
 import { DEFAULT_IMAGE_VIEW } from "@/types/image-link";
 import { isStandardImage, type ImageTransform } from "@/types/image-edit";
+import { supportsLinkedSlice, combineSlices } from "@/utils/linked-slices";
 import { useLinkedImages } from "@/composables/useLinkedImages";
 import {
     ref,
@@ -328,8 +352,16 @@ function compareImages() {
     }
 }
 
-const { linkedCursor, toggleLink, updateView, updateCursor } =
-    useLinkedImages(windows);
+const {
+    linkedCursor,
+    linkedPixel,
+    updatePixel,
+    linkedSlice,
+    toggleLink,
+    updateView,
+    updateCursor,
+    updateSlice
+} = useLinkedImages(windows);
 const bounds = reactive({ width: 0, height: 0 });
 const activeId = ref<number>();
 
@@ -377,6 +409,54 @@ const namedPolygons = useNamedPolygons(
     refreshRegion,
     clearRegion
 );
+const linkedPolygons = useLinkedPolygons(
+    windows,
+    namedPolygons.record,
+    refreshRegion
+);
+
+/** Reselect saved polygons across the current linked group without duplicating library entries. */
+function selectSavedPolygon(id: string) {
+    const widget = namedPolygons.manager.value;
+    const polygon = widget?.polygons?.find(polygon => polygon.id === id);
+    if (widget?.linked && polygon) {
+        try {
+            linkedPolygons.commit(widget, polygon.points, polygon);
+            namedPolygons.error.value = "";
+        } catch (cause) {
+            namedPolygons.error.value =
+                cause instanceof Error ? cause.message : String(cause);
+        }
+    } else {
+        namedPolygons.select(id);
+    }
+}
+
+/** Keep names consistent across matching saved copies in the current link group. */
+function renameSavedPolygon(id: string, name: string) {
+    const widget = namedPolygons.manager.value;
+    if (!widget) {
+        return;
+    }
+    try {
+        linkedPolygons.rename(widget, id, name);
+        namedPolygons.error.value = "";
+    } catch (cause) {
+        namedPolygons.error.value =
+            cause instanceof Error ? cause.message : String(cause);
+    }
+}
+
+/** Delete matching saved linked copies, leaving unrelated polygon entries unchanged. */
+async function removeSavedPolygon(id: string) {
+    const widget = namedPolygons.manager.value;
+    if (widget) {
+        await linkedPolygons.remove(widget, id, target =>
+            clearRegion(target, false)
+        );
+        namedPolygons.error.value = "";
+    }
+}
 
 const {
     startGesture,
@@ -574,6 +654,25 @@ function refreshMetadataAxes(widget: ImageWindow) {
     widget.image = resolveMetadataAxes(widget.image, widget.metadataAxesSource);
 
     for (const item of windows.value) {
+        if (item.graph?.series) {
+            for (const series of item.graph.series) {
+                if (series.sourceId === widget.id) {
+                    series.source = widget.image;
+                }
+            }
+            item.graph.source = item.graph.series[0]!.source;
+            item.graph.data = combineSlices(
+                item.graph.series.map(series => ({
+                    name: `${series.source.name} · ${slicePosition(series.source, series.selection.orientation, series.selection.index)}`,
+                    data: sliceAxes(
+                        series.rawData,
+                        series.source,
+                        series.selection.orientation
+                    )
+                }))
+            );
+            continue;
+        }
         if (item.graph?.sourceId === widget.id) {
             item.graph.source = widget.image;
 
@@ -739,7 +838,17 @@ function toggleSlice() {
             activeWidget.value.image.media?.kind === "video"
         )
     ) {
-        activeWidget.value.sliceEnabled = !activeWidget.value.sliceEnabled;
+        const widget = activeWidget.value;
+        const enabled = !widget.sliceEnabled;
+        updateSlice(widget, undefined);
+        for (const target of windows.value) {
+            if (
+                target === widget ||
+                (widget.linked && target.linked && supportsLinkedSlice(target))
+            ) {
+                target.sliceEnabled = enabled;
+            }
+        }
     }
 }
 
@@ -751,7 +860,7 @@ function toggleCrop() {
 
     if (canSlice.value && widget?.image.supportsCrop) {
         widget.cropping = !widget.cropping;
-        widget.polygonDrawing = false;
+        linkedPolygons.setMode(widget, false);
     }
 }
 
@@ -762,8 +871,7 @@ function togglePolygon() {
     const widget = activeWidget.value;
 
     if (canSlice.value && widget) {
-        widget.cropping = false;
-        widget.polygonDrawing = !widget.polygonDrawing;
+        linkedPolygons.setMode(widget, !widget.polygonDrawing);
     }
 }
 
@@ -773,7 +881,7 @@ function togglePolygon() {
  */
 function selectRegion(widget: ImageWindow, polygon: PolygonPoint[]) {
     try {
-        namedPolygons.record(widget, polygon);
+        linkedPolygons.commit(widget, polygon);
     } catch (cause) {
         emit(
             "scalingError",
@@ -781,21 +889,26 @@ function selectRegion(widget: ImageWindow, polygon: PolygonPoint[]) {
         );
         return;
     }
-    widget.region = polygon;
-    widget.polygonDrawing = false;
-    widget.statisticsOpen = true;
-    void refreshRegion(widget);
 }
 
 /**
  * Invalidate pending region reads and restore the whole-image statistics
  * view.
  */
-async function clearRegion(widget = activeWidget.value) {
+async function clearRegion(widget = activeWidget.value, propagate = true) {
     if (!widget || widget.graph) {
         return;
     }
 
+    if (propagate) {
+        linkedPolygons.setMode(widget, false);
+        for (const peer of linkedPolygons.members(widget)) {
+            if (peer !== widget) {
+                void clearRegion(peer, false);
+            }
+        }
+    }
+    linkedPolygons.preview(widget, undefined);
     widget.polygonDrawing = false;
     widget.regionVersion = (widget.regionVersion ?? 0) + 1;
     delete widget.region;
@@ -852,16 +965,30 @@ function toggleAxes() {
 }
 
 /**
- * Toggle source-pixel inspection for pointer movement over the active
- * image.
+ * Toggle inspection across linked scientific images, keeping standard eyedroppers independent.
  */
 function togglePixelValues() {
     if (
         (canSlice.value || activeWidget.value?.image.media?.kind === "video") &&
         activeWidget.value
     ) {
-        activeWidget.value.pixelValuesEnabled =
-            !activeWidget.value.pixelValuesEnabled;
+        const widget = activeWidget.value;
+        const enabled = !widget.pixelValuesEnabled;
+        const scientific = supportsLinkedSlice(widget);
+        if (!enabled) {
+            updatePixel(widget, undefined);
+        }
+        for (const target of windows.value) {
+            if (
+                target === widget ||
+                (scientific &&
+                    widget.linked &&
+                    target.linked &&
+                    supportsLinkedSlice(target))
+            ) {
+                target.pixelValuesEnabled = enabled;
+            }
+        }
     }
 }
 

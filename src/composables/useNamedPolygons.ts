@@ -31,7 +31,19 @@ export function useNamedPolygons(
     }
 
     /** Store each newly closed polygon with a stable ID and an unused default name. */
-    function record(widget: ImageWindow, points: PolygonPoint[]) {
+    function record(
+        widget: ImageWindow,
+        points: PolygonPoint[],
+        identity?: { id: string; name: string }
+    ) {
+        const existing =
+            identity &&
+            widget.polygons?.find(polygon => polygon.id === identity.id);
+        if (existing) {
+            existing.points = points.map(point => ({ ...point }));
+            widget.activePolygonId = existing.id;
+            return;
+        }
         const polygons = (widget.polygons ??= []);
         if (polygons.length >= 256) {
             throw new Error(
@@ -47,8 +59,16 @@ export function useNamedPolygons(
             index++;
         }
         const polygon = {
-            id: crypto.randomUUID(),
-            name: `Polygon ${index}`,
+            id: identity?.id ?? crypto.randomUUID(),
+            name:
+                identity &&
+                !polygons.some(
+                    polygon =>
+                        polygon.name.toLowerCase() ===
+                        identity.name.toLowerCase()
+                )
+                    ? identity.name
+                    : `Polygon ${index}`,
             points: points.map(point => ({ ...point }))
         };
         polygons.push(polygon);
