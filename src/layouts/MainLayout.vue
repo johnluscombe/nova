@@ -87,6 +87,11 @@
                     </q-btn>
                 </div>
             </q-toolbar>
+            <div v-if="policy.application" ref="classificationTop">
+                <ClassificationBanner
+                    :marking="policy.application"
+                    scope="Application" />
+            </div>
         </q-header>
         <q-page-container>
             <q-banner
@@ -97,14 +102,27 @@
             </q-banner>
             <router-view />
         </q-page-container>
+        <q-footer v-if="policy.application" class="classification-footer">
+            <div ref="classificationBottom">
+                <ClassificationBanner
+                    :marking="policy.application"
+                    scope="Application" />
+            </div>
+        </q-footer>
     </q-layout>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from "vue";
+import ClassificationBanner from "@/components/classification/ClassificationBanner.vue";
+import { DEFAULT_CLASSIFICATION_POLICY } from "@/types/classification";
 import type { WindowState } from "@/types/window-controls";
 import { activeScenario } from "@/composables/useScenario";
 
+const policy = window.classificationPolicy ?? DEFAULT_CLASSIFICATION_POLICY;
+const classificationTop = ref<HTMLElement>();
+const classificationBottom = ref<HTMLElement>();
+let classificationObserver: ResizeObserver | undefined;
 const controls = window.windowControls;
 const isMac = controls?.platform === "darwin";
 const isWindows = controls?.platform === "win32";
@@ -142,6 +160,26 @@ async function runWindowAction(action: () => Promise<unknown>) {
 
 onMounted(async () => {
     mounted = true;
+    if (policy.application) {
+        const measure = () => {
+            document.documentElement.style.setProperty(
+                "--nova-classification-top-height",
+                `${classificationTop.value?.getBoundingClientRect().height ?? 0}px`
+            );
+            document.documentElement.style.setProperty(
+                "--nova-classification-bottom-height",
+                `${classificationBottom.value?.getBoundingClientRect().height ?? 0}px`
+            );
+        };
+        measure();
+        classificationObserver = new ResizeObserver(measure);
+        if (classificationTop.value) {
+            classificationObserver.observe(classificationTop.value);
+        }
+        if (classificationBottom.value) {
+            classificationObserver.observe(classificationBottom.value);
+        }
+    }
 
     if (!controls) {
         return;
@@ -158,12 +196,24 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => {
     mounted = false;
+    classificationObserver?.disconnect();
+    document.documentElement.style.removeProperty(
+        "--nova-classification-top-height"
+    );
+    document.documentElement.style.removeProperty(
+        "--nova-classification-bottom-height"
+    );
     unsubscribe?.();
 });
 </script>
 
 <style scoped>
+.classification-footer {
+    z-index: 10000;
+}
+
 .nova-titlebar {
+    z-index: 10000;
     background: var(--nova-titlebar);
 }
 

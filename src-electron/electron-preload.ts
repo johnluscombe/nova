@@ -15,6 +15,12 @@ import type {
  */
 contextBridge.exposeInMainWorld("quasarRuntime", quasarRuntime);
 
+// contextBridge exposes a frozen copy; no renderer policy write channel exists.
+contextBridge.exposeInMainWorld(
+    "classificationPolicy",
+    ipcRenderer.sendSync("classification:policy")
+);
+
 contextBridge.exposeInMainWorld("help", {
     open: () => ipcRenderer.invoke("help:open")
 } satisfies HelpAPI);

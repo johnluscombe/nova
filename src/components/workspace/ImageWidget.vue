@@ -65,7 +65,9 @@
                     @click="$emit('close')" />
             </div>
         </div>
+        <ClassificationBanner :marking="classification" scope="Product" />
         <div class="widget-body"><slot /></div>
+        <ClassificationBanner :marking="classification" scope="Product" />
         <div class="widget-status" :title="widget.image.path">
             {{ widget.image.pluginName }}
             <span v-if="widget.image.width && widget.image.height">
@@ -94,6 +96,9 @@
 </template>
 
 <script setup lang="ts">
+import ClassificationBanner from "@/components/classification/ClassificationBanner.vue";
+import { combinedProductClassification } from "@/utils/classification";
+import { DEFAULT_CLASSIFICATION_POLICY } from "@/types/classification";
 import { computed } from "vue";
 import type { ImageWindow } from "@/types/image-window";
 import { regionRect, type CanvasSize } from "@/utils/window-geometry";
@@ -107,6 +112,15 @@ const props = defineProps<{
 
     bounds: CanvasSize;
 }>();
+const classification = computed(() =>
+    combinedProductClassification(
+        props.widget.graph?.series?.map(series => series.source) ?? [
+            props.widget.graph?.source ?? props.widget.image
+        ],
+        window.classificationPolicy ?? DEFAULT_CLASSIFICATION_POLICY
+    )
+);
+
 defineEmits<{
     activate: [];
 

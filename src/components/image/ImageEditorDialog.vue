@@ -1,6 +1,7 @@
 <template>
     <q-dialog :model-value="true" persistent @hide="$emit('close')">
         <q-card class="editor-card">
+            <ClassificationBanner :marking="classification" scope="Product" />
             <q-card-section class="row items-center justify-between">
                 <strong>Edit {{ image.name }}</strong>
                 <q-btn
@@ -286,11 +287,15 @@
                     "
                     @click="apply" />
             </q-card-actions>
+            <ClassificationBanner :marking="classification" scope="Product" />
         </q-card>
     </q-dialog>
 </template>
 
 <script setup lang="ts">
+import ClassificationBanner from "@/components/classification/ClassificationBanner.vue";
+import { DEFAULT_CLASSIFICATION_POLICY } from "@/types/classification";
+import { productClassification } from "@/utils/classification";
 import ImagePreviewControls from "@/components/image/ImagePreviewControls.vue";
 import { useEditorPreview } from "@/composables/useEditorPreview";
 import { EditHistory, undoShortcut } from "@/utils/edit-history";
@@ -315,6 +320,12 @@ const props = defineProps<{
     saving: boolean;
     saveError?: string;
 }>();
+const classification = computed(() =>
+    productClassification(
+        props.image,
+        window.classificationPolicy ?? DEFAULT_CLASSIFICATION_POLICY
+    )
+);
 const emit = defineEmits<{ close: []; apply: [png: string] }>();
 const tool = ref(props.initialTool);
 const adjustments = ref(defaultAdjustments());

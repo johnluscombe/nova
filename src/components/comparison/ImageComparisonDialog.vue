@@ -59,6 +59,7 @@
                     icon="fit_screen"
                     @click="navigation = { ...DEFAULT_IMAGE_VIEW }" />
             </div>
+            <ClassificationBanner :marking="classification" scope="Product" />
             <div v-if="left && right" class="comparison-stage" :class="mode">
                 <div
                     class="comparison-layer comparison-right"
@@ -109,6 +110,7 @@
             <div v-else class="comparison-empty">
                 Open at least two still images to compare.
             </div>
+            <ClassificationBanner :marking="classification" scope="Product" />
             <div v-if="mode === 'swipe'" class="comparison-swipe-control">
                 <span>Left</span>
                 <q-slider
@@ -130,6 +132,9 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import ClassificationBanner from "@/components/classification/ClassificationBanner.vue";
+import { DEFAULT_CLASSIFICATION_POLICY } from "@/types/classification";
+import { combinedProductClassification } from "@/utils/classification";
 import ImageSliceView from "@/components/image/ImageSliceView.vue";
 import type { ImageWindow } from "@/types/image-window";
 import { DEFAULT_IMAGE_VIEW, type ImageLinkView } from "@/types/image-link";
@@ -163,6 +168,15 @@ const left = computed(() =>
 );
 const right = computed(() =>
     props.images.find(image => image.id === rightId.value)
+);
+
+const classification = computed(() =>
+    combinedProductClassification(
+        [left.value?.image, right.value?.image].filter(
+            (image): image is ImageWindow["image"] => !!image
+        ),
+        window.classificationPolicy ?? DEFAULT_CLASSIFICATION_POLICY
+    )
 );
 
 /** Reverse image roles while retaining the current divider. */

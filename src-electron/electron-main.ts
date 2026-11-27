@@ -1,3 +1,7 @@
+import {
+    classificationPolicyPath,
+    loadClassificationPolicy
+} from "./classification-policy";
 import { videoFiles } from "./video-stream";
 import { videoFormat } from "./electron-assets/video-formats";
 import { decodeStandardImage } from "./electron-assets/standard-image";
@@ -73,6 +77,19 @@ app.on("before-quit", () => {
  * renderer IPC handlers.
  */
 async function createWindow() {
+    let classificationPolicy;
+    try {
+        classificationPolicy = await loadClassificationPolicy(
+            classificationPolicyPath(platform)
+        );
+    } catch (cause) {
+        dialog.showErrorBox(
+            "Nova classification policy",
+            cause instanceof Error ? cause.message : String(cause)
+        );
+        app.quit();
+        return;
+    }
     const windowStatePath = path.join(
         app.getPath("userData"),
         "window-state.json"
@@ -110,6 +127,11 @@ async function createWindow() {
             // https://v2.quasar.dev/quasar-cli-vite/developing-electron-apps/electron-preload-script
             preload: path.join(import.meta.dirname, "electron-preload.cjs")
         }
+    });
+
+    // Preload reads policy synchronously so content cannot render before configured banners.
+    mainWindow.webContents.ipc.on("classification:policy", event => {
+        event.returnValue = classificationPolicy;
     });
 
     mainWindow.once("ready-to-show", () => {

@@ -1,5 +1,11 @@
 <template>
     <div ref="container" class="video-view">
+        <div class="fullscreen-markings">
+            <ClassificationBanner
+                :marking="classificationPolicy.application"
+                scope="Application" />
+            <ClassificationBanner :marking="productMarking" scope="Product" />
+        </div>
         <div
             ref="stage"
             class="video-stage"
@@ -84,6 +90,9 @@
                 {{ Number((view.zoom * 100).toFixed(1)) }}%
             </span>
         </div>
+        <div class="fullscreen-markings">
+            <ClassificationBanner :marking="productMarking" scope="Product" />
+        </div>
         <div class="video-controls" role="group" aria-label="Playback">
             <div class="video-transport">
                 <q-btn
@@ -153,10 +162,18 @@
                 </q-menu>
             </q-btn>
         </div>
+        <div class="fullscreen-markings">
+            <ClassificationBanner
+                :marking="classificationPolicy.application"
+                scope="Application" />
+        </div>
     </div>
 </template>
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import ClassificationBanner from "@/components/classification/ClassificationBanner.vue";
+import { DEFAULT_CLASSIFICATION_POLICY } from "@/types/classification";
+import { productClassification } from "@/utils/classification";
 import VideoPlaybackOptions from "./VideoPlaybackOptions.vue";
 import type { ImageInfo } from "@/types/image";
 import { DEFAULT_IMAGE_VIEW, type ImageLinkView } from "@/types/image-link";
@@ -176,6 +193,11 @@ const props = defineProps<{
     navigation?: ImageLinkView | undefined;
     appearance?: VideoAppearance | undefined;
 }>();
+const classificationPolicy =
+    window.classificationPolicy ?? DEFAULT_CLASSIFICATION_POLICY;
+const productMarking = computed(() =>
+    productClassification(props.image, classificationPolicy)
+);
 const emit = defineEmits<{
     metadata: [
         value: { width: number; height: number; duration: number | null }
@@ -648,6 +670,15 @@ onBeforeUnmount(() => {
 defineExpose({ captureFrame });
 </script>
 <style scoped>
+.fullscreen-markings {
+    display: none;
+}
+
+.video-view:fullscreen > .fullscreen-markings {
+    display: block;
+    flex-shrink: 0;
+}
+
 .video-view {
     display: flex;
     flex-direction: column;

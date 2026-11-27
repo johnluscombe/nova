@@ -1,6 +1,11 @@
 :root {
     color-scheme: light;
     --nova-titlebar-height: 36px;
+    --nova-classification-top-height: 0px;
+    --nova-classification-bottom-height: 0px;
+    --nova-content-top: calc(
+        var(--nova-titlebar-height) + var(--nova-classification-top-height)
+    );
     --nova-surface: #fff;
     --nova-panel: #f6f8fa;
     --nova-workspace: #f5f7fa;
@@ -19,15 +24,22 @@
 .q-dialog,
 .q-dialog__backdrop,
 .q-dialog__inner {
-    top: var(--nova-titlebar-height);
+    top: var(--nova-content-top);
+    bottom: var(--nova-classification-bottom-height);
 }
 
 .q-dialog .q-dialog__inner--minimized > div {
-    max-height: calc(100dvh - var(--nova-titlebar-height) - 48px);
+    max-height: calc(
+        100dvh - var(--nova-content-top) -
+            var(--nova-classification-bottom-height) - 48px
+    );
 }
 
 .q-dialog .q-dialog__inner--maximized > div {
-    max-height: calc(100dvh - var(--nova-titlebar-height));
+    max-height: calc(
+        100dvh - var(--nova-content-top) -
+            var(--nova-classification-bottom-height)
+    );
 }
 
 body {
