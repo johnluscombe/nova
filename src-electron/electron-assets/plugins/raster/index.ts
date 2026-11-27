@@ -12,7 +12,6 @@ import type { ColorScale } from "../../../../src/types/color-scale.ts";
 import path from "node:path";
 import type { ImagePlugin } from "../../../image-plugins.ts";
 import { writeFile } from "node:fs/promises";
-import { decodeStandardImage } from "../../standard-image.ts";
 
 const PREVIEW_MAX_WIDTH = 1600;
 
@@ -101,6 +100,8 @@ export default {
             return cropImage(filePath, directory, selection, parameters);
         }
 
+        // Plugin discovery also runs in Node; load Electron only for image decoding.
+        const { decodeStandardImage } = await import("../../standard-image.ts");
         const image = await decodeStandardImage(filePath);
 
         if (image.isEmpty()) {
@@ -140,6 +141,8 @@ export default {
             );
         }
 
+        // Plugin discovery also runs in Node; load Electron only for image decoding.
+        const { decodeStandardImage } = await import("../../standard-image.ts");
         const image = await decodeStandardImage(filePath);
 
         if (image.isEmpty()) {

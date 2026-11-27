@@ -1,4 +1,6 @@
 import { test, expect } from "vitest";
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -97,4 +99,30 @@ test("family toolkit resolves from the configured assets directory instead of th
     } finally {
         await rm(directory, { recursive: true, force: true });
     }
+});
+
+/** A cold Node process must discover Raster without loading or downloading Electron. */
+test("raster discovery does not load the Electron runtime", () => {
+    const module = pathToFileURL(
+        path.resolve("src-electron/electron-assets/plugins/raster/index.ts")
+    ).href;
+    execFileSync(
+        process.execPath,
+        [
+            "--input-type=module",
+            "-e",
+            `
+        import { registerHooks } from 'node:module';
+        import assert from 'node:assert/strict';
+        registerHooks({ resolve(specifier, context, nextResolve) {
+            if (specifier === 'electron') throw new Error('Discovery must not load Electron');
+            return nextResolve(specifier, context);
+        }});
+        const { default: raster } = await import(${JSON.stringify(module)});
+        assert.equal(typeof raster.open, 'function');
+        assert.equal(typeof raster.crop, 'function');
+    `
+        ],
+        { timeout: 5000, stdio: "pipe" }
+    );
 });
