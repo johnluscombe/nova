@@ -18,18 +18,18 @@ Nova is a desktop workspace for viewing images, inspecting source values, and an
 
 ## Find the right tool
 
-| Location                    | What you can do                                                  |
-| --------------------------- | ---------------------------------------------------------------- |
-| Home → Scenario             | Create, open, and close scenarios.                               |
-| Home → Image                | Add images or save the active image to another file.             |
-| Active image tab → View     | Show metadata, axes, and pixel values.               |
-| Active image tab → Edit     | Change scaling or color scale, or crop an image.                 |
-| Active image tab → Data     | Attach JSON metadata or export numerical data. |
-| Analysis → Statistics | Show statistics or histograms. |
-| Analysis → Regions | Draw, manage, or clear polygons. |
-| Analysis → Explore | Take slices or measure distance, angle, and area. |
-| Image / Analysis → Zoom | Zoom in, zoom out, or fit the image. |
-| Settings / Help groups      | Set preferences, open this manual, or check Nova's version.      |
+| Location                | What you can do                                             |
+| ----------------------- | ----------------------------------------------------------- |
+| Home → Scenario         | Create, open, and close scenarios.                          |
+| Home → Image            | Add images or save the active image to another file.        |
+| Active image tab → View | Show metadata, axes, and pixel values.                      |
+| Active image tab → Edit | Change scaling or color scale, or crop an image.            |
+| Active image tab → Data | Attach JSON metadata or export numerical data.              |
+| Analysis → Statistics   | Show statistics or histograms.                              |
+| Analysis → Regions      | Draw, manage, or clear polygons.                            |
+| Analysis → Explore      | Take slices or measure distance, angle, and area.           |
+| Image / Analysis → Zoom | Zoom in, zoom out, or fit the image.                        |
+| Settings / Help groups  | Set preferences, open this manual, or check Nova's version. |
 
 > **Keep in mind**
 >
