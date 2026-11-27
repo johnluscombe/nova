@@ -305,6 +305,9 @@ export interface ImageWorkspaceAPI {
     /** Manage saved named polygons for the active image. */
     managePolygons(): void;
 
+    /** Show source or explicitly labelled preview histograms for ready scientific images. */
+    showHistograms(): void;
+
     /**
      * Invalidate pending region reads and restore the whole-image
      * statistics view.

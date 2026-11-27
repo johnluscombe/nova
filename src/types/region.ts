@@ -1,3 +1,5 @@
+import type { HistogramBins } from "./histogram";
+
 /**
  * A vertex in the original image grid, expressed in pixel-edge coordinates.
  * Fractional positions and the outer width/height edges are allowed.
@@ -13,6 +15,9 @@ export interface PolygonPoint {
  * by whole-image reference statistics.
  */
 export interface RegionStatistics {
+    /** Optional finite-sample histogram computed alongside the percentiles. */
+    histogram?: HistogramBins;
+
     /**
      * Percentile names mapped to values; null represents an undefined result.
      */

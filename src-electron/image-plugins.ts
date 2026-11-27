@@ -1,3 +1,4 @@
+import { validateHistogram } from "../src/types/histogram";
 import { videoFiles } from "./video-stream";
 import { videoFormat } from "./electron-assets/video-formats";
 import { isStandardImage, standardImageFormat } from "../src/types/image-edit";
@@ -713,6 +714,16 @@ export class ImagePlugins {
                 !validStatistics(result.wholeImageStatistics))
         ) {
             throw new Error("Plugin returned invalid region statistics.");
+        }
+
+        if (result.histogram !== undefined) {
+            return {
+                ...result,
+                histogram: validateHistogram(
+                    result.histogram,
+                    result.sampleCount
+                )
+            };
         }
 
         return result;

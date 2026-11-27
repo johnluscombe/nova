@@ -63,6 +63,7 @@ export async function selectRibbonFor(page: Page, label: string) {
         "Axes",
         "Pixel Values",
         "Statistics",
+        "Histogram",
         "Scaling",
         "Color Scale",
         "Slice",

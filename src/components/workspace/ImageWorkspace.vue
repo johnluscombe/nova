@@ -1,5 +1,9 @@
 <template>
     <section class="image-workspace" aria-label="Image workspace">
+        <HistogramDialog
+            v-if="histogramOpen"
+            :images="histogramImages"
+            @close="histogramOpen = false" />
         <NamedPolygonsDialog
             v-if="namedPolygons.manager.value"
             :widget="namedPolygons.manager.value"
@@ -263,6 +267,7 @@ import { useImageEditHistory } from "@/composables/useImageEditHistory";
 import { undoShortcut } from "@/utils/edit-history";
 import ImageEditorDialog from "@/components/image/ImageEditorDialog.vue";
 import type { ImageEditorTool } from "@/types/image-edit";
+import HistogramDialog from "@/components/histogram/HistogramDialog.vue";
 import NamedPolygonsDialog from "@/components/image/NamedPolygonsDialog.vue";
 import { useLinkedPolygons } from "@/composables/useLinkedPolygons";
 import { useNamedPolygons } from "@/composables/useNamedPolygons";
@@ -329,6 +334,31 @@ function managePolygons() {
         activeWidget.value.image.media?.kind !== "video"
     ) {
         namedPolygons.open();
+    }
+}
+
+const histogramOpen = ref(false);
+const histogramImages = computed(() => {
+    const source = activeWidget.value;
+    if (!source || !supportsLinkedSlice(source)) {
+        return [];
+    }
+    return [
+        source,
+        ...windows.value.filter(
+            widget =>
+                widget !== source &&
+                source.linked &&
+                widget.linked &&
+                supportsLinkedSlice(widget)
+        )
+    ];
+});
+
+/** Show distributions for the active image and its ready linked scientific peers. */
+function showHistograms() {
+    if (histogramImages.value.length) {
+        histogramOpen.value = true;
     }
 }
 
@@ -1621,6 +1651,7 @@ defineExpose({
     toggleCrop,
     togglePolygon,
     managePolygons,
+    showHistograms,
     clearRegion,
     setScaling,
     formSicd,

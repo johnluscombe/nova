@@ -28,6 +28,7 @@
             @axes="workspace?.toggleAxes()"
             @pixel-values="workspace?.togglePixelValues()"
             @statistics="workspace?.toggleStatistics()"
+            @histogram="workspace?.showHistograms()"
             @crop="workspace?.toggleCrop()"
             @polygon="workspace?.togglePolygon()"
             @manage-polygons="workspace?.managePolygons()"

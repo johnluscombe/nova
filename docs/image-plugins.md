@@ -599,3 +599,17 @@ an image preview. The host issues a local streaming URL, and the renderer opens
 a video player with its own controls and contextual Video tab. See
 [Video plugin and streaming contract](video-plugin.md) for supported containers,
 codec limits, source metadata, and examples.
+
+## Optional region histograms
+
+A `readRegion` result can include `histogram: { edges: number[], counts: number[] }`.
+Return at most 256 equal-width bins, with one more strictly increasing finite edge
+than integer nonnegative counts. Counts must sum to `sampleCount`. Include the
+rightmost endpoint in the final bin. Empty finite input uses empty edges/counts.
+The histogram describes the same source quantity, scaling, band, polygon, and
+sample grid as the returned region statistics.
+
+Built-in scientific workers provide this field automatically. The Histogram tool
+uses a full-image rectangle when no polygon is selected. Older plugins remain
+compatible: Nova samples their source slices when available or labels its preview
+luminance fallback explicitly. The tool does not estimate bins from percentiles.

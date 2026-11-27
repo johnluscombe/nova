@@ -51,3 +51,31 @@ Scientific values follow the selected scaling mode. Undefined phase, logarithms 
 Choose View → Statistics to show the available percentile values. The label identifies the quantity being measured. With a closed polygon, the panel shows that region; Clear Region restores whole-image statistics.
 
 Large images and regions may be sampled. Read the sample count and sampled indicator before comparing results. Settings → General → Image statistics controls which percentiles are displayed, from 0 through 100.
+
+## Histograms
+
+Choose **Image → View → Histogram** for the active scientific image. Ready linked
+scientific images appear alongside it, each with its own quantity and numerical
+range. Ordinary image editors, videos, graphs, and diagnostic plots do not show
+this tool.
+
+Histograms count actual finite samples in equal-width bins; they are not inferred
+from percentile statistics. Choose 16–256 bins and **Count** or **Percent** to
+compare distributions. Charts show the actual bin count; plugins supplying fewer
+bins cannot be expanded into finer measurements. Percentages are relative to the finite samples represented
+by that histogram. Hover a bar for its value interval and sample count. The last
+bin includes the upper endpoint. Constant-valued data gets a small nonzero display
+range; an empty selection reports that no finite samples were found.
+
+**Use selected polygons** initially follows the current selections, including
+named linked regions. Clear this checkbox to inspect whole images. Each card
+identifies its own region or whole-image scope. Changing bin count or count/percent
+presentation reuses the loaded samples; **Refresh** rereads the current data.
+
+Scientific readers with native region support supply bounded source histograms
+using the current scaling, selected band, NoData masking, and source calibration.
+Large products may be sampled. Older readers without histogram output use a
+bounded grid of source rows when possible; remaining readers use preview
+luminance. Every chart identifies source versus preview samples, quantity, sample
+count, and sampling. Preview luminance is not an original scientific quantity.
+Histograms are temporary views and are not saved into scenarios or exported.

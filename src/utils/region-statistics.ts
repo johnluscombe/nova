@@ -1,3 +1,4 @@
+import { histogramBins } from "./histogram-bins";
 import type { ImageInfo } from "../types/image";
 import {
     polygonIntervals,
@@ -56,7 +57,8 @@ export function percentileStatistics(
  */
 export async function previewRegionStatistics(
     image: ImageInfo,
-    polygon?: PolygonPoint[]
+    polygon?: PolygonPoint[],
+    includeHistogram = false
 ): Promise<RegionStatistics> {
     if (!image.previewDataUrl) {
         throw new Error("This image has no preview to sample.");
@@ -137,6 +139,9 @@ export async function previewRegionStatistics(
 
     return {
         statistics,
+        ...(includeHistogram
+            ? { histogram: histogramBins(points ? selected : whole) }
+            : {}),
         wholeImageStatistics: points ? percentileStatistics(whole) : statistics,
         valueLabel: "Preview luminance (0–255)",
         sampleCount: points ? selected.length : whole.length,

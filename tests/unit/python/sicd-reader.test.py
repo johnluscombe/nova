@@ -470,6 +470,16 @@ class SicdPreviewTests(unittest.TestCase):
             result = reader.region_image(str(file), polygon)
             expected = np.abs(data).reshape(-1)[[0, 1, 2, 3, 4, 8]]
             self.assertEqual(result["sampleCount"], 6)
+            self.assertEqual(sum(result["histogram"]["counts"]), 6)
+            self.assertEqual(len(result["histogram"]["edges"]), 257)
+            self.assertAlmostEqual(
+                result["histogram"]["edges"][0], float(expected.min()), places=6
+            )
+            self.assertAlmostEqual(
+                result["histogram"]["edges"][-1],
+                float(expected.max()),
+                places=6,
+            )
             self.assertFalse(result["sampled"])
             self.assertAlmostEqual(
                 result["statistics"]["50th percentile"],

@@ -196,6 +196,15 @@
                             label="Statistics"
                             :disable="!hasActiveStatistics"
                             @click="$emit('statistics')" />
+                        <q-btn
+                            v-if="!imageContext.standard && !imageContext.video"
+                            flat
+                            stack
+                            no-caps
+                            icon="insert_chart"
+                            label="Histogram"
+                            :disable="!hasSliceImage"
+                            @click="$emit('histogram')" />
                     </div>
                     <div id="view-group-label" class="ribbon-group-label">
                         View
@@ -725,6 +734,8 @@ const props = defineProps<{
 const { imageContext, pluginStatus } = toRefs(props);
 
 defineEmits<{
+    histogram: [];
+
     managePolygons: [];
 
     compare: [];

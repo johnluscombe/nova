@@ -19,6 +19,7 @@ from source_context import SourceContext
 
 from ribbon.edit.scaling import SCALING_LABELS, scale_samples
 from ribbon.view.statistics import image_statistics
+from ribbon.view.histogram import image_histogram
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -347,6 +348,7 @@ class RegionAnalysis:
 
         return {
             "statistics": image_statistics(values),
+            "histogram": image_histogram(values),
             "valueLabel": getattr(reader, "value_label", label)
             if self.source.derived
             else label,
