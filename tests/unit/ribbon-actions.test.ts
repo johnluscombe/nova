@@ -98,6 +98,17 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
                                     ]
                                 },
                                 {
+                                    id: "empty",
+                                    label: "Empty tab",
+                                    groups: [
+                                        {
+                                            id: "empty",
+                                            label: "Empty group",
+                                            buttons: []
+                                        }
+                                    ]
+                                },
+                                {
                                     id: "tools",
                                     label: "Tools",
                                     groups: [
@@ -190,14 +201,18 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             await click(label!);
             expect(wrapper.emitted(event!)).toHaveLength(1);
         }
-        wrapper
-            .getComponent({ name: "QTabs" })
-            .vm.$emit("update:modelValue", "family-tools");
-        await wrapper.vm.$nextTick();
-        await click("Form SICD");
-        await click("Create SIDD");
-        expect(wrapper.emitted("formSicd")).toHaveLength(1);
-        expect(wrapper.emitted("createSidd")).toHaveLength(1);
+        expect(
+            wrapper
+                .findAllComponents({ name: "QTab" })
+                .map(tab => tab.props("label"))
+        ).not.toContain("Empty tab");
+        expect(wrapper.text()).not.toContain("Form SICD");
+        expect(wrapper.text()).not.toContain("Create SIDD");
+        expect(
+            wrapper
+                .findAllComponents({ name: "QTab" })
+                .map(tab => tab.props("label"))
+        ).not.toContain("Processing");
         wrapper
             .getComponent({ name: "QTabs" })
             .vm.$emit("update:modelValue", "test:tools");

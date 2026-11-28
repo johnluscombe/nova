@@ -368,12 +368,11 @@ Explore holds Slice and Measure. Zoom is available on both tabs. Controls are
 enabled according to the active source's capabilities. Standard images and
 videos retain their existing editor and video controls without an Analysis tab.
 
-Family-specific processing has a separate contextual tab using the decoder's
-`imageTab` label: **CPHD → Processing → Form SICD** and
-**SICD → Processing → Create SIDD**. The family tab appears only when the active
-source offers a supported operation. Leaving that source returns an unavailable
-family tab to Image; closing all widgets returns the contextual tabs to Home.
-Plugin-contributed tabs retain their own contents.
+The built-in Form SICD and Create SIDD controls and their creation settings are
+currently unavailable. Readers still expose existing products through Image and
+Analysis. Decoder `imageTab` labels alone do not create tabs. Plugin-contributed
+tabs appear only when they contain at least one button; empty groups are omitted.
+The processing backend is retained for future packaging as a separate plugin.
 
 Plugins can implement `readRegion` to compute polygon percentiles from source
 samples. Otherwise Nova uses preview luminance. See the

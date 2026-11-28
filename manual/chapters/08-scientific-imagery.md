@@ -124,25 +124,12 @@ is saved with the scenario.
 bands to a lossless GeoTIFF. Complex ENVI bands and 64-bit integer samples are
 currently unsupported. Try the synthetic `examples/data/envi/envi-demo.hdr` pair.
 
-## Form SICD from CPHD
+## Derived-product creation
 
-Formation is experimental CPU backprojection for supported monostatic FX-domain CPHD 1.x. Output uses a local ground plane at the scene reference point and is uncalibrated. A pixel spacing of 0 asks Nova to choose it automatically. Larger grids or apertures require more processing.
-
-CRSD receive data supports complex inspection but does not offer image formation.
-
-1. Open a supported CPHD source.
-2. In Settings → Scientific Imagery, choose the backprojection output size, pixel spacing, maximum aperture vectors, and window. Save the preferences.
-3. Activate the CPHD and choose Processing → Form SICD in the CPHD tab.
-4. Wait for the new SICD window. Use the Formation products sidebar to inspect available intermediate and final products.
-
-## Create SIDD from SICD
-
-Nova creates a monochrome ground-plane detected image, up to 16 megapixels. Pixel spacing 0 enables automatic sizing within output limits. The operation does not add terrain correction or radiometric calibration.
-
-1. Open a supported SICD source.
-2. In Settings → Scientific Imagery, choose SIDD version, bit depth, contrast, interpolation, and pixel spacing. Save the preferences.
-3. Activate the SICD and choose Data → Create SIDD.
-4. Inspect the new detected product. The scenario keeps references to both products.
+Form SICD and Create SIDD controls are currently unavailable in the application.
+The CPHD, SICD and SIDD readers remain available for opening and inspecting
+existing products. The creation-only Scientific Imagery settings tab has also
+been removed; general image statistics settings remain under Home → Settings.
 
 > **Keep in mind**
 >

@@ -383,7 +383,11 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
         canCreateSidd: true
     });
     await flushPromises();
-    expect(wrapper!.text()).toContain("SICD");
+    expect(
+        wrapper!
+            .findAllComponents({ name: "QTab" })
+            .map(tab => tab.props("label"))
+    ).not.toContain("SICD");
     wrapper!
         .getComponent({ name: "QTabs" })
         .vm.$emit("update:modelValue", "image-tools");
@@ -426,22 +430,7 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
     }
     expect(labels()).toContain("Zoom In");
     expect(labels()).not.toContain("Metadata");
-    wrapper!
-        .getComponent({ name: "QTabs" })
-        .vm.$emit("update:modelValue", "family-tools");
-    await flushPromises();
-    expect(labels()).toContain("Create SIDD");
     expect(labels()).not.toContain("Form SICD");
-    expect(labels()).not.toContain("Metadata");
-    workspaceComponent.vm.$emit("imageContextChange", {
-        available: true,
-        scientific: true,
-        tabLabel: "CPHD",
-        canFormSicd: true
-    });
-    await flushPromises();
-    expect(wrapper!.text()).toContain("CPHD");
-    expect(labels()).toContain("Form SICD");
     expect(labels()).not.toContain("Create SIDD");
     workspaceComponent.vm.$emit("imageContextChange", {
         available: true,
@@ -464,53 +453,9 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
     expect(labels()).not.toContain("Statistics");
 });
 
-test("scientific actions serialize processing and dispatch toolbar operations to the workspace", async () => {
+test("toolbar operations dispatch to the workspace without community formation actions", async () => {
     await page();
     const ribbon = wrapper!.getComponent({ name: "ScenarioRibbon" });
-    const workspaceComponent = wrapper!.getComponent({
-        name: "ImageWorkspace"
-    });
-    ribbon.vm.$emit("formSicd");
-    ribbon.vm.$emit("createSidd");
-    await flushPromises();
-    expect(workspace.formSicd).not.toHaveBeenCalled();
-    workspaceComponent.vm.$emit("imageContextChange", {
-        available: true,
-        scientific: true,
-        tabLabel: "SICD",
-        canFormSicd: true,
-        canCreateSidd: true
-    });
-    await flushPromises();
-    let finish!: () => void;
-    workspace.formSicd.mockImplementationOnce(
-        () =>
-            new Promise<void>(resolve => {
-                finish = resolve;
-            })
-    );
-    ribbon.vm.$emit("formSicd");
-    ribbon.vm.$emit("createSidd");
-    await flushPromises();
-    expect(workspace.formSicd).toHaveBeenCalledOnce();
-    expect(workspace.createSidd).not.toHaveBeenCalled();
-    ribbon.vm.$emit("pluginAction", "test", "export");
-    const drag = new Event("dragover", { cancelable: true });
-    const transfer = { dropEffect: "", files: [new File([""], "image.test")] };
-    Object.defineProperty(drag, "dataTransfer", { value: transfer });
-    window.dispatchEvent(drag);
-    expect(transfer.dropEffect).toBe("none");
-    const drop = new Event("drop", { cancelable: true });
-    Object.defineProperty(drop, "dataTransfer", { value: transfer });
-    window.dispatchEvent(drop);
-    await flushPromises();
-    expect(imagesMock.executeRibbonAction).not.toHaveBeenCalled();
-    expect(imagesMock.importFiles).not.toHaveBeenCalled();
-    finish();
-    await flushPromises();
-    ribbon.vm.$emit("createSidd");
-    await flushPromises();
-    expect(workspace.createSidd).toHaveBeenCalledOnce();
     for (const [event, callback] of [
         ["colorScale", workspace.openColorScale],
         ["saveImage", workspace.saveImage],

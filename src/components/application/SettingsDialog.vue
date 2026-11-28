@@ -12,10 +12,6 @@
                 align="left"
                 active-color="primary">
                 <q-tab name="general" label="General" />
-                <q-tab
-                    v-if="hasScientificImagery"
-                    name="scientific-imagery"
-                    label="Scientific Imagery" />
             </q-tabs>
             <q-separator />
             <div class="settings-panels">
@@ -134,18 +130,6 @@
                         </p>
                     </q-card-section>
                 </div>
-                <ScientificImagerySettings
-                    v-if="open && hasScientificImagery"
-                    class="settings-panel"
-                    :class="{
-                        'settings-panel-inactive':
-                            activeTab !== 'scientific-imagery'
-                    }"
-                    :inert="activeTab !== 'scientific-imagery'"
-                    :aria-hidden="activeTab !== 'scientific-imagery'"
-                    ref="scientificSettings"
-                    role="tabpanel"
-                    aria-label="Scientific Imagery" />
             </div>
             <q-card-section v-if="error" class="text-negative" role="alert">
                 {{ error }}
@@ -158,34 +142,19 @@
                     @click="
                         percentiles = [...defaultPercentiles];
                         widgetSize = { ...defaultWidgetWindowSize };
-                        scientificSettings?.reset();
                         theme = defaultTheme;
                         appColor = defaultAppColor;
                         error = '';
                     " />
                 <q-btn flat no-caps label="Cancel" @click="open = false" />
-                <q-btn
-                    color="primary"
-                    no-caps
-                    label="Save"
-                    :disable="
-                        activeTab === 'scientific-imagery' &&
-                        !scientificSettings
-                    "
-                    @click="save" />
+                <q-btn color="primary" no-caps label="Save" @click="save" />
             </q-card-actions>
         </q-card>
     </q-dialog>
 </template>
 
 <script setup lang="ts">
-import {
-    computed,
-    defineAsyncComponent,
-    onBeforeUnmount,
-    ref,
-    watch
-} from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import type { ImagePluginStatus } from "@/types/image";
 import {
     appColors,
@@ -213,23 +182,8 @@ import {
     saveWidgetWindowSize
 } from "@/composables/useSettings";
 
-const props = defineProps<{ pluginStatus?: ImagePluginStatus | null }>();
-const hasScientificImagery = computed(
-    () => props.pluginStatus?.plugins.some(plugin => !!plugin.imageTab) ?? false
-);
-const ScientificImagerySettings = defineAsyncComponent(
-    () =>
-        import("../../../src-electron/electron-assets/scientific/components/SettingsPanel.vue")
-);
-const scientificSettings =
-    ref<InstanceType<typeof ScientificImagerySettings>>();
+defineProps<{ pluginStatus?: ImagePluginStatus | null }>();
 const activeTab = ref("general");
-
-watch(hasScientificImagery, available => {
-    if (!available) {
-        activeTab.value = "general";
-    }
-});
 
 const error = ref("");
 const open = defineModel<boolean>({ default: false });
@@ -298,15 +252,8 @@ function save() {
     try {
         validatePercentiles(percentiles.value);
         validateWidgetWindowSize(widgetSize.value);
-        try {
-            scientificSettings.value?.validate();
-        } catch (cause) {
-            activeTab.value = "scientific-imagery";
-            throw cause;
-        }
         validateTheme(theme.value);
         validateAppColor(appColor.value);
-        scientificSettings.value?.save();
         savePercentiles(percentiles.value);
         saveWidgetWindowSize(widgetSize.value);
         saveTheme(theme.value);

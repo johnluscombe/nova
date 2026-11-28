@@ -37,8 +37,6 @@
             @clear-region="workspace?.clearRegion()"
             @slice="workspace?.toggleSlice()"
             @attach-metadata="workspace?.attachMetadata()"
-            @form-sicd="formSicd"
-            @create-sidd="createSidd"
             @zoom="workspace?.zoomImage($event)"
             @compare="workspace?.compareImages()"
             @arrange-windows="workspace?.arrangeWindows($event)"
@@ -427,42 +425,6 @@ onBeforeUnmount(() => {
     window.removeEventListener("dragover", allowFileDrop);
     window.removeEventListener("drop", dropFiles);
 });
-
-/**
- * Run image formation for the active CPHD while preventing overlapping
- * document actions.
- */
-async function formSicd() {
-    if (busy.value || !imageContext.value.canFormSicd) {
-        return;
-    }
-
-    busy.value = true;
-
-    try {
-        await workspace.value?.formSicd();
-    } finally {
-        busy.value = false;
-    }
-}
-
-/**
- * Create a detected SIDD for the active SICD while keeping ribbon document
- * actions synchronized.
- */
-async function createSidd() {
-    if (busy.value || !imageContext.value.canCreateSidd) {
-        return;
-    }
-
-    busy.value = true;
-
-    try {
-        await workspace.value?.createSidd();
-    } finally {
-        busy.value = false;
-    }
-}
 
 /**
  * Import selected images, creating loading widgets and reconciling

@@ -18,10 +18,6 @@
                 name="analysis-tools"
                 label="Analysis" />
             <q-tab
-                v-if="hasFamilyTools"
-                name="family-tools"
-                :label="imageContext.tabLabel ?? 'Processing'" />
-            <q-tab
                 v-for="tab in pluginTabs"
                 :key="tab.key"
                 :name="tab.key"
@@ -731,36 +727,6 @@
                     </div>
                 </div>
             </template>
-            <template v-if="activeTab === 'family-tools' && hasFamilyTools">
-                <div
-                    class="ribbon-group"
-                    role="group"
-                    aria-labelledby="processing-group-label">
-                    <div class="ribbon-actions">
-                        <q-btn
-                            v-if="imageContext.canFormSicd"
-                            flat
-                            stack
-                            no-caps
-                            icon="auto_fix_high"
-                            label="Form SICD"
-                            :disable="busy || !imageContext.canFormSicd"
-                            @click="$emit('formSicd')" />
-                        <q-btn
-                            v-if="imageContext.canCreateSidd"
-                            flat
-                            stack
-                            no-caps
-                            icon="image"
-                            label="Create SIDD"
-                            :disable="busy || !imageContext.canCreateSidd"
-                            @click="$emit('createSidd')" />
-                    </div>
-                    <div id="processing-group-label" class="ribbon-group-label">
-                        Processing
-                    </div>
-                </div>
-            </template>
             <div
                 v-if="activeTab === 'home'"
                 class="ribbon-group"
@@ -927,10 +893,6 @@ defineEmits<{
 
     attachMetadata: [];
 
-    formSicd: [];
-
-    createSidd: [];
-
     arrangeWindows: [action: import("@/types/window-layout").WindowArrangement];
 
     videoAdjust: [];
@@ -1007,19 +969,6 @@ watch(hasAnalysisTools, available => {
     }
 });
 
-/** Family tabs contain only operations offered by the active source. */
-const hasFamilyTools = computed(
-    () =>
-        imageContext.value.available &&
-        !!(imageContext.value.canFormSicd || imageContext.value.canCreateSidd)
-);
-
-watch(hasFamilyTools, available => {
-    if (!available && activeTab.value === "family-tools") {
-        activeTab.value = imageContext.value.available ? "image-tools" : "home";
-    }
-});
-
 watch(
     () => imageContext.value.available,
     available => {
@@ -1041,24 +990,39 @@ const hasImageDecoders = computed(
 const pluginTabs = computed(() =>
     (pluginStatus.value?.plugins ?? []).flatMap(plugin =>
         (plugin.ribbon?.tabs ?? [])
-            .filter(tab => tab.id !== "home")
+            .filter(
+                tab =>
+                    tab.id !== "home" &&
+                    tab.groups.some(group => group.buttons.length > 0)
+            )
             .map(tab => ({ key: `${plugin.id}:${tab.id}`, label: tab.label }))
     )
 );
+// Contributions can disappear after plugin reload; never leave an empty tab selected.
+watch(pluginTabs, tabs => {
+    if (
+        activeTab.value.includes(":") &&
+        !tabs.some(tab => tab.key === activeTab.value)
+    ) {
+        activeTab.value = "home";
+    }
+});
 const ribbonGroups = computed(() =>
     (pluginStatus.value?.plugins ?? []).flatMap(plugin =>
         (plugin.ribbon?.tabs ?? []).flatMap(tab =>
-            tab.groups.map(group => ({
-                key: `${plugin.id}:${tab.id}:${group.id}`,
-                id: group.id,
-                tab: tab.id === "home" ? "home" : `${plugin.id}:${tab.id}`,
-                label: group.label,
-                buttons: group.buttons.map(button => ({
-                    ...button,
-                    pluginId: plugin.id,
-                    key: `${plugin.id}:${button.id}`
+            tab.groups
+                .filter(group => group.buttons.length > 0)
+                .map(group => ({
+                    key: `${plugin.id}:${tab.id}:${group.id}`,
+                    id: group.id,
+                    tab: tab.id === "home" ? "home" : `${plugin.id}:${tab.id}`,
+                    label: group.label,
+                    buttons: group.buttons.map(button => ({
+                        ...button,
+                        pluginId: plugin.id,
+                        key: `${plugin.id}:${button.id}`
+                    }))
                 }))
-            }))
         )
     )
 );

@@ -86,16 +86,7 @@ export async function selectRibbonFor(page: Page, label: string) {
 
     await page
         .getByRole("tab", {
-            name:
-                label === "Form SICD"
-                    ? "CPHD"
-                    : label === "Create SIDD"
-                      ? "SICD"
-                      : analysisTools
-                        ? "Analysis"
-                        : imageTools
-                          ? "Image"
-                          : "Home",
+            name: analysisTools ? "Analysis" : imageTools ? "Image" : "Home",
             exact: true
         })
         .click();
