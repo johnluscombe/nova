@@ -58,7 +58,7 @@ moving color chart with no audio. Regenerate them with the bundled Chromium
 encoders through the end-to-end test:
 
 ```sh
-NOVA_GENERATE_VIDEO_EXAMPLES=1 npm run test:e2e -- tests/e2e/video.spec.ts
+NOVA_GENERATE_VIDEO_EXAMPLES=1 npm run test:e2e -- tests/e2e/video/video.spec.ts
 ```
 
 The regeneration command needs Electron's H.264 and VP8 MediaRecorder encoders;

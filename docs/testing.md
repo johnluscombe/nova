@@ -71,7 +71,7 @@ file instead of merging its default `coverage/playwright/raw/*.json` inputs:
 reporter: [
     ["list"],
     [
-        "./tests/e2e/coverage-reporter.ts",
+        "./tests/e2e/support/coverage-reporter.ts",
         { rawInputFile: "artifacts/coverage.json" }
     ]
 ];
@@ -136,3 +136,22 @@ the publishing job's `contents: write` permission.
 
 The macOS package is unsigned; this workflow does not sign, notarize, or publish a
 release. Windows and Linux installers are not produced by this workflow.
+
+### Test layout
+
+TypeScript tests are grouped by feature so related checks stay together:
+
+- `tests/unit/application/`: application shell, ribbon, settings, and classification.
+- `tests/unit/analysis/`: statistics, regions, slices, axes, and measurements.
+- `tests/unit/image/`: image editing, overlays, and saving.
+- `tests/unit/plugins/`: decoder contracts and plugin integration.
+- `tests/unit/workspace/`: scenarios, widget lifecycle, linking, and window layout.
+- `tests/unit/video/`: video behavior and display settings.
+- `tests/unit/infrastructure/`: coverage, packaging, runtime, and export infrastructure.
+- `tests/unit/python/`: standalone Python reader and processing tests.
+
+Playwright follows the same feature groups under `tests/e2e/`. Shared fixtures,
+helpers, the Electron launcher, and coverage collection/reporting live in
+`tests/e2e/support/`. Both test runners discover feature subdirectories recursively.
+For example, run `npx vitest run tests/unit/plugins/` or
+`npm run test:e2e -- tests/e2e/workspace/` to target a feature area.

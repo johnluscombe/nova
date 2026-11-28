@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
     reporter:
         process.env.NOVA_COVERAGE === "1"
-            ? [["list"], ["./tests/e2e/coverage-reporter.ts"]]
+            ? [["list"], ["./tests/e2e/support/coverage-reporter.ts"]]
             : "list",
     projects: [
         {
