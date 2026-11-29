@@ -1,139 +1,23 @@
-import type { NumericalExportOptions } from "./numerical-export";
-import type { ColorScale } from "./color-scale";
+import type {
+    ImagePluginManifest,
+    ImagePluginResult,
+    NumericalExportOptions,
+    ColorScale,
+    ImageCrop,
+    PolygonPoint,
+    RegionStatistics,
+    MetadataImageContext,
+    MetadataAttachment,
+    ImageAxes,
+    AxisSelection,
+    PixelData,
+    Scaling,
+    SliceData,
+    SliceOrientation,
+    RibbonActionResult
+} from "@nova/plugin-sdk";
 import type { ImageSaveOptions } from "./image-export";
-import type { ImageCrop } from "./crop";
-import type { PolygonPoint, RegionStatistics } from "./region";
 import type { ImageImportUpdate, ImageImportResult } from "./image-import";
-import type { MetadataImageContext, MetadataAttachment } from "./metadata";
-import type { ImageAxes, AxisOption, AxisSelection } from "./axes";
-import type { PixelData } from "./pixel";
-import type { Scaling } from "./scaling";
-import type { SliceData, SliceOrientation } from "./slice";
-import type { PluginRibbon, RibbonActionResult } from "./ribbon";
-
-/**
- * Read-only manifest configuration passed to plugin operations; values must be
- * JSON scalars.
- */
-export type PluginParameters = Readonly<
-    Record<string, string | number | boolean | null>
->;
-
-/**
- * Plugin discovery contract loaded from plugin.json. Paths and extensions
- * identify the decoder entry point and supported files.
- */
-export interface ImagePluginManifest {
-    /** Manifest protocol version supported by the host. */
-    apiVersion: 1;
-
-    /** Stable plugin identifier used in saved scenarios. */
-    id: string;
-
-    name: string;
-
-    /** Module entry point relative to the plugin directory. */
-    main: string;
-
-    /** Supported lowercase filename suffixes without a leading dot. */
-    extensions: string[];
-
-    /** Literal, case-insensitive native filename prefixes (for example IMG-). */
-    filenamePrefixes?: string[];
-
-    /** Exact, case-insensitive native basenames, such as product.xml. */
-    filenames?: string[];
-
-    /** Family-specific processing tab label supplied by this decoder. */
-    imageTab?: string;
-
-    ribbon?: PluginRibbon;
-
-    /** Plugin-specific settings, such as the Python interpreter path. */
-    parameters?: PluginParameters;
-}
-
-/**
- * Decoder output shared across the plugin boundary. Optional fields describe
- * capabilities and data available for this particular image.
- */
-export interface ImagePluginResult {
-    /** Plugin-provided display coordinate choices, independent for each source axis. */
-    axisOptions?: { row?: AxisOption[]; column?: AxisOption[] };
-
-    /** Allow the viewer to calculate whole-image statistics from the display preview. */
-    supportsPreviewStatistics?: boolean;
-
-    /** Rasterize the display preview when saving to a raster output format. */
-    rasterizePreviewOnSave?: boolean;
-
-    /** Native scalar numerical export is available independently of display raster saving. */
-    supportsNumericalExport?: boolean;
-
-    /** Video sources use the built-in player rather than an image preview. */
-    media?: { kind: "video"; mimeType: string };
-
-    /** One-based source selection: a raster band, measurement, or data layer. */
-    rasterBand?: number;
-
-    rasterBandCount?: number;
-
-    /** Reader-provided terminology for the source selection control. */
-    sourceSelectorLabel?: string;
-
-    /** Optional names for source measurements (for example a swath/polarization pair). */
-    rasterBandNames?: string[];
-
-    /** Decoder opt-out for source products whose native geometry cannot be cropped safely. */
-    supportsCrop?: boolean;
-
-    /** Whether clipping/color mapping can operate on actual source quantities rather than preview luminance. */
-    supportsSourceColorScale?: boolean;
-
-    /** Set false to opt a particular image out of optional decoder source-read methods. */
-    supportsSourcePixels?: boolean;
-
-    /** Set false when this image cannot provide source row/column samples. */
-    supportsSourceSlices?: boolean;
-
-    /** Set false when this image requires preview-based polygon statistics. */
-    supportsSourceRegions?: boolean;
-
-    /** Physical or pixel coordinate mappings for the source grid. */
-    axes?: ImageAxes;
-
-    /**
-     * Sampled whole-image power reference used to keep relative-power reads
-     * consistent.
-     */
-    peakPower?: number;
-
-    /** Representations this image can actually supply. */
-    scalingOptions?: Scaling[];
-
-    /** Representation used for the current preview and statistics. */
-    scaling?: Scaling;
-
-    /**
-     * Decoder-provided statistics; percentile entries are selected for display
-     * by user settings.
-     */
-    statistics?: Record<string, string | number | boolean | null>;
-
-    metadata?: Record<string, string | number | boolean | null>;
-
-    /** Original source width in pixels, rather than preview width. */
-    width?: number;
-
-    /** Original source height in pixels, rather than preview height. */
-    height?: number;
-
-    /**
-     * Encoded display preview; its dimensions may be smaller than the source
-     * grid.
-     */
-    previewDataUrl?: string;
-}
 
 /**
  * Opened image identity and decoder output, enriched by the host with metadata

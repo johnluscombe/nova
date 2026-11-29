@@ -1,7 +1,6 @@
 /** Adapt shared processing tools into independently installed product-family plugins. */
 import shared, { identifyScientificImage } from "./index.ts";
-import type { ImagePlugin } from "../../image-plugins.ts";
-import type { PluginParameters } from "../../../src/types/image.ts";
+import type { ImagePlugin, PluginParameters } from "@nova/plugin-sdk";
 
 /** Create a family decoder whose Python provider lives in its own plugin directory. */
 export function createScientificPlugin(

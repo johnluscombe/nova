@@ -4,7 +4,7 @@ import { nextTick } from "vue";
 import { mount, flushPromises } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
 import type { ImageAPI, ImageInfo } from "../../../src/types/image";
-import type { PixelData } from "../../../src/types/pixel";
+import type { PixelData } from "@nova/plugin-sdk";
 import ImageSliceView from "../../../src/components/image/ImageSliceView.vue";
 
 let wrapper: VueWrapper;

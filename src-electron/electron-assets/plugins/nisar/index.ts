@@ -1,5 +1,5 @@
 /** nisar plugin entry; the host supplies the shared toolkit location. */
-import type { ImagePlugin } from "../../../image-plugins.ts";
+import type { ImagePlugin } from "@nova/plugin-sdk";
 
 let implementation: ImagePlugin;
 

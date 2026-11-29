@@ -1,4 +1,4 @@
-import type { HistogramBins } from "@/types/histogram";
+import type { HistogramBins } from "@nova/plugin-sdk";
 
 /** Count finite values in 256 bins without mutating samples or estimating values from percentiles. */
 export function histogramBins(values: number[]): HistogramBins {

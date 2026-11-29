@@ -823,11 +823,8 @@ import { computed, ref, toRefs, watch } from "vue";
 import type { ImagePluginStatus } from "@/types/image";
 import type { ImageContext } from "@/types/workspace";
 import type { RegionState } from "@/types/region";
-import {
-    scalingOptions,
-    type Scaling,
-    type ScalingState
-} from "@/types/scaling";
+import { scalingOptions, type ScalingState } from "@/types/scaling";
+import type { Scaling } from "@nova/plugin-sdk";
 
 const props = defineProps<{
     busy: boolean;

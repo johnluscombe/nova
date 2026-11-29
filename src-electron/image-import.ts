@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { Unzip, UnzipInflate } from "fflate";
 import { enviExtensions } from "./image-save";
-import type { MetadataAttachment } from "../src/types/metadata";
+import type { MetadataAttachment } from "@nova/plugin-sdk";
 
 const maxJsonBytes = 5 * 1024 * 1024;
 const maxArchiveBytes = 50 * 1024 ** 3;

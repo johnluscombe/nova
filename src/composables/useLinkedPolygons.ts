@@ -3,9 +3,9 @@ import type { ImageWindow } from "@/types/image-window";
 import {
     validatePolygon,
     type NamedPolygon,
-    type PolygonDraft,
-    type PolygonPoint
+    type PolygonDraft
 } from "@/types/region";
+import type { PolygonPoint } from "@nova/plugin-sdk";
 import { supportsLinkedSlice } from "@/utils/linked-slices";
 
 /** Coordinate linked draft overlays and persistent region selections in relative source-grid coordinates. */

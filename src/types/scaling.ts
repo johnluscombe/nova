@@ -1,3 +1,4 @@
+import type { Scaling } from "@nova/plugin-sdk";
 export const scalingOptions = [
     { value: "amplitude", label: "Amplitude" },
     { value: "real", label: "Real" },
@@ -15,12 +16,6 @@ export const scalingOptions = [
     { value: "gamma-zero", label: "Gamma-zero (linear)" },
     { value: "gamma-zero-db", label: "Gamma-zero (dB)" }
 ] as const;
-
-/**
- * A supported scalar representation of source samples. Availability depends on
- * the decoder and calibration metadata.
- */
-export type Scaling = (typeof scalingOptions)[number]["value"];
 
 /**
  * Active-image scaling choices, current selection, and pending rescale state

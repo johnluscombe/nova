@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import type { AxisOption, ImageAxis } from "@/types/axes";
+import type { AxisOption, ImageAxis } from "@nova/plugin-sdk";
 
 const props = defineProps<{
     label: string;

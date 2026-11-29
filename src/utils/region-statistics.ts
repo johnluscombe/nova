@@ -1,11 +1,7 @@
 import { histogramBins } from "./histogram-bins";
 import type { ImageInfo } from "../types/image";
-import {
-    polygonIntervals,
-    validatePolygon,
-    type PolygonPoint,
-    type RegionStatistics
-} from "../types/region";
+import { polygonIntervals, validatePolygon } from "../types/region";
+import type { PolygonPoint, RegionStatistics } from "@nova/plugin-sdk";
 
 /**
  * Compute percentiles 0 through 100 with linear interpolation over finite

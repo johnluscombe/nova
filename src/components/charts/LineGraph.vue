@@ -77,7 +77,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import type { SliceData } from "@/types/slice";
+import type { SliceData } from "@nova/plugin-sdk";
 
 const props = defineProps<{ data: SliceData }>();
 

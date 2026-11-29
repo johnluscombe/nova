@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { ImagePlugin } from "../../../image-plugins.ts";
+import type { ImagePlugin } from "@nova/plugin-sdk";
 import { readFile, writeFile } from "node:fs/promises";
 
 const SVG_MAX_SOURCE_BYTES = 16 * 1024 * 1024;

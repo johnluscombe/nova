@@ -1,9 +1,4 @@
-/** Equal-width histogram intervals: bins include the left edge; the final bin also includes the right edge. */
-export interface HistogramBins {
-    edges: number[];
-
-    counts: number[];
-}
+import type { HistogramBins } from "@nova/plugin-sdk";
 
 /** Explicit quantity and sampling provenance for a histogram of one image or selected region. */
 export interface HistogramData extends HistogramBins {

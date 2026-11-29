@@ -1,4 +1,4 @@
-import type { ImagePlugin } from "../../../src-electron/image-plugins.ts";
+import type { ImagePlugin } from "@nova/plugin-sdk";
 export default {
     async executeRibbonAction(actionId, context) {
         switch (actionId) {

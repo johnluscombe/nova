@@ -5,7 +5,7 @@ import { useImageProcessing } from "../../../src/composables/useImageProcessing"
 import { useColorScale } from "../../../src/composables/useColorScale";
 import type { ImageWindow } from "../../../src/types/image-window";
 import type { ImageInfo, ImageAPI } from "../../../src/types/image";
-import type { SliceData } from "../../../src/types/slice";
+import type { SliceData } from "@nova/plugin-sdk";
 import { flushPromises } from "@vue/test-utils";
 
 const preview = vi.hoisted(() => ({ color: vi.fn(), slice: vi.fn() }));

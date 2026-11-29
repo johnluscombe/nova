@@ -1,4 +1,4 @@
-import type { MetadataImageContext } from "../../../src/types/metadata";
+import type { MetadataImageContext } from "@nova/plugin-sdk";
 
 /**
  * Treat a non-null object as metadata, otherwise return an empty record

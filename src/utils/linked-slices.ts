@@ -1,11 +1,11 @@
 import type { ImageInfo } from "@/types/image";
 import type { ImageWindow } from "@/types/image-window";
+import type { SliceSelection } from "@/types/slice";
 import type {
     SliceData,
     SliceOrientation,
-    SliceSelection,
     SliceSeries
-} from "@/types/slice";
+} from "@nova/plugin-sdk";
 import { isStandardImage } from "@/types/image-edit";
 
 /** Linked slicing applies only to ready numerical/preview analysis images, excluding display media and graphs. */

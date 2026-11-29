@@ -31,9 +31,8 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick, computed, toRefs } from "vue";
-import type { PolygonPoint } from "@/types/region";
+import type { PolygonPoint, ImageCrop } from "@nova/plugin-sdk";
 import type { ImageDisplayRect } from "@/types/image-view";
-import type { ImageCrop } from "@/types/crop";
 
 const props = defineProps<{
     cropping: boolean;

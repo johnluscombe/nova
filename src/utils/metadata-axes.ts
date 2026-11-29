@@ -1,8 +1,5 @@
-import {
-    axisCoordinate,
-    validateImageAxes,
-    type ImageAxes
-} from "../types/axes";
+import { axisCoordinate, validateImageAxes } from "../types/axes";
+import type { ImageAxes } from "@nova/plugin-sdk";
 import type { ImageInfo } from "../types/image";
 
 /**

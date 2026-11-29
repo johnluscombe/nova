@@ -1,6 +1,13 @@
-import type { MetadataImageContext } from "../src/types/metadata";
+import type {
+    MetadataImageContext,
+    NumericalExportOptions,
+    ColorScale,
+    ImageCrop,
+    PolygonPoint,
+    Scaling,
+    SliceOrientation
+} from "@nova/plugin-sdk";
 import { saveNumericalExport } from "./numerical-export";
-import type { NumericalExportOptions } from "../src/types/numerical-export";
 import {
     classificationPolicyPath,
     loadClassificationPolicy
@@ -12,7 +19,6 @@ import { standardImageFormat } from "../src/types/image-edit";
 import { transformImage } from "./image-transform";
 import type { ImageTransform } from "../src/types/image-edit";
 import { colorizePixels } from "../src/utils/color-scale";
-import type { ColorScale } from "../src/types/color-scale";
 import type { ImageSaveOptions } from "../src/types/image-export";
 import {
     ImageSaver,
@@ -20,14 +26,10 @@ import {
     enviExtensions,
     uavsarExtensions
 } from "./image-save";
-import type { ImageCrop } from "../src/types/crop";
 import { randomUUID } from "node:crypto";
-import type { PolygonPoint } from "../src/types/region";
 import { prepareImport, readMetadata } from "./image-import";
 import type { ImageImportUpdate } from "../src/types/image-import";
 import type { ImageInfo } from "../src/types/image";
-import type { Scaling } from "../src/types/scaling";
-import type { SliceOrientation } from "../src/types/slice";
 import {
     BrowserWindow,
     app,
@@ -49,6 +51,17 @@ import {
 } from "#q-app/electron/main";
 
 // Streaming privilege lets Chromium media elements request byte ranges from local sources.
+// Keep plugin development preferences and scenarios separate from normal usage.
+if (import.meta.env.QUASAR_DEV) {
+    app.setPath(
+        "userData",
+        path.resolve(
+            process.env.NOVA_DEV_PROFILE ??
+                path.join(app.getPath("appData"), "Nova-development")
+        )
+    );
+}
+
 protocol.registerSchemesAsPrivileged([
     {
         scheme: "nova-media",
@@ -230,7 +243,10 @@ async function createWindow() {
     const scenario = new ScenarioDatabase();
     const imagePlugins = new ImagePlugins(
         path.join(app.getPath("userData"), "plugins"),
-        resolveElectronAssetsPath("plugins")
+        resolveElectronAssetsPath("plugins"),
+        import.meta.env.QUASAR_DEV && process.env.NOVA_DEV_PLUGINS_DIRECTORY
+            ? path.resolve(process.env.NOVA_DEV_PLUGINS_DIRECTORY)
+            : undefined
     );
 
     await imagePlugins.reload();

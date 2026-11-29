@@ -1,5 +1,4 @@
-import type { ImageAxes } from "@/types/axes";
-import type { PolygonPoint } from "@/types/region";
+import type { ImageAxes, PolygonPoint } from "@nova/plugin-sdk";
 import type { MeasurementTool } from "@/types/measurement";
 
 /** Measure in the image's orthogonal meter grid, falling back to source pixels for other domains. */

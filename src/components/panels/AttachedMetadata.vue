@@ -62,7 +62,7 @@
 
 <script setup lang="ts">
 import { reactive } from "vue";
-import type { MetadataAttachment } from "@/types/metadata";
+import type { MetadataAttachment } from "@nova/plugin-sdk";
 import type { MetadataAxesCandidate } from "@/utils/metadata-axes";
 
 const props = defineProps<{

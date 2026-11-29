@@ -304,12 +304,12 @@ import {
     metadataAxesCandidates,
     resolveMetadataAxes
 } from "@/utils/metadata-axes";
-import type { PolygonPoint, RegionState } from "@/types/region";
+import type { RegionState } from "@/types/region";
+import type { PolygonPoint, MetadataAttachment } from "@nova/plugin-sdk";
 import ImageWidget from "@/components/workspace/ImageWidget.vue";
 import ImageMetadataPanel from "@/components/panels/ImageMetadataPanel.vue";
 import ImageStatisticsPanel from "@/components/panels/ImageStatisticsPanel.vue";
 import type { ImageWindow } from "@/types/image-window";
-import type { MetadataAttachment } from "@/types/metadata";
 import { previewRegionStatistics } from "@/utils/region-statistics";
 import { useImageProcessing } from "@/composables/useImageProcessing";
 import { useImageStatistics } from "@/composables/useImageStatistics";

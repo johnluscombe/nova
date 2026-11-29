@@ -1,20 +1,4 @@
-/**
- * Source-pixel rectangle with inclusive left/top and exclusive right/bottom
- * edges.
- */
-export interface ImageCrop {
-    left: number;
-
-    top: number;
-
-    width: number;
-
-    height: number;
-
-    sourceWidth: number;
-
-    sourceHeight: number;
-}
+import type { ImageCrop } from "@nova/plugin-sdk";
 
 /**
  * Validate integer source-pixel crop bounds and return a detached selection.

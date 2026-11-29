@@ -1,184 +1,46 @@
+import type { Dirent } from "node:fs";
 import type {
+    ImagePlugin,
     MetadataAttachment,
     MetadataImageContext,
-    MetadataAxisInterpretation
-} from "../src/types/metadata";
-import type { NumericalExportOptions } from "../src/types/numerical-export";
+    NumericalExportOptions,
+    ColorScale,
+    ImageCrop,
+    PolygonPoint,
+    RegionStatistics,
+    PixelData,
+    Scaling,
+    SliceData,
+    SliceOrientation,
+    RibbonActionContext,
+    RibbonActionResult,
+    PluginParameters,
+    ImagePluginManifest
+} from "@nova/plugin-sdk";
 import { validateHistogram } from "../src/types/histogram";
 import { videoFiles } from "./video-stream";
 import { videoFormat } from "./electron-assets/video-formats";
 import { isStandardImage, standardImageFormat } from "../src/types/image-edit";
-import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
-import { validateColorScale, type ColorScale } from "../src/types/color-scale";
-import { validateCrop, type ImageCrop } from "../src/types/crop";
-import {
-    validatePolygon,
-    type PolygonPoint,
-    type RegionStatistics
-} from "../src/types/region";
+import { PluginPythonService } from "./plugin-python";
+import { validateColorScale } from "../src/types/color-scale";
+import { validateCrop } from "../src/types/crop";
+import { validatePolygon } from "../src/types/region";
 import {
     validateImageAxes,
     validateAxisOptions,
     axisCoordinate
 } from "../src/types/axes";
-import type { PixelData } from "../src/types/pixel";
-import { isScaling, type Scaling } from "../src/types/scaling";
-import type { SliceData, SliceOrientation } from "../src/types/slice";
-import {
-    validateRibbon,
-    type RibbonActionContext,
-    type RibbonActionResult
-} from "../src/types/ribbon.ts";
+import { isScaling } from "../src/types/scaling";
+import { validateRibbon } from "../src/types/ribbon.ts";
 import { mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type {
-    PluginParameters,
     ImageInfo as ViewerImageInfo,
-    ImagePluginStatus,
-    ImagePluginManifest,
-    ImagePluginResult as ViewerImagePluginResult
+    ImagePluginStatus
 } from "../src/types/image";
 
 type ImageInfo = ViewerImageInfo;
-type ImagePluginResult = ViewerImagePluginResult;
-
-/**
- * Decoder implementation contract loaded by the main-process host. Optional
- * operations advertise source-data capabilities.
- */
-export interface ImagePlugin {
-    /** Return embedded source metadata without reading image sample arrays. */
-    readMetadata?(
-        filePath: string,
-        parameters: PluginParameters
-    ): Promise<{ format: "xml" | "json" | "text"; content: string }>;
-
-    /** Interpret optional sidecar coordinates without adding format knowledge to the renderer. */
-    interpretMetadataAxes?(
-        value: unknown,
-        image: MetadataImageContext
-    ):
-        | MetadataAxisInterpretation
-        | undefined
-        | Promise<MetadataAxisInterpretation | undefined>;
-
-    /** Receive host services without changing existing decoder argument signatures. */
-    initialize?(context: ImagePluginContext): void | Promise<void>;
-
-    /** Export full-resolution numerical values to a host-assigned NPZ or CSV file. */
-    exportNumerical?(
-        filePath: string,
-        outputPath: string,
-        options: Omit<NumericalExportOptions, "pluginId"> & {
-            peakPower?: number;
-            /** Main-process-only cancellation signal; never serialized into worker JSON. */
-            signal?: AbortSignal | undefined;
-            /** Main-process-only progress callback, from 0 to 100. */
-            onProgress?: ((percent: number) => void) | undefined;
-        },
-        parameters: PluginParameters
-    ): Promise<void>;
-
-    /** Encode a display raster at source resolution in the requested output format. */
-    exportImage?(
-        filePath: string,
-        outputPath: string,
-        parameters: PluginParameters,
-        scaling?: Scaling,
-        colorScale?: ColorScale
-    ): Promise<void>;
-
-    /**
-     * Write a crop of original source pixels inside the assigned directory.
-     *
-     * @param selection - Validated source-pixel rectangle, including
-     * original image dimensions.
-     * @returns The generated file path directly inside directory; never
-     * overwrite the source.
-     */
-    crop?(
-        filePath: string,
-        directory: string,
-        selection: ImageCrop,
-        parameters: PluginParameters
-    ): Promise<string>;
-
-    /**
-     * Compute statistics inside a validated source-pixel polygon.
-     *
-     * @param peakPower - Sampled whole-image peak used by relative-power
-     * scaling.
-     * @returns Numeric percentiles, a finite sample count, and whether
-     * sampling was required.
-     */
-    readRegion?(
-        filePath: string,
-        polygon: PolygonPoint[],
-        parameters: PluginParameters,
-        scaling?: Scaling,
-        peakPower?: number
-    ): RegionStatistics | Promise<RegionStatistics>;
-
-    /**
-     * Return one zero-based source pixel in the selected scaling and
-     * relative-power reference.
-     */
-    readPixel?(
-        filePath: string,
-        row: number,
-        column: number,
-        parameters: PluginParameters,
-        scaling?: Scaling,
-        peakPower?: number
-    ): PixelData | Promise<PixelData>;
-
-    /**
-     * Read a source row or column using manifest parameters and optional
-     * scaling.
-     *
-     * @returns Ordered samples whose positions are zero-based source pixel
-     * indices. Do not convert positions to meters here.
-     */
-    readSlice?(
-        filePath: string,
-        orientation: SliceOrientation,
-        index: number,
-        parameters: PluginParameters,
-        scaling?: Scaling
-    ): SliceData | Promise<SliceData>;
-
-    /**
-     * Optionally probe whether this decoder accepts the selected file
-     * before attempting a read.
-     */
-    canOpen?(
-        filePath: string,
-        parameters: PluginParameters
-    ): boolean | Promise<boolean>;
-
-    /**
-     * Return source dimensions, preview, and available scientific metadata
-     * for this file and scaling.
-     */
-    open?(
-        filePath: string,
-        parameters: PluginParameters,
-        scaling?: Scaling,
-        colorScale?: ColorScale,
-        onProgress?: (percent: number) => void
-    ): ImagePluginResult | Promise<ImagePluginResult>;
-
-    /**
-     * Execute a declared plugin action with scenario context and manifest
-     * parameters.
-     */
-    executeRibbonAction?(
-        actionId: string,
-        context: RibbonActionContext,
-        parameters: PluginParameters
-    ): RibbonActionResult | void | Promise<RibbonActionResult | void>;
-}
 
 /** A validated manifest paired with its loaded decoder implementation. */
 type LoadedPlugin = {
@@ -292,12 +154,19 @@ export class ImagePlugins {
 
     private readonly bundledDirectory: string | undefined;
 
+    private readonly developmentDirectory: string | undefined;
+
     /**
      * Configure user and optional bundled plugin directories; discovery
      * begins with reload.
      */
-    constructor(directory: string, bundledDirectory?: string) {
+    constructor(
+        directory: string,
+        bundledDirectory?: string,
+        developmentDirectory?: string
+    ) {
         this.directory = directory;
+        this.developmentDirectory = developmentDirectory;
         this.pythonService = new PluginPythonService(
             path.join(path.dirname(directory), "python-environments")
         );
@@ -333,7 +202,11 @@ export class ImagePlugins {
 
         const plugins: LoadedPlugin[] = [];
         const errors: string[] = [];
-        const entries = (await readdir(this.directory, { withFileTypes: true }))
+        const entries: {
+            entry: Pick<Dirent, "name" | "isDirectory">;
+            directory: string;
+            bundled: boolean;
+        }[] = (await readdir(this.directory, { withFileTypes: true }))
             .sort((a, b) => a.name.localeCompare(b.name))
             .map(entry => ({
                 entry,
@@ -355,6 +228,17 @@ export class ImagePlugins {
                         bundled: true
                     }))
             );
+        }
+
+        if (this.developmentDirectory) {
+            entries.unshift({
+                entry: {
+                    name: path.basename(this.developmentDirectory),
+                    isDirectory: () => true
+                },
+                directory: path.dirname(this.developmentDirectory),
+                bundled: false
+            });
         }
 
         for (const { entry, directory, bundled } of entries) {
@@ -468,10 +352,10 @@ export class ImagePlugins {
                 if (
                     relative.startsWith("..") ||
                     path.isAbsolute(relative) ||
-                    ![".ts", ".mjs"].includes(path.extname(modulePath))
+                    ![".ts", ".mjs", ".js"].includes(path.extname(modulePath))
                 ) {
                     throw new Error(
-                        "Plugin main must be a .ts or .mjs file inside its folder."
+                        "Plugin main must be a .ts, .mjs, or .js file inside its folder."
                     );
                 }
 

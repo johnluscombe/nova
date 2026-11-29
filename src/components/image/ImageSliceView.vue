@@ -267,8 +267,13 @@ import {
     type ImageLinkView,
     type ImageLinkPoint
 } from "@/types/image-link";
-import type { ImageCrop } from "@/types/crop";
-import type { PolygonDraft, PolygonPoint } from "@/types/region";
+import type {
+    ImageCrop,
+    PolygonPoint,
+    SliceOrientation,
+    PixelData
+} from "@nova/plugin-sdk";
+import type { PolygonDraft } from "@/types/region";
 import { slicePosition } from "@/utils/slice-axes";
 import ImageCropOverlay from "@/components/image/ImageCropOverlay.vue";
 import ImageMeasurementOverlay from "@/components/image/ImageMeasurementOverlay.vue";
@@ -279,14 +284,10 @@ import { axisCoordinate } from "@/types/axes";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { ImageInfo } from "@/types/image";
 import { relativeSlice } from "@/utils/linked-slices";
-import type {
-    LinkedSlicePreview,
-    SliceOrientation,
-    SliceSelection
-} from "@/types/slice";
+import type { LinkedSlicePreview, SliceSelection } from "@/types/slice";
 import { sliceAtOffset } from "@/utils/image-slice";
 import { previewPixel } from "@/utils/image-pixel";
-import type { PixelData, PixelPosition } from "@/types/pixel";
+import type { PixelPosition } from "@/types/pixel";
 
 const props = defineProps<{
     measurement?: MeasurementTool | undefined;

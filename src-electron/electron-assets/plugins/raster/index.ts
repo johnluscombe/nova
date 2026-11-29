@@ -7,11 +7,14 @@ import {
     readImageRegion
 } from "../../scientific/index.ts";
 import scientificWorker from "../../scientific/index.ts";
-import type { PluginParameters } from "../../../../src/types/image.ts";
-import type { Scaling } from "../../../../src/types/scaling.ts";
-import type { ColorScale } from "../../../../src/types/color-scale.ts";
+import type {
+    PluginParameters,
+    Scaling,
+    ColorScale,
+    ImagePlugin
+} from "@nova/plugin-sdk";
 import path from "node:path";
-import type { ImagePlugin } from "../../../image-plugins.ts";
+
 import { writeFile } from "node:fs/promises";
 
 const PREVIEW_MAX_WIDTH = 1600;

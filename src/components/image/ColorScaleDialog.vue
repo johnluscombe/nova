@@ -100,11 +100,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import {
-    colorPalettes,
-    validateColorScale,
-    type ColorScale
-} from "@/types/color-scale";
+import { colorPalettes, validateColorScale } from "@/types/color-scale";
+import type { ColorScale } from "@nova/plugin-sdk";
 
 const props = defineProps<{
     open: boolean;

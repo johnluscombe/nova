@@ -1361,3 +1361,38 @@ test("reader-provided per-pixel and per-slice coordinates are preserved and vali
             /Invalid image axes/
         );
     }));
+
+test("a compiled external development entry loads without copying into the installation", () =>
+    fixture(async directory => {
+        const development = path.join(directory, "external-dist");
+        await mkdir(development);
+        await writeFile(
+            path.join(development, "plugin.json"),
+            JSON.stringify({
+                apiVersion: 1,
+                id: "external.sdk",
+                name: "External SDK",
+                main: "index.js",
+                extensions: ["sdkdemo"]
+            })
+        );
+        await writeFile(
+            path.join(development, "index.js"),
+            'export default {open() {return {width: 1, height: 1, metadata: {External: true}};}, async readMetadata() {return {format: "json", content: "{\\"external\\":true}"};}};'
+        );
+        const source = path.join(directory, "source.sdkdemo");
+        await writeFile(source, "example");
+        const host = new ImagePlugins(
+            path.join(directory, "installed"),
+            undefined,
+            development
+        );
+        const status = await host.reload();
+        assert.deepEqual(status.errors, []);
+        assert.equal((await host.open(source)).metadata?.External, true);
+        assert.equal(
+            JSON.parse((await host.rawMetadata(source, "external.sdk")).content)
+                .external,
+            true
+        );
+    }));

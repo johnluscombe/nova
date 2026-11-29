@@ -1,6 +1,6 @@
 import { parseMetadataAxes } from "./metadata-axes.ts";
 /** sicd plugin entry; the host supplies the shared toolkit location. */
-import type { ImagePlugin } from "../../../image-plugins.ts";
+import type { ImagePlugin } from "@nova/plugin-sdk";
 
 let implementation: ImagePlugin;
 

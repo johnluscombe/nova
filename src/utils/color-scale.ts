@@ -1,4 +1,5 @@
-import { validateColorScale, type ColorScale } from "../types/color-scale";
+import { validateColorScale } from "../types/color-scale";
+import type { ColorScale } from "@nova/plugin-sdk";
 
 /** Interpolate RGB stops at a normalized position, clipping to the palette endpoints. */
 export function paletteColor(colors: string[], fraction: number): number[] {

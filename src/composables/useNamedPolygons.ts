@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from "vue";
 import type { ImageWindow } from "@/types/image-window";
-import { validatePolygon, type PolygonPoint } from "@/types/region";
+import { validatePolygon } from "@/types/region";
+import type { PolygonPoint } from "@nova/plugin-sdk";
 
 /** Manage per-window polygon libraries; statistics and scenario saving stay with the workspace. */
 export function useNamedPolygons(

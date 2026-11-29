@@ -1,6 +1,5 @@
 /** Demonstrate the host Python API without importing Nova's internal implementation files. */
-import type { ImagePlugin } from "../../../src-electron/image-plugins";
-import type { PluginPythonAPI } from "../../../src-electron/plugin-python";
+import type { ImagePlugin, PluginPythonAPI } from "@nova/plugin-sdk";
 
 let python: PluginPythonAPI;
 

@@ -1,7 +1,7 @@
 import { open } from "node:fs/promises";
 import path from "node:path";
 import { videoFormat } from "../../video-formats.ts";
-import type { ImagePlugin } from "../../../image-plugins.ts";
+import type { ImagePlugin } from "@nova/plugin-sdk";
 
 export default {
     /** Inspect a container header without reading or copying the entire video into memory. */

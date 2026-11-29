@@ -1,0 +1,93 @@
+# Developing Nova and external plugins
+
+The public TypeScript API now lives in the independent `nova-plugin-sdk` repo.
+Nova and built-in/example plugins import it through `@nova/plugin-sdk`. Host type
+modules re-export extracted contracts for internal compatibility; they no longer
+define a second copy. UI-only state and host validators remain in Nova.
+
+```text
+Documents/
+  nova/                  # Application and built-in plugins
+  nova-plugin-sdk/       # Public declarations and contract type tests
+  nova-plugin-example/   # Independent example, Python worker, and tests
+```
+
+The sibling repositories are initialized locally with no remote or commits made
+by the extraction. They can be reviewed and assigned remote repositories later.
+Nothing has been published. Their CI workflows build/test independently.
+
+## Dependency and packaging boundary
+
+This first SDK release is **types only**. It has no Electron, Vue, Quasar, or Nova
+runtime imports. Python services and the scientific factory remain host-injected
+through `initialize(context)`. `python/provider.pyi` documents the structural
+provider contract and is not a runtime Python dependency. The scientific factory
+is still tied to the Nova host release; independent toolkit version negotiation
+is not implemented in this extraction.
+
+Until the SDK is published, Nova and the external example pin
+`vendor/nova-plugin-sdk-0.1.0.tgz` as a development dependency. Their lockfiles
+record its integrity. A normal `npm ci` therefore needs no sibling checkout and
+no unpublished registry package. Compiled plugin entries contain no SDK runtime
+import. After publication, replace the archive dependency with a pinned SDK
+release and retain package-isolation tests.
+
+## Work on the SDK
+
+In `nova-plugin-sdk`, run `npm ci`, `npm run build`, and `npm test`. The latter
+checks valid plugin implementations and rejects invalid manifests/metadata with
+TypeScript negative tests. Review public contracts before changing them and bump
+the SDK version for changed packages. Manifest `apiVersion: 1` and SDK semantic
+versions serve different purposes; sharing an API number alone is not a blanket
+compatibility guarantee.
+
+From Nova, run `npm run sdk:refresh` to test/build/pack the adjacent SDK and update
+Nova's archive dependency/lockfile. An alternate SDK checkout can be passed as an
+argument. This runs code in that trusted SDK checkout and writes its build output.
+Retain old archive versions only while they are still referenced.
+
+For temporary direct source development, run
+`npm install --no-save --package-lock=false ../nova-plugin-sdk` in Nova or a plugin
+repo and rebuild the SDK after edits. This is local-only; do not commit a changed
+lockfile pointing outside the repository. Run `npm ci` to restore the pinned
+archive. Packaging the SDK and installing its archive remains the release check.
+
+## Work on the example plugin
+
+In `nova-plugin-example`, run `npm ci` and `npm test`. The build compiles TypeScript
+and copies plugin.json and reader.py to dist. `npm run watch` watches TypeScript;
+re-run `npm run build` after changing resource files. The plugin has no imports
+from a Nova checkout and uses only Python's standard library.
+
+In Nova:
+
+```sh
+NOVA_DEV_PLUGINS_DIRECTORY=../nova-plugin-example/dist npm run dev
+```
+
+The variable names a **single plugin entry directory**, containing its manifest.
+It is honored only in development mode. Nova keeps loading installed/built-in
+plugins and tries this development entry first. Use unique plugin IDs while
+developing; a duplicate user-installed ID is reported as a conflict.
+
+Development preferences use an isolated `Nova-development` profile. Override it
+with `NOVA_DEV_PROFILE=/absolute/path`. Restart Nova after updating an already
+loaded plugin module; file watching/hot module reload is not implemented.
+
+## Test the real host
+
+From Nova:
+
+```sh
+NOVA_EXTERNAL_PLUGIN=../nova-plugin-example/dist npm run test:e2e -- tests/e2e/plugins/external-sdk.spec.ts
+```
+
+This opt-in test installs the compiled artifact into a fresh temporary profile,
+opens a generated example.sdkdemo, invokes the real injected Python service, and
+checks summary/raw metadata. It does not use the development-directory override,
+so it also verifies installation-style loading. Without the environment variable,
+this test is explicitly skipped and the rest of Nova's CI remains self-contained.
+
+Nova's regular unit tests also exercise compiled .js entry discovery through the
+development directory. Existing user and bundled reader workflows remain covered
+by their normal suites.

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { measureImage } from "../../../src/utils/measurement";
-import type { ImageAxes } from "../../../src/types/axes";
+import type { ImageAxes } from "@nova/plugin-sdk";
 
 const axes: ImageAxes = {
     row: { label: "Down range", unit: "m", origin: 1000000, spacing: -2 },

@@ -93,9 +93,9 @@
 
 <script setup lang="ts">
 import AxisChoiceButton from "./AxisChoiceButton.vue";
-import type { AxisOption, AxisSelection } from "@/types/axes";
+import type { AxisOption, AxisSelection, ImageAxes } from "@nova/plugin-sdk";
 import { computed } from "vue";
-import { axisTicks, type ImageAxes } from "@/types/axes";
+import { axisTicks } from "@/types/axes";
 
 const props = defineProps<{
     axes: ImageAxes;

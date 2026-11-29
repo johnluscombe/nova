@@ -1,4 +1,10 @@
-import { isAxisSelection, type AxisSelection } from "./axes";
+import { isAxisSelection } from "./axes";
+import type {
+    AxisSelection,
+    ColorScale,
+    PolygonPoint,
+    Scaling
+} from "@nova/plugin-sdk";
 import type { MeasurementTool } from "./measurement";
 import {
     isWindowRegion,
@@ -8,14 +14,13 @@ import {
 import type { WindowArrangement, WindowLayoutState } from "./window-layout";
 import { isVideoAppearance, type VideoAppearance } from "./video-view";
 import { isImageLinkView, type ImageLinkView } from "./image-link";
-import { validateColorScale, type ColorScale } from "./color-scale";
+import { validateColorScale } from "./color-scale";
 import {
     validateNamedPolygons,
     validatePolygon,
-    type PolygonPoint,
     type NamedPolygon
 } from "./region";
-import { isScaling, type Scaling } from "./scaling";
+import { isScaling } from "./scaling";
 import type { ImageInfo } from "./image";
 
 /**

@@ -1,6 +1,6 @@
 import { axisCoordinate } from "../types/axes";
 import type { ImageInfo } from "../types/image";
-import type { SliceData, SliceOrientation } from "../types/slice";
+import type { SliceData, SliceOrientation } from "@nova/plugin-sdk";
 
 /**
  * Slice handlers return source pixel positions; display them in the image's

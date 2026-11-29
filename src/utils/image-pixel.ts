@@ -1,6 +1,6 @@
 import { isStandardImage } from "../types/image-edit";
 import type { ImageInfo } from "../types/image";
-import type { PixelData } from "../types/pixel";
+import type { PixelData } from "@nova/plugin-sdk";
 
 let cachedPath = "";
 let cachedImage: Promise<HTMLImageElement> | undefined;

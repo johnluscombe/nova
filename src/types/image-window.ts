@@ -1,7 +1,12 @@
-import type { ColorScale } from "./color-scale";
+import type {
+    ColorScale,
+    PolygonPoint,
+    RegionStatistics,
+    SliceData
+} from "@nova/plugin-sdk";
 import type { ImageInfo } from "./image";
-import type { NamedPolygon, PolygonPoint, RegionStatistics } from "./region";
-import type { SliceData, SliceSelection } from "./slice";
+import type { NamedPolygon } from "./region";
+import type { SliceSelection } from "./slice";
 import type { WindowRect, WindowRegion } from "@/utils/window-geometry";
 
 /**

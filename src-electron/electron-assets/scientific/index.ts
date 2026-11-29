@@ -1,18 +1,17 @@
 import { abortableProcess } from "./abortable-process.ts";
-import type { ColorScale } from "../../../src/types/color-scale.ts";
-import type { ImageCrop } from "../../../src/types/crop.ts";
 import type {
+    ColorScale,
+    ImageCrop,
     PolygonPoint,
-    RegionStatistics
-} from "../../../src/types/region.ts";
-import type { PixelData } from "../../../src/types/pixel.ts";
-import type { Scaling } from "../../../src/types/scaling.ts";
-import type { SliceData, SliceOrientation } from "../../../src/types/slice.ts";
-import type { ImagePlugin } from "../../image-plugins.ts";
-import type {
+    RegionStatistics,
+    PixelData,
+    Scaling,
+    SliceData,
+    SliceOrientation,
+    ImagePlugin,
     PluginParameters,
     ImagePluginResult
-} from "../../../src/types/image.ts";
+} from "@nova/plugin-sdk";
 import type { ExecFileOptionsWithStringEncoding } from "node:child_process";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";

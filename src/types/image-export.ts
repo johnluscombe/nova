@@ -1,5 +1,4 @@
-import type { ColorScale } from "./color-scale";
-import type { Scaling } from "./scaling";
+import type { ColorScale, Scaling } from "@nova/plugin-sdk";
 
 /** Source decoder and display representation used when converting an image file. */
 export interface ImageSaveOptions {

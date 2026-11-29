@@ -1,4 +1,4 @@
-import type { AxisSelection } from "../types/axes";
+import type { AxisSelection } from "@nova/plugin-sdk";
 import type { ImageInfo } from "../types/image";
 
 /** Apply per-window choices using the current reader's validated source mappings. */

@@ -1,6 +1,4 @@
-import type { ImageAxes } from "../../../../src/types/axes";
-import type { MetadataImageContext } from "../../../../src/types/metadata";
-
+import type { ImageAxes, MetadataImageContext } from "@nova/plugin-sdk";
 import {
     object,
     number,

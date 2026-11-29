@@ -32,7 +32,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, toRefs, onBeforeUnmount } from "vue";
-import type { PolygonDraft, PolygonPoint } from "@/types/region";
+import type { PolygonDraft } from "@/types/region";
+import type { PolygonPoint } from "@nova/plugin-sdk";
 import type { ImageDisplayRect } from "@/types/image-view";
 import { validatePolygon } from "@/types/region";
 

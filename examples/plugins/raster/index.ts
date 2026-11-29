@@ -1,4 +1,4 @@
-import type { ImagePlugin } from "../../../src-electron/image-plugins.ts";
+import type { ImagePlugin } from "@nova/plugin-sdk";
 import { readFile } from "node:fs/promises";
 import { nativeImage } from "electron";
 

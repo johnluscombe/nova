@@ -1,6 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
 import type { ImageWindow } from "@/types/image-window";
-import { validateColorScale, type ColorScale } from "@/types/color-scale";
+import { validateColorScale } from "@/types/color-scale";
+import type { ColorScale } from "@nova/plugin-sdk";
 import { colorizePreview } from "@/utils/color-scale";
 
 /** Own per-image color controls and discard preview work for changed or closed windows. */

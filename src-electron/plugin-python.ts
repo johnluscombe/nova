@@ -1,3 +1,9 @@
+import type {
+    PluginPythonRuntime,
+    PluginPythonOptions,
+    PluginPythonAPI,
+    PluginParameters
+} from "@nova/plugin-sdk";
 /** Main-process Python services shared by installed and bundled plugins. */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -6,61 +12,8 @@ import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { resolvePythonRuntime } from "./electron-assets/scientific/backend/python-runtime";
-import type { PluginParameters } from "../src/types/image";
 
 const execute = promisify(execFile);
-
-/** A resolved interpreter and a clean environment suitable for shell-free execution. */
-export interface PluginPythonRuntime {
-    /** Absolute interpreter path, or the explicit/development Python command. */
-    executable: string;
-
-    /** Child-process environment isolated from user Python packages and path injection. */
-    env: NodeJS.ProcessEnv;
-}
-
-/** Optional dependencies installed into a plugin-private environment on first use. */
-export interface PluginPythonOptions {
-    /** Relative requirements file inside the plugin directory; omit to share base Python. */
-    requirements?: string;
-
-    /** Change this value to refresh an otherwise cached dependency environment. */
-    environmentVersion?: string;
-}
-
-/** Shared Python API injected through a plugin's optional initialize hook. */
-export interface PluginPythonAPI {
-    /** Resolve shared Python or lazily prepare a plugin-private dependency environment. */
-    resolve(options?: PluginPythonOptions): Promise<PluginPythonRuntime>;
-
-    /** Execute a plugin-local script without a shell, preparing dependencies if requested. */
-    run(
-        script: string,
-        args?: string[],
-        options?: PluginPythonOptions & {
-            /** Execution deadline in milliseconds; defaults to two minutes. */
-            timeout?: number;
-
-            /** Maximum captured stdout/stderr bytes; defaults to 16 MiB. */
-            maxBuffer?: number;
-        }
-    ): Promise<{ stdout: string; stderr: string }>;
-}
-
-/** Services supplied once when the main-process plugin module is loaded. */
-export interface ImagePluginContext {
-    /** Stable manifest ID used to scope private dependency environments. */
-    pluginId: string;
-
-    /** Absolute installed plugin directory. */
-    directory: string;
-
-    /** Shared interpreter resolution and isolated dependency execution. */
-    python: PluginPythonAPI;
-
-    /** Importable shared scientific factory module, resolved by the application. */
-    scientific?: { module: string };
-}
 
 /** Reject references outside the plugin while allowing ordinary nested script paths. */
 async function pluginFile(directory: string, file: string): Promise<string> {

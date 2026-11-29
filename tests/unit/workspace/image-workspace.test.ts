@@ -316,13 +316,11 @@ test("release position selects the final snap target even without a matching las
 test("clearing a region ignores late statistics and restores the whole-image panel", async () => {
     const api = workspace();
     let finish:
-        | ((
-              result: import("../../../src/types/region").RegionStatistics
-          ) => void)
+        | ((result: import("@nova/plugin-sdk").RegionStatistics) => void)
         | undefined;
     const region = vi.fn(
         () =>
-            new Promise<import("../../../src/types/region").RegionStatistics>(
+            new Promise<import("@nova/plugin-sdk").RegionStatistics>(
                 resolve => {
                     finish = resolve;
                 }

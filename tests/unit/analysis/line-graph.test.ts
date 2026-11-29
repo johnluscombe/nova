@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { test, expect } from "vitest";
 import { reactive, nextTick } from "vue";
-import type { SliceData } from "../../../src/types/slice";
+import type { SliceData } from "@nova/plugin-sdk";
 import { mount } from "@vue/test-utils";
 import LineGraph from "../../../src/components/charts/LineGraph.vue";
 

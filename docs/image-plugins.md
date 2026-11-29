@@ -1,3 +1,7 @@
+> Public plugin types are imported from `@nova/plugin-sdk`. See
+> [SDK and external-plugin development](plugin-sdk-development.md) for local
+> repositories, packaged SDK dependencies, and integration tests.
+
 # Image plugins
 
 Nova ships Raster (JPG/PNG/TIFF/ENVI), Vector (SVG), Video, SICD, SIDD, CPHD, CRSD,

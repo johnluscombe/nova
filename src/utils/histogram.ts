@@ -1,7 +1,8 @@
 import { histogramBins } from "./histogram-bins";
 import type { HistogramData } from "@/types/histogram";
 import type { ImageInfo } from "@/types/image";
-import { insidePolygon, type PolygonPoint } from "@/types/region";
+import { insidePolygon } from "@/types/region";
+import type { PolygonPoint } from "@nova/plugin-sdk";
 import { previewRegionStatistics } from "./region-statistics";
 
 /** Merge adjacent native bins exactly, without reconstructing or resampling source values. */

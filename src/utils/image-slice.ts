@@ -1,5 +1,5 @@
 import type { ImageInfo } from "../types/image";
-import type { SliceData, SliceOrientation } from "../types/slice";
+import type { SliceData, SliceOrientation } from "@nova/plugin-sdk";
 
 /**
  * Read a row or column from the decoded preview and label its

@@ -70,8 +70,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { MeasurementTool } from "@/types/measurement";
-import type { PolygonPoint } from "@/types/region";
-import type { ImageAxes } from "@/types/axes";
+import type { PolygonPoint, ImageAxes } from "@nova/plugin-sdk";
 import type { ImageDisplayRect } from "@/types/image-view";
 import { validatePolygon } from "@/types/region";
 import { measureImage } from "@/utils/measurement";
