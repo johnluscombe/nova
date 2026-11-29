@@ -48,3 +48,38 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
         reader,
         sample_kind="detected" if reader.reader_type == "TIFF" else "complex",
     )
+
+
+def raw_metadata(file_path: str) -> dict:
+    """Extract embedded metadata without generating a display preview.
+
+    Args:
+        file_path: Local source product.
+    """
+    import h5py
+    from metadata_json import document
+
+    result = {}
+    with h5py.File(file_path, "r") as source:
+        result["/"] = {"attributes": dict(source.attrs)}
+
+        def visit(name: str, item: object) -> None:
+            """Describe every object without reading large image arrays.
+
+            Args:
+                name: Original HDF5 object path.
+                item: Source group or dataset.
+            """
+            entry = {"attributes": dict(item.attrs)}
+            if isinstance(item, h5py.Dataset):
+                entry.update(shape=item.shape, dtype=str(item.dtype))
+                if item.ndim < 2 and item.size <= 10000:
+                    entry["value"] = item[()]
+                else:
+                    entry["values"] = (
+                        "Not loaded: image data or large array; shape, type, and attributes shown"
+                    )
+            result[name] = entry
+
+        source.visititems(visit)
+    return document(result)

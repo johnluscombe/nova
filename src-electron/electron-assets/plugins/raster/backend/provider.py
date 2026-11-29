@@ -58,3 +58,62 @@ def open_reader(file_path: str, band: int, max_pixels: int) -> Any:
         open_geotiff(file_path, max_pixels, band)
         or tiff.TiffReader(file_path, max_pixels)
     )
+
+
+def raw_metadata(file_path: str) -> dict:
+    """Extract embedded metadata without generating a display preview.
+
+    Args:
+        file_path: Local source product.
+    """
+    from PIL import Image, ExifTags
+    from metadata_json import document
+    from raster.backend.readers.tiff import tiff_decode_guard
+
+    if Path(file_path).suffix.lower() not in (
+        ".tif",
+        ".tiff",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".gif",
+        ".bmp",
+        ".avif",
+        ".ico",
+    ):
+        from raster.backend.readers.envi import EnviReader
+
+        reader = EnviReader(file_path, 0, 1)
+        try:
+            headers = [
+                Path(name)
+                for name in reader.dataset.files
+                if Path(name).suffix.lower() == ".hdr"
+            ]
+            if len(headers) != 1:
+                raise ValueError("Could not identify the original ENVI header")
+            return {"format": "text", "content": headers[0].read_text()}
+        finally:
+            reader.close()
+    with tiff_decode_guard(), Image.open(file_path) as image:
+        exif = image.getexif()
+        result = {
+            "format": image.format,
+            "mode": image.mode,
+            "size": image.size,
+            "info": image.info,
+            "EXIF": {
+                str(k): {"name": ExifTags.TAGS.get(k, str(k)), "value": v}
+                for k, v in exif.items()
+            },
+        }
+        for key in (34665, 34853, 40965):
+            if key in exif:
+                result["EXIF"][str(key)]["IFD"] = {
+                    str(k): {"name": ExifTags.TAGS.get(k, str(k)), "value": v}
+                    for k, v in exif.get_ifd(key).items()
+                }
+        if hasattr(image, "tag_v2"):
+            result["TIFF tags"] = dict(image.tag_v2)
+    return document(result)

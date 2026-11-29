@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import {
     openScientificImage,
     cropImage,
@@ -42,6 +43,13 @@ function isNumericalRaster(filePath: string): boolean {
 }
 
 export default {
+    readMetadata: (file, parameters) =>
+        scientificWorker.readMetadata(file, {
+            ...parameters,
+            scientificProviderDirectory: fileURLToPath(
+                new URL(".", import.meta.url)
+            )
+        }),
     exportNumerical: (file, output, options, parameters) =>
         scientificWorker.exportNumerical(file, output, options, parameters),
     exportImage: (filePath, outputPath, parameters, scaling, colorScale) =>

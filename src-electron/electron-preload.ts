@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld("help", {
 } satisfies HelpAPI);
 
 contextBridge.exposeInMainWorld("images", {
+    rawMetadata: (filePath, pluginId, band) =>
+        ipcRenderer.invoke("image:raw-metadata", filePath, pluginId, band),
     onLoadProgress: callback => {
         const listener = (
             _event: Electron.IpcRendererEvent,

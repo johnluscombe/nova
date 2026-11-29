@@ -99,6 +99,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     activeScenario.value = null;
     imagesMock = {
+        rawMetadata: vi.fn(),
         edit: vi.fn(),
         editorSource: vi.fn(),
         transform: vi.fn(),

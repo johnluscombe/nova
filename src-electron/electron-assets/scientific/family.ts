@@ -40,6 +40,8 @@ export function createScientificPlugin(
                     image.supportsCrop ?? defaults.supportsCrop ?? false
             };
         },
+        readMetadata: (file, parameters) =>
+            shared.readMetadata(file, parametersFor(parameters)),
         exportNumerical: (file, output, options, parameters) =>
             shared.exportNumerical(
                 file,

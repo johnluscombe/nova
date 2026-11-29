@@ -327,7 +327,18 @@ export async function cropImage(
     return result.path;
 }
 
+/** Read plugin-owned embedded metadata without generating a preview. */
+export async function readRawMetadata(
+    filePath: string,
+    parameters: PluginParameters = {}
+) {
+    return (await executeReader(filePath, parameters, execute, [
+        "--metadata"
+    ])) as { format: "xml" | "json" | "text"; content: string };
+}
+
 export default {
+    readMetadata: readRawMetadata,
     exportNumerical: async (filePath, outputPath, options, parameters) => {
         await executeReader(
             filePath,

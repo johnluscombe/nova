@@ -51,6 +51,7 @@
                 </dd>
             </template>
         </dl>
+        <RawMetadata :image="widget.image" />
         <AttachedMetadata
             :attachments="widget.image.attachedMetadata ?? []"
             :candidates="metadataAxesCandidates(widget.image)"
@@ -64,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import RawMetadata from "./RawMetadata.vue";
 import type { ImageWindow } from "@/types/image-window";
 import AttachedMetadata from "@/components/panels/AttachedMetadata.vue";
 import { metadataAxesCandidates } from "@/utils/metadata-axes";

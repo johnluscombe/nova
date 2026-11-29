@@ -17,6 +17,13 @@ const SVG_DATA_URL_PREFIX = "data:image/svg+xml;base64,";
 const SVG_SIZE_ERROR = "SVG images must be under 16 MB.";
 
 export default {
+    async readMetadata(filePath) {
+        const source = await readFile(filePath);
+        if (source.length > SVG_MAX_SOURCE_BYTES) {
+            throw new Error(SVG_SIZE_ERROR);
+        }
+        return { format: "xml" as const, content: source.toString("utf8") };
+    },
     /**
      * Create a clipped SVG containing the original vector image at its
      * source viewport dimensions.

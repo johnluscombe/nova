@@ -210,6 +210,13 @@ export interface ImagePluginStatus {
  * Source reads and file writes run through the main process.
  */
 export interface ImageAPI {
+    /** Read embedded source metadata on demand, independently of the display summary. */
+    rawMetadata(
+        filePath: string,
+        pluginId: string,
+        band?: number
+    ): Promise<{ format: "xml" | "json" | "text"; content: string }>;
+
     /** Open a one-based source band/measurement without modifying its source file. */
     selectBand(
         filePath: string,

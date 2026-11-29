@@ -77,3 +77,34 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
         crop_extension=".sicd",
         crop=write_crop,
     )
+
+
+def raw_metadata(file_path: str) -> dict:
+    """Extract embedded metadata without generating a display preview.
+
+    Args:
+        file_path: Local source product.
+    """
+    from sarpy.io.complex.sicd import SICDDetails
+    from metadata_json import document
+
+    details = SICDDetails(file_path)
+    try:
+        extensions = []
+        for i in range(len(details.des_segment_sizes)):
+            payload = details.get_des_bytes(i)
+            try:
+                extensions.append(payload.decode("utf8"))
+            except UnicodeDecodeError:
+                extensions.append(payload)
+        return document(
+            {
+                "NITF file header": details.nitf_header.to_json(),
+                "Image headers": [
+                    header.to_json() for header in details.img_headers
+                ],
+                "Data extensions": extensions,
+            }
+        )
+    finally:
+        details.close()

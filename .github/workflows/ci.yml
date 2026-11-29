@@ -71,6 +71,7 @@ jobs:
                   python tests/unit/python/uavsar-reader.test.py
                   python tests/unit/python/cphd-reader.test.py
                   python tests/unit/python/crsd-reader.test.py
+                  python tests/unit/python/raw-metadata.test.py
                   python tests/unit/python/product-variations.test.py
                   python tests/unit/python/crop.test.py
                   python tests/unit/python/export.test.py

@@ -798,3 +798,26 @@ path distances are cumulative ECEF segment lengths. Defaults favor valid elapsed
 transmit time. The provider uses exact nonuniform tables up to 32,768 vectors;
 larger channels offer index and verified regular time axes to bound worker output.
 This limit is reported in image metadata. See the manual for definitions and UI use.
+
+### Raw embedded metadata
+
+The Metadata panel's **Raw source metadata** button opens a large dialog and loads source metadata on
+demand, separately from the scalar summary. JSON and XML are indented for display; XML strings inside JSON appear as separate documents. Source content remains unchanged. The header and footer stay fixed while the dialog body scrolls. Plugins can implement
+`readMetadata(filePath, parameters)` returning `{ format: "xml" | "json" | "text",
+content: string }`. The host requires an already opened source and caps displayed
+content at 16 MB. Unsupported readers show an explicit unavailable message.
+
+Scientific providers implement `raw_metadata(file_path)` in `backend/provider.py`.
+The shared worker dispatches this operation without rendering a preview. CPHD and
+CRSD expose their embedded XML; SICD/SIDD expose NITF file/image headers and all
+data extensions (including associated XML); UAVSAR exposes its annotation.
+Raster exposes Pillow tags/EXIF or the original ENVI header; Capella exposes TIFF
+metadata namespaces. SVG exposes source XML. Video container metadata extraction
+is not currently implemented.
+
+NISAR exposes the HDF5 object hierarchy, attributes, dataset types/shapes, and
+small scalar/one-dimensional metadata values. Image arrays and arrays over 10,000
+elements are explicitly marked as not loaded. This view does not load CPHD/CRSD
+binary PVP values or signal samples. Binary metadata is represented as base64
+rather than silently discarded. These are source structures, not additional
+interpreted summary fields.

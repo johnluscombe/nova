@@ -172,3 +172,20 @@ def recognizes_source(file_path: PathInput) -> bool:
         if module.matches(str(file_path)):
             return True
     return False
+
+
+def raw_metadata(file_path: PathInput) -> dict:
+    """Read source metadata through the selected provider's own extractor.
+
+    Args:
+        file_path: Local source file whose metadata is requested.
+    """
+    if _provider_directory is None:
+        raise ValueError("A metadata provider must be selected")
+    file = _provider_directory / "backend/provider.py"
+    spec = importlib.util.spec_from_file_location("nova_raw_metadata", file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if not hasattr(module, "raw_metadata"):
+        raise ValueError("Raw metadata is unavailable for this reader")
+    return module.raw_metadata(str(file_path))

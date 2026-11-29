@@ -73,7 +73,11 @@ def dispatch(argv: list[str]) -> JsonValue:
         argv: Worker arguments, including executable script and source path.
     """
 
-    if len(argv) == 3 and argv[2] == "--identify":
+    if len(argv) == 3 and argv[2] == "--metadata":
+        from readers.registry import raw_metadata
+
+        result = raw_metadata(argv[1])
+    elif len(argv) == 3 and argv[2] == "--identify":
         from readers import identify_image
 
         result = identify_image(argv[1])

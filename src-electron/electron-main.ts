@@ -538,6 +538,13 @@ async function createWindow() {
             })
     );
     mainWindow.webContents.ipc.handle(
+        "image:raw-metadata",
+        (_event, filePath: string, pluginId: string, band?: number) =>
+            documentAction(() =>
+                imagePlugins.rawMetadata(filePath, pluginId, band)
+            )
+    );
+    mainWindow.webContents.ipc.handle(
         "image:pixel",
         (
             _event,

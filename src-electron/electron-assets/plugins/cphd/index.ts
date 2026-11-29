@@ -16,6 +16,7 @@ export default {
         implementation = createScientificPlugin("cphd", "CPHD channel");
         await implementation.initialize?.(context);
     },
+    readMetadata: (...args) => implementation.readMetadata!(...args),
     open: (...args) => implementation.open!(...args),
     canOpen: (...args) => implementation.canOpen!(...args),
     exportNumerical: (...args) => implementation.exportNumerical!(...args),

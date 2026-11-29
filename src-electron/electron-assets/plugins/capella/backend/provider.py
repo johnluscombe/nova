@@ -46,3 +46,33 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
         reader,
         sample_kind="detected" if reader.reader_type == "TIFF" else "complex",
     )
+
+
+def raw_metadata(file_path: str) -> dict:
+    """Extract embedded metadata without generating a display preview.
+
+    Args:
+        file_path: Local source product.
+    """
+    import rasterio
+    from metadata_json import document
+
+    with rasterio.open(file_path) as source:
+        result = {
+            "profile": dict(source.profile),
+            "tags": {
+                ns or "default": source.tags(ns=ns)
+                for ns in [None, *source.tag_namespaces()]
+            },
+            "bands": {
+                str(i): {
+                    "tags": {
+                        ns or "default": source.tags(i, ns=ns)
+                        for ns in [None, *source.tag_namespaces(i)]
+                    },
+                    "description": source.descriptions[i - 1],
+                }
+                for i in range(1, source.count + 1)
+            },
+        }
+    return document(result)

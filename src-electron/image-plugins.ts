@@ -48,6 +48,12 @@ type ImagePluginResult = ViewerImagePluginResult;
  * operations advertise source-data capabilities.
  */
 export interface ImagePlugin {
+    /** Return embedded source metadata without reading image sample arrays. */
+    readMetadata?(
+        filePath: string,
+        parameters: PluginParameters
+    ): Promise<{ format: "xml" | "json" | "text"; content: string }>;
+
     /** Interpret optional sidecar coordinates without adding format knowledge to the renderer. */
     interpretMetadataAxes?(
         value: unknown,
@@ -495,6 +501,8 @@ export class ImagePlugins {
                         typeof module.default.exportNumerical !== "function") ||
                     (module.default.readRegion !== undefined &&
                         typeof module.default.readRegion !== "function") ||
+                    (module.default.readMetadata !== undefined &&
+                        typeof module.default.readMetadata !== "function") ||
                     (module.default.readPixel !== undefined &&
                         typeof module.default.readPixel !== "function") ||
                     (module.default.readSlice !== undefined &&
@@ -795,10 +803,33 @@ export class ImagePlugins {
         return result;
     }
 
-    /**
-     * Validate source pixel bounds and scaling before reading a value from
-     * the owning plugin.
-     */
+    /** Read embedded metadata only for an opened source, with bounded display output. */
+    async rawMetadata(filePath: string, pluginId: string, band?: number) {
+        const image = this.openedImages.get(
+            JSON.stringify([filePath, pluginId])
+        );
+        const plugin = this.plugins.find(item => item.manifest.id === pluginId);
+        if (!image || !plugin?.implementation.readMetadata) {
+            throw new Error("Raw metadata is unavailable for this reader.");
+        }
+        const result = await plugin.implementation.readMetadata(
+            filePath,
+            rasterParameters(plugin.manifest.parameters, band)
+        );
+        if (
+            !result ||
+            !["xml", "json", "text"].includes(result.format) ||
+            typeof result.content !== "string" ||
+            Buffer.byteLength(result.content) > 16 * 1024 * 1024
+        ) {
+            throw new Error(
+                "Reader returned invalid metadata or metadata exceeds the 16 MB display limit."
+            );
+        }
+        return result;
+    }
+
+    /** Validate source pixel bounds and scaling before reading from the owning plugin. */
     async readPixel(
         filePath: string,
         pluginId: string,

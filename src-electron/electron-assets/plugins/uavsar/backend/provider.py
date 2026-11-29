@@ -31,3 +31,15 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
     from readers.uavsar import UavsarReader
 
     return UavsarReader(file_path, band, max_pixels)
+
+
+def raw_metadata(file_path: str) -> dict:
+    """Extract embedded metadata without generating a display preview.
+
+    Args:
+        file_path: Local source product.
+    """
+    from readers.uavsar import find_annotation
+
+    annotation, _, _, _ = find_annotation(Path(file_path).resolve())
+    return {"format": "text", "content": annotation.read_text()}

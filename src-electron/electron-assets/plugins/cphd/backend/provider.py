@@ -35,3 +35,21 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
 
     reader = cphd.open_reader(file_path, band)
     return SourceAdapter(reader)
+
+
+def raw_metadata(file_path: str) -> dict:
+    """Extract embedded metadata without generating a display preview.
+
+    Args:
+        file_path: Local source product.
+    """
+    from sarpy.io.phase_history.cphd import CPHDDetails
+
+    details = CPHDDetails(file_path)
+    try:
+        return {
+            "format": "xml",
+            "content": details.get_cphd_bytes().decode("utf8"),
+        }
+    finally:
+        details.close()
