@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 from enums import ReaderType
+from .cphd_compression import decompress_signal
 
 if TYPE_CHECKING:
     from contracts import (
@@ -50,6 +53,12 @@ def cphd_metadata(
 
         if value is not None:
             result[label] = str(value)
+
+    compression = getattr(
+        getattr(metadata, "Data", None), "SignalCompressionID", None
+    )
+    if compression is not None:
+        result["Signal compression"] = str(compression)
 
     channels = getattr(getattr(metadata, "Data", None), "Channels", None)
 
@@ -101,7 +110,15 @@ class CphdChannelReader:
             reader: Raw SarPy reader; ownership transfers after successful validation.
             channel: One-based channel selection, independent for each worker request.
         """
-        sizes = reader.get_data_size_as_tuple()
+        compression = getattr(
+            reader.cphd_meta.Data, "SignalCompressionID", None
+        )
+        channels = getattr(reader.cphd_meta.Data, "Channels", None)
+        sizes = (
+            tuple((entry.NumVectors, entry.NumSamples) for entry in channels)
+            if compression is not None
+            else reader.get_data_size_as_tuple()
+        )
         if type(channel) is not int or channel < 1 or channel > len(sizes):
             raise ValueError("CPHD channel is outside the available range")
         self.reader = reader
@@ -117,6 +134,45 @@ class CphdChannelReader:
             else f"Channel {index + 1}"
             for index in range(len(sizes))
         ]
+
+        self._signal_file = None
+        self._signal = None
+        if compression is not None:
+            entry = channels[self.channel_index]
+            dtype = {"CF8": ">f4", "CI4": ">i2", "CI2": "i1"}.get(
+                self.cphd_meta.Data.SignalArrayFormat
+            )
+            if dtype is None or any(value < 1 for value in self.size):
+                raise ValueError(
+                    "Invalid CPHD compressed signal format or dimensions"
+                )
+            if (
+                entry.SignalArrayByteOffset < 0
+                or entry.CompressedSignalSize is None
+                or entry.SignalArrayByteOffset + entry.CompressedSignalSize
+                > reader.cphd_header.SIGNAL_BLOCK_SIZE
+            ):
+                raise ValueError(
+                    "CPHD compressed channel exceeds the signal block"
+                )
+            self._signal_file = decompress_signal(
+                reader.cphd_details.file_name,
+                reader.cphd_header.SIGNAL_BLOCK_BYTE_OFFSET
+                + entry.SignalArrayByteOffset,
+                entry.CompressedSignalSize,
+                self.size[0] * self.size[1] * 2 * np.dtype(dtype).itemsize,
+                compression,
+            )
+            try:
+                self._signal = np.memmap(
+                    self._signal_file,
+                    dtype=dtype,
+                    mode="r",
+                    shape=(*self.size, 2),
+                )
+            except BaseException:
+                self._signal_file.close()
+                raise
 
     def get_data_size_as_tuple(self) -> tuple[tuple[int, int], ...]:
         """Return only the selected channel dimensions, including unequal channel grids."""
@@ -137,6 +193,16 @@ class CphdChannelReader:
             raise ValueError(
                 "Selected CPHD channel reads require image index zero"
             )
+        if self._signal is not None:
+            raw = self._signal[rows, columns, :]
+            samples = raw[..., 0].astype(np.complex64)
+            samples.imag = raw[..., 1]
+            factors = self.reader.read_pvp_variable(
+                "AmpSF", self.channel_index, rows
+            )
+            if factors is not None:
+                samples *= np.asarray(factors, dtype=np.float32)[:, np.newaxis]
+            return np.squeeze(samples) if squeeze else samples
         return self.reader.read(
             rows, columns, index=self.channel_index, squeeze=squeeze
         )
@@ -159,11 +225,19 @@ class CphdChannelReader:
 
     def close(self) -> None:
         """Release the underlying CPHD file and signal mappings."""
-        self.reader.close()
+        try:
+            if self._signal is not None:
+                self._signal._mmap.close()
+                self._signal = None
+            if self._signal_file is not None:
+                self._signal_file.close()
+                self._signal_file = None
+        finally:
+            self.reader.close()
 
 
 def open_reader(file_path: PathInput, channel: int = 1) -> Reader:
-    """Open one CPHD channel and reject unsupported compressed signal arrays.
+    """Open one CPHD channel, decoding supported lossless signal streams when needed.
 
     Args:
         file_path: Local source product path; the input is never overwritten.
@@ -171,10 +245,8 @@ def open_reader(file_path: PathInput, channel: int = 1) -> Reader:
     """
     from sarpy.io.phase_history.cphd import CPHDReader
 
-    reader = CPHDReader(file_path)
+    reader = CPHDReader(str(file_path))
     try:
-        if getattr(reader.cphd_meta.Data, "SignalCompressionID", None):
-            raise ValueError("Compressed CPHD signal arrays are not supported")
         return CphdChannelReader(reader, channel)
     except Exception:
         reader.close()

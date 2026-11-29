@@ -697,3 +697,35 @@ Product-specific creation settings, types, and renderer workflows live under
 `electron-assets/scientific/types` and `electron-assets/scientific/composables`.
 The community workspace does not import or expose these retained creation tools.
 Shared `src` code consumes generic capabilities, labels, and coordinate mappings.
+
+### Lossless compressed CPHD signals
+
+The CPHD plugin decodes a single lossless stream per channel when
+`Data.SignalCompressionID` names one of these codecs (case insensitive):
+
+| Identifier               | Payload                       |
+| ------------------------ | ----------------------------- |
+| `GZIP`, `GZ`             | gzip-wrapped DEFLATE          |
+| `ZLIB`                   | zlib-wrapped DEFLATE          |
+| `DEFLATE`, `RAW-DEFLATE` | Raw DEFLATE without a wrapper |
+| `BZIP2`, `BZ2`           | bzip2 stream                  |
+| `XZ`, `LZMA`             | XZ or legacy LZMA stream      |
+
+These identifiers describe Nova's supported payload conventions; CPHD permits
+product-defined compression identifiers and does not prescribe one universal
+compression scheme. Payloads must expand to the declared `NumVectors × NumSamples`
+array of big-endian interleaved I/Q components in `CF8`, `CI4`, or `CI2` format.
+Per-vector `AmpSF` is applied just as for uncompressed channels. The metadata pane
+shows the original **Signal compression** value.
+
+Previews, scaling, pixel inspection, slices, statistics, polygons, histograms, and
+numerical export operate on decoded source samples. Only the selected channel is
+decoded, using bounded memory buffers and an OS temporary file that is removed
+when the reader closes or decoding fails. Temporary disk space must accommodate
+the channel's uncompressed I/Q byte count. Each worker request decodes its channel
+again; no persistent decompression cache is created. Source CPHD bytes are unchanged.
+
+Unknown identifiers, proprietary quantizers, multi-stream framing, and
+payloads with truncated, trailing, or incorrect expanded byte counts are rejected.
+Supporting a vendor-specific encoding requires its compression specification and a
+matching plugin decoder; the plugin does not guess codecs from payload signatures.
