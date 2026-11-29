@@ -769,6 +769,24 @@
                 <div id="help-group-label" class="ribbon-group-label">Help</div>
             </div>
             <div
+                v-if="development && activeTab === 'home'"
+                class="ribbon-group"
+                role="group"
+                aria-labelledby="developer-group-label">
+                <div class="ribbon-actions">
+                    <q-btn
+                        flat
+                        stack
+                        no-caps
+                        icon="code"
+                        label="Developer Tools"
+                        @click="openDeveloperTools" />
+                </div>
+                <div id="developer-group-label" class="ribbon-group-label">
+                    Developer
+                </div>
+            </div>
+            <div
                 v-for="group in extraGroups"
                 :key="group.key"
                 class="ribbon-group"
@@ -843,6 +861,12 @@ const props = defineProps<{
     scalingState: ScalingState;
 }>();
 const { imageContext, pluginStatus } = toRefs(props);
+const development = import.meta.env.DEV;
+
+/** Open the native inspector on demand through the development-gated IPC handler. */
+async function openDeveloperTools() {
+    await window.windowControls?.openDeveloperTools();
+}
 
 defineEmits<{
     measure: [tool: MeasurementTool | undefined];

@@ -218,6 +218,7 @@ contextBridge.exposeInMainWorld("images", {
 
 contextBridge.exposeInMainWorld("windowControls", {
     platform: process.platform,
+    openDeveloperTools: () => ipcRenderer.invoke("window:developer-tools"),
     getState: () => ipcRenderer.invoke("window:state"),
     minimize: () => ipcRenderer.invoke("window:minimize"),
     toggleMaximize: () => ipcRenderer.invoke("window:toggle-maximize"),

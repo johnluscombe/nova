@@ -14,6 +14,9 @@ export interface WindowControlsAPI {
     /** Node platform identifier used to choose native title-bar conventions. */
     readonly platform: string;
 
+    /** Open Electron Developer Tools when running the development server. */
+    openDeveloperTools(): Promise<void>;
+
     /**
      * Read the native maximization and full-screen state.
      */

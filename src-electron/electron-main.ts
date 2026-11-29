@@ -175,6 +175,11 @@ async function createWindow() {
         return windowState();
     });
     mainWindow.webContents.ipc.handle("window:close", () => mainWindow.close());
+    mainWindow.webContents.ipc.handle("window:developer-tools", () => {
+        if (import.meta.env.QUASAR_DEV) {
+            mainWindow.webContents.openDevTools();
+        }
+    });
 
     let helpWindow: BrowserWindow | undefined;
 
@@ -1421,11 +1426,8 @@ async function createWindow() {
         await mainWindow.loadFile("index.html");
     }
 
-    if (import.meta.env.QUASAR_DEBUG) {
-        // if on DEV or Production with debug enabled
-        mainWindow.webContents.openDevTools();
-    } else {
-        // we're on production; no access to devtools pls
+    if (!import.meta.env.QUASAR_DEV) {
+        // Keep Developer Tools unavailable in production builds.
         mainWindow.webContents.on("devtools-opened", () => {
             mainWindow?.webContents.closeDevTools();
         });

@@ -48,6 +48,7 @@ function controls() {
     const unsubscribe = vi.fn();
     const api = {
         platform: "win32",
+        openDeveloperTools: vi.fn(async () => {}),
         getState: vi.fn(async () => ({ maximized: false, fullscreen: false })),
         minimize: vi.fn(async () => {}),
         close: vi.fn(async () => {}),

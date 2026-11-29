@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import type { Component } from "vue";
 import Ribbon from "../../../src/components/application/ScenarioRibbon.vue";
@@ -139,6 +139,30 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
     };
 
     try {
+        const openDeveloperTools = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal("windowControls", { openDeveloperTools });
+        expect(
+            wrapper.find('[aria-labelledby="developer-group-label"]').exists()
+        ).toBe(true);
+        await click("Developer Tools");
+        expect(openDeveloperTools).toHaveBeenCalledOnce();
+
+        vi.stubEnv("DEV", false);
+        const production = mount(Ribbon, {
+            props: wrapper.props(),
+            global: { stubs, directives: { "close-popup": () => {} } }
+        });
+        try {
+            expect(
+                production
+                    .find('[aria-labelledby="developer-group-label"]')
+                    .exists()
+            ).toBe(false);
+        } finally {
+            production.unmount();
+            vi.unstubAllEnvs();
+        }
+
         for (const [label, event] of [
             ["New", "newScenario"],
             ["Open", "openScenario"],
@@ -246,5 +270,7 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
         ).toBe(true);
     } finally {
         wrapper.unmount();
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
     }
 });
