@@ -8,10 +8,13 @@ import numpy as np
 
 from enums import ReaderType
 from .cphd_compression import decompress_signal
+from .cphd_coordinates import sample_axis
+from .cphd_vector_axes import vector_options
 
 if TYPE_CHECKING:
     from contracts import (
         ImageAxes,
+        ImageAxis,
         JsonObject,
         Samples,
         Metadata,
@@ -43,6 +46,8 @@ def cphd_metadata(
     )
     fields = {
         "Collector": f"{collection}.CollectorName",
+        "Collection type": f"{collection}.CollectType",
+        "Illuminator": f"{collection}.IlluminatorName",
         "Collection": f"{collection}.CoreName",
         "Classification": f"{collection}.Classification",
         "Domain": "Global.DomainType",
@@ -147,6 +152,9 @@ class CphdChannelReader:
             for index in range(len(sizes))
         ]
 
+        self._vector_options = None
+        self._axes_cache = None
+        self._axes_checked = False
         self._signal_file = None
         self._signal = None
         if compression is not None:
@@ -221,18 +229,159 @@ class CphdChannelReader:
 
     def metadata(self) -> Metadata:
         """Report the selected channel identity without changing the source metadata tree."""
-        return {
+        result = {
             **cphd_metadata(self.cphd_meta, self.channel_index),
             "CPHD version": self.reader.cphd_details.cphd_version,
         }
+        from .cphd_vector_axes import MAX_COORDINATE_VALUES
+
+        if self.size[0] > MAX_COORDINATE_VALUES:
+            result["Vector coordinate choices"] = (
+                "Large channel: index and regular elapsed-time coordinates only; "
+                f"exact nonuniform time/path/angle tables are limited to {MAX_COORDINATE_VALUES:,} vectors."
+            )
+        return result
+
+    def sample_coordinates(self, rows: slice) -> tuple[Samples, Samples] | None:
+        """Read sample-zero coordinates and increments without allocating the entire PVP block.
+
+        Args:
+            rows: Selected source-vector range.
+        """
+        origins = self.reader.read_pvp_variable("SC0", self.channel_index, rows)
+        spacings = self.reader.read_pvp_variable(
+            "SCSS", self.channel_index, rows
+        )
+        if origins is None or spacings is None:
+            return None
+        return origins, spacings
+
+    def slice_axis(self, orientation: str, index: int) -> ImageAxis | None:
+        """Provide the selected vector's true sample mapping for a horizontal slice.
+
+        Args:
+            orientation: Horizontal sample line or vertical vector line.
+            index: Fixed source row or column for this slice.
+        """
+        if orientation != "horizontal":
+            return self.axes()["row"]
+        coordinates = self.sample_coordinates(slice(index, index + 1))
+        if coordinates is None:
+            return None
+        origins, spacings = coordinates
+        return sample_axis(
+            self.cphd_meta.Global.DomainType,
+            float(origins[0]),
+            float(spacings[0]),
+            self.size[1],
+        )
+
+    def pixel_coordinates(self, row: int, column: int) -> list[JsonObject]:
+        """Return the hovered sample's coordinate using its own vector's PVPs.
+
+        Args:
+            row: Zero-based source vector.
+            column: Zero-based source sample.
+        """
+        coordinates = []
+        for option in self.vector_coordinate_options():
+            axis = option["axis"]
+            value = (
+                axis["values"][row]
+                if "values" in axis
+                else axis["origin"] + row * axis["spacing"]
+            )
+            coordinates.append(
+                {
+                    "axisId": option["id"],
+                    "dimension": "row",
+                    "label": axis["label"],
+                    "unit": axis["unit"],
+                    "value": value,
+                }
+            )
+        axis = self.slice_axis("horizontal", row)
+        if axis is not None:
+            coordinates.append(
+                {
+                    "axisId": "sample",
+                    "dimension": "column",
+                    "label": axis["label"],
+                    "unit": axis["unit"],
+                    "value": axis["origin"] + column * axis["spacing"],
+                }
+            )
+        return coordinates
+
+    def vector_coordinate_options(self) -> list[JsonObject]:
+        """Cache metadata-backed choices for the selected source channel."""
+        if self._vector_options is None:
+            self._vector_options = vector_options(
+                self.reader, self.channel_index, self.size[0]
+            )
+        return self._vector_options
 
     def axes(self) -> ImageAxes | None:
-        """Keep vector/sample indices distinct from formed-image spatial coordinates."""
-        return image_axes()
+        """Use a physical sample axis only when every vector has an identical valid mapping."""
+        if self._axes_checked:
+            return self._axes_cache
+        axes = image_axes()
+        options = self.vector_coordinate_options()
+        if options:
+            axes["row"] = options[0]["axis"]
+        first = self.sample_coordinates(slice(0, 1))
+        axis = self.slice_axis("horizontal", 0) if first is not None else None
+        if axis is not None:
+            origin, spacing = first[0][0], first[1][0]
+            for start in range(0, self.size[0], 65536):
+                coordinates = self.sample_coordinates(
+                    slice(start, min(start + 65536, self.size[0]))
+                )
+                if coordinates is None or not (
+                    np.all(coordinates[0] == origin)
+                    and np.all(coordinates[1] == spacing)
+                ):
+                    axis = None
+                    break
+        if axis is not None:
+            axes["column"] = axis
+        self._axes_cache = axes
+        self._axes_checked = True
+        return axes
 
     def output_info(self) -> JsonObject:
         """Advertise channel choices through the shared one-based source selector."""
         return {
+            "axisOptions": {
+                "row": [
+                    {
+                        "id": "index",
+                        "axis": {
+                            "label": "Vector index",
+                            "unit": "pixel",
+                            "origin": 0,
+                            "spacing": 1,
+                        },
+                    },
+                    *self.vector_coordinate_options(),
+                ],
+                "column": [
+                    {
+                        "id": "index",
+                        "axis": {
+                            "label": "Sample index",
+                            "unit": "pixel",
+                            "origin": 0,
+                            "spacing": 1,
+                        },
+                    },
+                    *(
+                        [{"id": "sample", "axis": self.axes()["column"]}]
+                        if self.axes()["column"]["unit"] != "pixel"
+                        else []
+                    ),
+                ],
+            },
             "rasterBand": self.channel_index + 1,
             "rasterBandCount": len(self.channel_names),
             "rasterBandNames": self.channel_names,

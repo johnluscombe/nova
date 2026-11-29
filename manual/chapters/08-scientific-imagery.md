@@ -252,9 +252,16 @@ clears custom colors. A changed grid size also clears incompatible polygon
 selections. Existing slice windows retain the channel from which they were
 created.
 
-Axes remain vector/sample indices, not formed-image range/azimuth coordinates.
-Compressed signal arrays remain unsupported. Channel selection does not add
-image formation controls to Community.
+The vector axis defaults to elapsed transmit time when valid per-vector times are available,
+otherwise another supported coordinate or an index. When every vector shares valid `SC0`/`SCSS`
+coordinates, the sample axis shows Frequency for FX or Relative arrival time for
+TOA, using readable frequency/time units. Otherwise it stays Sample. Pixel Values
+and horizontal slices use the selected vector’s coordinates when available, even
+if they vary across the image. Missing or invalid mappings retain indices. These
+coordinates are not formed-image range/azimuth coordinates or inferred distances.
+Legacy 0.3 coordinate fields currently retain sample indices.
+Supported lossless compressed signal streams are described below. Channel
+selection does not add image formation controls to Community.
 
 ### Lossless compressed CPHD signals
 
@@ -287,3 +294,38 @@ Unknown identifiers, proprietary quantizers, multi-stream framing, and
 payloads with truncated, trailing, or incorrect expanded byte counts are rejected.
 Supporting a vendor-specific encoding requires its compression specification and a
 matching plugin decoder; the plugin does not guess codecs from payload signatures.
+
+### Choosing axis coordinates
+
+Enable **Image → View → Axes**, then click a label with a chevron to open its
+coordinate menu. **Vector index** and **Sample index** are zero-based; physical
+choices appear only when supported by valid metadata. Changes affect labels,
+pixel inspection, and existing/new slice graphs without resampling or reordering
+image pixels. Selections are independent per image window and are saved with the
+scenario, including when switching channels.
+
+The vector-axis choices include:
+
+- **Elapsed transmit/receive time (s):** seconds since that channel's first
+  transmit/receive event, respectively. These are separate relative references.
+- **Transmitter/receiver path distance (m):** cumulative distance along the sampled
+  ECEF platform positions, starting at zero at the first vector.
+- **Transmitter/receiver elevation at SRP (degree):** elevation of the platform
+  above the local WGS84 horizontal at each scene reference point (SRP).
+- **Transmitter/receiver azimuth at SRP (unwrapped) (degree):** clockwise from
+  local north toward east, unwrapped along the original vector order. This is a
+  continuous angle and may extend outside 0–360°.
+- **Bistatic angle at SRP (degree):** the angle between the directions from the
+  scene reference point to the transmitter and receiver; offered for bistatic
+  products with valid positions.
+
+These precisely defined angles are not a generic platform depression angle or an
+incidence-angle correction. Irregular coordinate tables retain exact values at
+source indices; the image grid stays unchanged. Exact nonuniform time, path, and
+angle choices currently support up to **32,768 vectors** per channel. Larger
+channels retain index and verified regular elapsed-time choices; Metadata explains
+this limit. Missing positions or times are never replaced with invented geometry.
+
+The sample-axis menu offers **Sample index** and **Frequency** (FX) or **Relative
+arrival time** (TOA) when the sample mapping is uniform across vectors. This
+switches coordinates only; it does not convert between signal domains.

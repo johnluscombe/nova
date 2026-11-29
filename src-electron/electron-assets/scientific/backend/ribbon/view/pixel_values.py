@@ -73,7 +73,12 @@ def pixel_image(
                 scale_samples(samples, metadata, [row], [column], scaling)[0, 0]
             )
 
+        coordinate_reader = getattr(reader, "pixel_coordinates", None)
+        coordinates = (
+            coordinate_reader(row, column) if coordinate_reader else []
+        )
         return {
+            **({"coordinates": coordinates} if coordinates else {}),
             "value": value if math.isfinite(value) else None,
             "valueLabel": SCALING_LABELS[scaling],
         }

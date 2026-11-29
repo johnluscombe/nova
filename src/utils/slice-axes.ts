@@ -11,7 +11,10 @@ export function sliceAxes(
     image: ImageInfo,
     orientation: SliceOrientation
 ): SliceData {
-    const axis = image.axes?.[orientation === "horizontal" ? "column" : "row"];
+    const dimension = orientation === "horizontal" ? "column" : "row";
+    const axis = image.axisSelection?.[dimension]
+        ? image.axes?.[dimension]
+        : (data.positionAxis ?? image.axes?.[dimension]);
 
     if (!axis) {
         return data;

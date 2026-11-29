@@ -83,7 +83,10 @@ def slice_image(
                 "Column (pixel)" if is_horizontal else "Row (pixel)"
             )
 
+        slice_axis = getattr(reader, "slice_axis", None)
+        axis = slice_axis(orientation, index) if slice_axis else None
         return {
+            **({"positionAxis": axis} if axis is not None else {}),
             "points": [
                 {
                     "position": int(position),

@@ -9,7 +9,15 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from os import PathLike
-from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, TypedDict
+from typing import (
+    Any,
+    Literal,
+    NamedTuple,
+    Protocol,
+    TypeAlias,
+    TypedDict,
+    NotRequired,
+)
 
 import numpy as np
 from enums import FormationWindow
@@ -31,12 +39,15 @@ Statistics: TypeAlias = dict[str, float | None]
 
 
 class ImageAxis(TypedDict):
-    """Affine coordinates at source pixel centers; spacing may be negative."""
+    """Affine or exact-table coordinates at original source pixel centers."""
 
     label: str
-    unit: Literal["m", "degree", "pixel", "s"]
+    unit: Literal[
+        "m", "degree", "pixel", "s", "ms", "µs", "ns", "Hz", "kHz", "MHz", "GHz"
+    ]
     origin: float
     spacing: float
+    values: NotRequired[list[float]]
 
 
 class ImageAxes(TypedDict):

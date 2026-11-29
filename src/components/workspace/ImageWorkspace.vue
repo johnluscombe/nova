@@ -218,6 +218,9 @@
                                     !isStandardImage(widget.image)
                                 "
                                 :cropping="!!widget.cropping"
+                                @axis-select="
+                                    selectAxisCoordinate(widget, $event)
+                                "
                                 @crop="cropImage(widget, $event)"
                                 @cancel-crop="widget.cropping = false"
                                 :polygon="
@@ -289,6 +292,11 @@
 </template>
 
 <script setup lang="ts">
+import {
+    applyAxisSelection,
+    chooseAxis,
+    resetAxisSelection
+} from "@/utils/axis-selection";
 import type { MeasurementTool } from "@/types/measurement";
 import { useWindowLayout } from "@/composables/useWindowLayout";
 import { regionRect } from "@/utils/window-geometry";
@@ -791,7 +799,13 @@ function toggleMetadata() {
  * this image. Existing slices retain their original source channel.
  */
 function refreshMetadataAxes(widget: ImageWindow) {
-    widget.image = resolveMetadataAxes(widget.image, widget.metadataAxesSource);
+    widget.image = applyAxisSelection(
+        resolveMetadataAxes(
+            resetAxisSelection(widget.image),
+            widget.metadataAxesSource
+        ),
+        widget.image.axisSelection
+    );
 
     for (const item of windows.value) {
         if (item.graph?.series) {
@@ -843,6 +857,15 @@ function refreshMetadataAxes(widget: ImageWindow) {
  * Apply an embedded or attached coordinate source and enable its axis
  * display.
  */
+/** Apply a reader coordinate choice and refresh existing graphs from their original indices. */
+function selectAxisCoordinate(
+    widget: ImageWindow,
+    choice: { dimension: "row" | "column"; id: string }
+) {
+    widget.image = chooseAxis(widget.image, choice.dimension, choice.id);
+    refreshMetadataAxes(widget);
+}
+
 function selectMetadataAxes(widget: ImageWindow, source: string) {
     if (
         source !== "embedded" &&
@@ -854,6 +877,7 @@ function selectMetadataAxes(widget: ImageWindow, source: string) {
     }
 
     widget.metadataAxesSource = source;
+    widget.image = resetAxisSelection(widget.image);
     refreshMetadataAxes(widget);
     widget.axesEnabled = true;
 }
@@ -877,7 +901,7 @@ async function selectRasterBand(widget: ImageWindow, band: number) {
         if (previous.attachedMetadata) {
             image.attachedMetadata = previous.attachedMetadata;
         }
-        widget.image = image;
+        widget.image = applyAxisSelection(image, previous.axisSelection);
         if (
             previous.width !== image.width ||
             previous.height !== image.height
@@ -1427,7 +1451,10 @@ function complete(id: number, image: ImageInfo) {
     }
 
     widget.image = productWindowImage(
-        resolveMetadataAxes(image, widget.metadataAxesSource),
+        applyAxisSelection(
+            resolveMetadataAxes(image, widget.metadataAxesSource),
+            widget.image.axisSelection
+        ),
         widget.formationProductId
     );
 
@@ -1478,6 +1505,9 @@ function snapshot(): SavedImageWindow[] {
         .filter(widget => widget.image.pluginId && !widget.graph)
         .map(widget => ({
             id: widget.id,
+            ...(widget.image.axisSelection
+                ? { axisSelection: { ...widget.image.axisSelection } }
+                : {}),
             ...(widget.placement ? { placement: { ...widget.placement } } : {}),
             ...(widget.restoreRect
                 ? { restoreRect: { ...widget.restoreRect } }
@@ -1562,11 +1592,14 @@ function hydrate(saved: RestoredImageWindow[]) {
         ...(widget.navigation ? { navigation: { ...widget.navigation } } : {}),
         ...(widget.colorScale ? { colorScale: widget.colorScale } : {}),
         image: productWindowImage(
-            resolveMetadataAxes(
-                widget.displayName
-                    ? { ...widget.image, name: widget.displayName }
-                    : widget.image,
-                widget.metadataAxesSource
+            applyAxisSelection(
+                resolveMetadataAxes(
+                    widget.displayName
+                        ? { ...widget.image, name: widget.displayName }
+                        : widget.image,
+                    widget.metadataAxesSource
+                ),
+                widget.axisSelection
             ),
             widget.formationProductId
         ),

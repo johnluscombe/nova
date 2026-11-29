@@ -741,3 +741,71 @@ arrays are tested for all three 1.x versions, with the broader codec/sample-form
 matrix exercised at 1.1.0. See the versioned examples in `examples/data/cphd/`.
 These minimal synthetic fixtures verify reader behavior; they do not establish
 full specification completeness or compatibility with every producer's products.
+
+### CPHD domains and collection types
+
+The CPHD reader displays `Global.DomainType` and `CollectionID.CollectType` as
+**Domain** and **Collection type**, plus the illuminator name when provided.
+FX and TOA arrays share the complex-sample reading path; neither the domain nor
+monostatic/bistatic collection type implicitly transforms the stored signal or
+implies formed-image spatial axes. Valid uniform sample mappings are displayed as frequency or relative arrival time; otherwise the sample axis retains indices.
+
+The synthetic test matrix crosses FX/TOA and MONOSTATIC/BISTATIC for CPHD 1.0.0,
+1.0.1, and 1.1.0, with uncompressed and gzip-compressed signals and unequal channel
+grids. It checks distinct `SC0`/`SCSS` coordinates, colocated/separated platform
+positions, source values, previews, slices, regions/histograms, and exported
+values and interpretation metadata. Four CPHD 1.1.0 examples are available under
+`examples/data/cphd/`. These checks cover reading and inspection, not image
+formation, physical geometry validation, or every optional domain-specific field.
+
+### Per-line and per-pixel coordinates
+
+A `readSlice` result may include `positionAxis: { label, unit, origin, spacing }`
+when one line has a mapping more specific than the image-wide axis. Points still
+contain source indices; the renderer applies the line mapping once, in preference
+to the image mapping. A `readPixel` result may include up to sixteen
+`coordinates: [{ label, unit, value }]` entries for display in the pixel tooltip.
+The host validates labels, units, and finite coordinates at the plugin boundary.
+Supported affine-axis units now include Hz/kHz/MHz/GHz and s/ms/µs/ns alongside
+meters, degrees, and pixels. These are generic viewer contracts; CPHD-specific
+interpretation remains in the CPHD plugin.
+
+For CPHD 1.x, the plugin reads each selected channel's per-vector `SC0` and `SCSS`.
+A common finite, nonzero mapping across every vector enables a Frequency (FX) or
+Relative arrival time (TOA) image axis. All PVPs are checked in bounded blocks;
+missing fields, differing mappings, or invalid coordinates keep the image's
+Sample axis. Each horizontal slice and pixel uses its own vector's valid mapping,
+even when the image-wide axis remains Sample. Vertical slices use the selected
+vector coordinate, falling back to Vector indices. Unit prefixes are selected for readability, with no conversion to distance.
+Legacy CPHD 0.3 currently retains sample indices because its different coordinate
+fields are not adapted to this mapping.
+
+### Coordinate choices and nonuniform axes
+
+Readers may return `axisOptions: { row?: AxisOption[], column?: AxisOption[] }`.
+Each option has a stable `id` and an `axis` mapping; up to 16 choices per dimension
+are accepted. The axis-label menu appears when that dimension has multiple
+choices. A mapping can include `values`, a finite table with one value per source
+index, instead of relying on `origin + index * spacing`. Exact tables are bounded
+to 65,536 entries at the shared boundary, must match the source dimension, and
+remain in original index order. Tick placement stays on that source grid;
+nonuniform or nonmonotonic values never warp or reorder pixels.
+
+The viewer stores only `axisSelection: { row?: id, column?: id }` in scenarios.
+It recreates coordinates from the decoder, reapplies available choices, and updates
+existing slice graphs from raw sample indices. An explicit choice overrides a
+slice's default `positionAxis`, allowing users to return to index coordinates.
+Choosing an attached metadata coordinate source clears these display overrides.
+Pixel coordinates may carry matching `axisId` and `dimension` fields; the tooltip
+shows the selected coordinates alongside the permanent zero-based indices.
+
+The CPHD provider supplies index, elapsed transmit/receive time, cumulative
+transmitter/receiver path distance, local WGS84 azimuth/elevation at the scene
+reference point, and bistatic-angle choices when their input PVPs are valid.
+Azimuth is unwrapped clockwise from local north toward east; elevation is measured
+at the reference point, not at the platform. Bistatic angle is the angle between
+its transmit/receive direction vectors. Time references are separate first events;
+path distances are cumulative ECEF segment lengths. Defaults favor valid elapsed
+transmit time. The provider uses exact nonuniform tables up to 32,768 vectors;
+larger channels offer index and verified regular time axes to bound worker output.
+This limit is reported in image metadata. See the manual for definitions and UI use.

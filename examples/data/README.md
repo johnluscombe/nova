@@ -95,6 +95,40 @@ These are minimal reader fixtures with synthetic vector metadata, not complete
 schema-validated acquisition products. Passing these examples verifies the tested
 reading paths, not every optional field or vendor encoding in each specification.
 
+## CPHD domain and collection variations
+
+The generator also writes four CPHD 1.1.0 examples, each with two independently
+selectable channels (96 × 128 and 64 × 160 vectors × samples):
+
+| Example                              | Domain                  | Collection |
+| ------------------------------------ | ----------------------- | ---------- |
+| `cphd/synthetic-fx-monostatic.cphd`  | Frequency (`FX`)        | Monostatic |
+| `cphd/synthetic-fx-bistatic.cphd`    | Frequency (`FX`)        | Bistatic   |
+| `cphd/synthetic-toa-monostatic.cphd` | Time of arrival (`TOA`) | Monostatic |
+| `cphd/synthetic-toa-bistatic.cphd`   | Time of arrival (`TOA`) | Bistatic   |
+
+Open **Image → View → Metadata** to inspect **Domain**, **Collection type**, and
+**CPHD channel**. Each file stores the same deterministic I/Q arrays so source
+values can be compared directly. The PVP blocks use `SC0`/`SCSS` of 9.6 GHz/100 kHz
+for FX and −2 µs/10 ns for TOA. Synthetic transmitter and receiver positions are
+colocated in the monostatic fixtures and separated by 10 km in the bistatic ones.
+These are illustrative metadata and source-reading fixtures, not physically
+simulated acquisitions or schema-complete geometry products.
+
+Nova displays the stored phase-history samples without automatically applying an
+FFT, forming an image, or deriving spatial geometry from the collection type.
+The vector axis defaults to elapsed transmit time; its label menu also offers
+index, receive time, platform path distances, and named angles at the synthetic
+scene reference point. The fixtures include reference positions for these choices.
+Valid uniform sample coordinates appear as
+Frequency (FX) or Relative arrival time (TOA). These four examples show GHz and µs
+respectively, including matching horizontal slices and pixel inspection. The Python tests cover all four combinations
+for 1.0.0, 1.0.1, and 1.1.0, including gzip compression, both channels, pixel and
+slice reads, region statistics/histograms, and numerical export. These domain and
+collection combinations have not been separately verified for legacy 0.3 files.
+
+Regenerate with `python examples/data/cphd/generate-cphd.py`.
+
 ## Synthetic CRSD
 
 `crsd/synthetic.crsd` contains 128 vectors × 256 complex samples with synthetic

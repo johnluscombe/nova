@@ -1472,3 +1472,36 @@ test("installed scientific plugins interpret native sidecars through the shared 
         assert.equal(attachment?.axisInterpretation?.axes.row.origin, -2);
         assert.equal(attachment?.axisInterpretation?.axes.column.origin, -1);
     }));
+
+test("reader-provided per-pixel and per-slice coordinates are preserved and validated", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "coordinates",
+            `export default {
+            open() { return { width: 4, height: 3 }; },
+            readPixel(file, row) { return { value: 2, valueLabel: 'Amplitude', coordinates: [{ label: 'Frequency', unit: 'GHz', value: row === 2 ? Infinity : 9.6 }] }; },
+            readSlice(file, orientation, index) { return { points: [{position: 0, value: 2}], positionLabel: 'Sample', valueLabel: 'Amplitude', positionAxis: {label: 'Relative arrival time', unit: 'µs', origin: -2, spacing: index === 2 ? 0 : 0.01} }; }
+        };`
+        );
+        await host.reload();
+        await host.open("file.test");
+        assert.deepEqual(
+            (await host.readPixel("file.test", "coordinates", 0, 0))
+                .coordinates,
+            [{ label: "Frequency", unit: "GHz", value: 9.6 }]
+        );
+        assert.equal(
+            (await host.readSlice("file.test", "coordinates", "horizontal", 0))
+                .positionAxis?.unit,
+            "µs"
+        );
+        await assert.rejects(
+            host.readPixel("file.test", "coordinates", 2, 0),
+            /Invalid image axes/
+        );
+        await assert.rejects(
+            host.readSlice("file.test", "coordinates", "horizontal", 2),
+            /Invalid image axes/
+        );
+    }));

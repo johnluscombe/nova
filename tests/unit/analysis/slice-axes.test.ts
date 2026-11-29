@@ -53,3 +53,17 @@ test("images without physical axes keep pixel coordinates and labels", () => {
     expect(slicePosition(plain, "horizontal", 3)).toBe("row 3");
     expect(slicePosition(plain, "vertical", 5)).toBe("column 5");
 });
+
+test("a reader's per-line mapping overrides the image axis without changing raw positions", () => {
+    const positionAxis = {
+        label: "Frequency",
+        unit: "GHz" as const,
+        origin: 9.6,
+        spacing: 0.0001
+    };
+    const source = { ...data, positionAxis };
+    const converted = sliceAxes(source, image, "horizontal");
+    expect(converted.positionLabel).toBe("Frequency (GHz)");
+    expect(converted.points[1]?.position).toBeCloseTo(9.6003);
+    expect(source.points[1]?.position).toBe(3);
+});

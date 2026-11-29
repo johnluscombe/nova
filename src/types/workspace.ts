@@ -1,3 +1,4 @@
+import { isAxisSelection, type AxisSelection } from "./axes";
 import type { MeasurementTool } from "./measurement";
 import {
     isWindowRegion,
@@ -22,6 +23,9 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
+    /** Per-window axis labels/coordinates; never a resampling instruction. */
+    axisSelection?: AxisSelection;
+
     /** Normalized arrangement region and reversible free-window geometry. */
     placement?: WindowRegion;
 
@@ -115,6 +119,8 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
     for (const item of value) {
         if (
             !item ||
+            (item.axisSelection !== undefined &&
+                !isAxisSelection(item.axisSelection)) ||
             (item.placement !== undefined && !isWindowRegion(item.placement)) ||
             (item.restoreRect !== undefined &&
                 (!item.restoreRect ||

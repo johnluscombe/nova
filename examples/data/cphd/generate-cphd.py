@@ -46,6 +46,19 @@ def main() -> None:
             writer.fixture(output, signals, version=version)
         print(f"{output.relative_to(ROOT)} ({output.stat().st_size:,} bytes)")
 
+    for domain in ("FX", "TOA"):
+        for collect_type in ("MONOSTATIC", "BISTATIC"):
+            output = (
+                OUTPUT
+                / f"synthetic-{domain.lower()}-{collect_type.lower()}.cphd"
+            )
+            writer.fixture(
+                output, signals, domain=domain, collect_type=collect_type
+            )
+            print(
+                f"{output.relative_to(ROOT)} ({output.stat().st_size:,} bytes)"
+            )
+
     for name, compressed in (
         ("synthetic-multichannel.cphd", False),
         ("synthetic-compressed.cphd", True),

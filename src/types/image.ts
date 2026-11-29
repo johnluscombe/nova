@@ -6,7 +6,7 @@ import type { FormationProduct } from "./formation";
 import type { PolygonPoint, RegionStatistics } from "./region";
 import type { ImageImportUpdate, ImageImportResult } from "./image-import";
 import type { MetadataImageContext, MetadataAttachment } from "./metadata";
-import type { ImageAxes } from "./axes";
+import type { ImageAxes, AxisOption, AxisSelection } from "./axes";
 import type { PixelData } from "./pixel";
 import type { Scaling } from "./scaling";
 import type { SliceData, SliceOrientation } from "./slice";
@@ -59,6 +59,9 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
+    /** Plugin-provided display coordinate choices, independent for each source axis. */
+    axisOptions?: { row?: AxisOption[]; column?: AxisOption[] };
+
     /** Allow the viewer to calculate whole-image statistics from the display preview. */
     supportsPreviewStatistics?: boolean;
 
@@ -140,6 +143,12 @@ export interface ImagePluginResult {
  * attachments, axis selection, and source-operation capabilities.
  */
 export interface ImageInfo extends ImagePluginResult {
+    /** Coordinate source before applying per-window display choices; never persisted. */
+    axisBase?: ImageAxes;
+
+    /** Active per-window coordinate choices. */
+    axisSelection?: AxisSelection;
+
     /** Host-issued streaming URL, recreated when a scenario reloads the source file. */
     mediaUrl?: string;
 

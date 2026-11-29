@@ -3,6 +3,9 @@
         <ImageAxes
             v-if="axes"
             :axes="imageAxes"
+            :options="image.axisOptions"
+            :selection="image.axisSelection"
+            @select="emit('axisSelect', $event)"
             :width="sourceWidth"
             :height="sourceHeight"
             :rect="rect" />
@@ -182,7 +185,13 @@
                         Row {{ pixelPosition.row }} · Column
                         {{ pixelPosition.column }} (zero-based)
                     </div>
-                    <div v-if="axes && image.axes && pixelPosition">
+                    <div
+                        v-if="
+                            axes &&
+                            image.axes &&
+                            pixelPosition &&
+                            !pixelData?.coordinates?.length
+                        ">
                         {{ imageAxes.row.label }}:
                         {{
                             coordinate(
@@ -199,6 +208,12 @@
                             )
                         }}
                         {{ imageAxes.column.unit }}
+                    </div>
+                    <div
+                        v-for="(item, index) in displayedCoordinates"
+                        :key="index">
+                        {{ item.label }}: {{ coordinate(item.value) }}
+                        {{ item.unit }}
                     </div>
                     <div v-if="pixelError">{{ pixelError }}</div>
                     <div v-else-if="pixelData">
@@ -308,6 +323,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    axisSelect: [selection: { dimension: "row" | "column"; id: string }];
     closeMeasurement: [];
 
     dimensions: [size: { width: number; height: number }];
@@ -459,6 +475,26 @@ const imageAxes = computed(
                 spacing: 1
             }
         }
+);
+
+/** Show the selected metadata coordinate for each dimension while retaining source indices. */
+const displayedCoordinates = computed(() =>
+    (pixelData.value?.coordinates ?? []).filter(item => {
+        if (!item.dimension || !item.axisId) {
+            return true;
+        }
+        const selection = props.image.axisSelection?.[item.dimension];
+        if (
+            selection &&
+            props.image.axisOptions?.[item.dimension]?.some(
+                option => option.id === selection
+            )
+        ) {
+            return item.axisId === selection;
+        }
+        const axis = props.image.axes?.[item.dimension];
+        return !axis || item.label === axis.label;
+    })
 );
 
 const view = computed(() => props.navigation ?? DEFAULT_IMAGE_VIEW);

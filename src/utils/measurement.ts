@@ -8,7 +8,11 @@ export function measureImage(
     points: PolygonPoint[],
     axes?: ImageAxes
 ) {
-    const metric = axes?.row.unit === "m" && axes.column.unit === "m";
+    const metric =
+        axes?.row.unit === "m" &&
+        axes.column.unit === "m" &&
+        !axes.row.values &&
+        !axes.column.values;
     const xScale = metric ? axes.column.spacing : 1;
     const yScale = metric ? axes.row.spacing : 1;
     const unit = metric ? "m" : "px";

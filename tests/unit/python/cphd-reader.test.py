@@ -38,7 +38,7 @@ spec.loader.exec_module(reader)
 
 class CphdReaderTests(unittest.TestCase):
     @staticmethod
-    def fixture(file, data, version="1.1.0"):
+    def fixture(file, data, version="1.1.0", domain="FX", collect_type=None):
         """Write one or more CPHD channels with independent signal and per-vector blocks."""
 
         signals = [data] if isinstance(data, np.ndarray) else data
@@ -47,6 +47,20 @@ class CphdReaderTests(unittest.TestCase):
             if len(signals) == 1
             else [f"channel-{index + 1}" for index in range(len(signals))]
         )
+        pvp_fields = {"TxTime": {"Offset": 0}}
+        pvp_bytes = 8
+        if collect_type is not None:
+            pvp_fields.update(
+                {
+                    "TxPos": {"Offset": 1},
+                    "RcvTime": {"Offset": 4},
+                    "RcvPos": {"Offset": 5},
+                    "SC0": {"Offset": 8},
+                    "SCSS": {"Offset": 9},
+                    "SRPPos": {"Offset": 10},
+                }
+            )
+            pvp_bytes = 104
         channels = []
         signal_offset, pvp_offset = 0, 0
         for identifier, samples in zip(identifiers, signals):
@@ -60,21 +74,29 @@ class CphdReaderTests(unittest.TestCase):
                 }
             )
             signal_offset += samples.size * 8
-            pvp_offset += samples.shape[0] * 8
+            pvp_offset += samples.shape[0] * pvp_bytes
         metadata = CPHDType(
             CollectionID={
                 "CollectorName": "Synthetic",
                 "CoreName": "Nova test",
                 "Classification": "UNCLASSIFIED",
                 "ReleaseInfo": "UNRESTRICTED",
+                **(
+                    {
+                        "CollectType": collect_type,
+                        "IlluminatorName": "Synthetic transmitter",
+                    }
+                    if collect_type
+                    else {}
+                ),
             },
-            Global={"DomainType": "FX"},
+            Global={"DomainType": domain},
             Data={
                 "SignalArrayFormat": "CF8",
-                "NumBytesPVP": 8,
+                "NumBytesPVP": pvp_bytes,
                 "Channels": channels,
             },
-            PVP={"TxTime": {"Offset": 0}},
+            PVP=pvp_fields,
         )
         pvps = {
             identifier: np.zeros(
@@ -82,6 +104,11 @@ class CphdReaderTests(unittest.TestCase):
             )
             for identifier, samples in zip(identifiers, signals)
         }
+        if collect_type is not None:
+            for values in pvps.values():
+                CphdReaderTests.populate_variant_pvps(
+                    values, domain, collect_type
+                )
         from sarpy.io.phase_history.cphd import CPHDWritingDetails
 
         class VersionedDetails(CPHDWritingDetails):
@@ -94,6 +121,26 @@ class CphdReaderTests(unittest.TestCase):
             check_existence=False,
         ) as writer:
             writer.write_file(pvps, dict(zip(identifiers, signals)))
+
+    @staticmethod
+    def populate_variant_pvps(values, domain, collect_type):
+        """Encode distinct sample domains and colocated/separated synthetic platforms."""
+        times = np.arange(values.shape[0]) * 0.01
+        values["TxTime"] = times
+        values["RcvTime"] = times + 0.005
+        values["SRPPos"] = [6378137, 0, 0]
+        values["TxPos"] = np.column_stack(
+            (
+                np.full(times.size, 7000000),
+                -100000 + times * 1000,
+                np.full(times.size, 50000),
+            )
+        )
+        values["RcvPos"] = values["TxPos"]
+        if collect_type == "BISTATIC":
+            values["RcvPos"][:, 2] += 10000
+        values["SC0"] = 9.6e9 if domain == "FX" else -2e-6
+        values["SCSS"] = 1e5 if domain == "FX" else 1e-8
 
     @staticmethod
     def legacy_fixture(file, data, sample_type="RE32F_IM32F"):
@@ -276,6 +323,8 @@ class CphdReaderTests(unittest.TestCase):
         factors=None,
         mutate=None,
         version="1.1.0",
+        domain="FX",
+        collect_type=None,
     ):
         """Write independent compressed channels with explicit big-endian interleaved I/Q."""
         import gzip
@@ -284,15 +333,21 @@ class CphdReaderTests(unittest.TestCase):
         import lzma
         from sarpy.io.phase_history.cphd import CPHDDetails
 
-        CphdReaderTests.fixture(file, signals, version=version)
+        CphdReaderTests.fixture(
+            file,
+            signals,
+            version=version,
+            domain=domain,
+            collect_type=collect_type,
+        )
         details = CPHDDetails(str(file))
         metadata = details.cphd_meta
         details.close()
         metadata.Data.SignalCompressionID = codec
         metadata.Data.SignalArrayFormat = sample_format
         if factors is not None:
-            metadata.PVP.AmpSF = {"Offset": 1}
-            metadata.Data.NumBytesPVP = 16
+            metadata.PVP.AmpSF = {"Offset": metadata.Data.NumBytesPVP // 8}
+            metadata.Data.NumBytesPVP += 8
         compress = {
             "GZIP": lambda data: gzip.compress(data, mtime=0),
             "ZLIB": zlib.compress,
@@ -323,6 +378,10 @@ class CphdReaderTests(unittest.TestCase):
             pvps[entry.Identifier] = np.zeros(
                 signal.shape[0], dtype=metadata.PVP.get_vector_dtype()
             )
+            if collect_type is not None:
+                CphdReaderTests.populate_variant_pvps(
+                    pvps[entry.Identifier], domain, collect_type
+                )
             if factors is not None:
                 pvps[entry.Identifier]["AmpSF"] = factors[index]
         from sarpy.io.phase_history.cphd import CPHDWritingDetails
@@ -521,6 +580,393 @@ class CphdReaderTests(unittest.TestCase):
                 )
             finally:
                 opened.close()
+
+    def test_domains_and_collection_types_preserve_source_interpretation(self):
+        import json
+        from readers import cphd, set_tiff_band
+        from ribbon.data.export_numerical import export_numerical
+
+        signals = [
+            (np.arange(24).reshape(4, 6) + 3j).astype(np.complex64),
+            (np.arange(15).reshape(3, 5) - 4j).astype(np.complex64),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            try:
+                for version in ("1.0.0", "1.0.1", "1.1.0"):
+                    for domain in ("FX", "TOA"):
+                        for collect_type in ("MONOSTATIC", "BISTATIC"):
+                            for compressed in (False, True):
+                                with self.subTest(
+                                    version=version,
+                                    domain=domain,
+                                    collect_type=collect_type,
+                                    compressed=compressed,
+                                ):
+                                    source = (
+                                        pathlib.Path(directory) / "variant.cphd"
+                                    )
+                                    writer = (
+                                        self.compressed_fixture
+                                        if compressed
+                                        else self.fixture
+                                    )
+                                    writer(
+                                        source,
+                                        signals,
+                                        version=version,
+                                        domain=domain,
+                                        collect_type=collect_type,
+                                    )
+                                    before = source.read_bytes()
+                                    for channel, expected in enumerate(
+                                        signals, 1
+                                    ):
+                                        opened = cphd.open_reader(
+                                            source, channel
+                                        )
+                                        try:
+                                            np.testing.assert_array_equal(
+                                                opened.read(
+                                                    slice(None), slice(None)
+                                                ),
+                                                expected,
+                                            )
+                                            pvps = opened.reader.read_pvp_array(
+                                                channel - 1
+                                            )
+                                            self.assertEqual(
+                                                pvps["SC0"][0],
+                                                9.6e9
+                                                if domain == "FX"
+                                                else -2e-6,
+                                            )
+                                            self.assertEqual(
+                                                pvps["SCSS"][0],
+                                                1e5 if domain == "FX" else 1e-8,
+                                            )
+                                            separation = np.linalg.norm(
+                                                pvps["RcvPos"] - pvps["TxPos"],
+                                                axis=1,
+                                            )
+                                            np.testing.assert_array_equal(
+                                                separation,
+                                                0
+                                                if collect_type == "MONOSTATIC"
+                                                else 10000,
+                                            )
+                                        finally:
+                                            opened.close()
+                                        set_tiff_band(channel)
+                                        result = reader.render(
+                                            str(source), "real"
+                                        )
+                                        self.assertEqual(
+                                            result["metadata"]["Domain"], domain
+                                        )
+                                        self.assertEqual(
+                                            result["metadata"][
+                                                "Collection type"
+                                            ],
+                                            collect_type,
+                                        )
+                                        self.assertEqual(
+                                            result["axes"]["row"]["label"],
+                                            "Elapsed transmit time",
+                                        )
+                                        self.assertEqual(
+                                            result["axes"]["column"]["unit"],
+                                            "GHz" if domain == "FX" else "µs",
+                                        )
+                                        self.assertEqual(
+                                            reader.pixel_image(
+                                                str(source), 1, 2, "imaginary"
+                                            )["value"],
+                                            float(expected[1, 2].imag),
+                                        )
+                                        self.assertEqual(
+                                            reader.slice_image(
+                                                str(source),
+                                                "horizontal",
+                                                1,
+                                                "real",
+                                            )["points"][2]["value"],
+                                            float(expected[1, 2].real),
+                                        )
+                                        polygon = [
+                                            {"row": 0, "column": 0},
+                                            {"row": 0, "column": 2},
+                                            {"row": 2, "column": 2},
+                                            {"row": 2, "column": 0},
+                                        ]
+                                        region = reader.region_image(
+                                            str(source), polygon, "real"
+                                        )
+                                        self.assertEqual(
+                                            region["statistics"][
+                                                "50th percentile"
+                                            ],
+                                            float(
+                                                np.median(expected[:2, :2].real)
+                                            ),
+                                        )
+                                        self.assertEqual(
+                                            sum(region["histogram"]["counts"]),
+                                            4,
+                                        )
+                                        output = (
+                                            pathlib.Path(directory)
+                                            / "variant.npz"
+                                        )
+                                        export_numerical(
+                                            source,
+                                            output,
+                                            {
+                                                "scaling": "real",
+                                                "band": channel,
+                                            },
+                                        )
+                                        with np.load(
+                                            output, allow_pickle=False
+                                        ) as archive:
+                                            np.testing.assert_array_equal(
+                                                archive["values"], expected.real
+                                            )
+                                            metadata = json.loads(
+                                                archive["metadata"].item()
+                                            )["source_metadata"]
+                                            self.assertEqual(
+                                                metadata["Domain"], domain
+                                            )
+                                            self.assertEqual(
+                                                metadata["Collection type"],
+                                                collect_type,
+                                            )
+                                    self.assertEqual(
+                                        source.read_bytes(), before
+                                    )
+            finally:
+                set_tiff_band(1)
+
+    def test_sample_axes_follow_pvps_and_fall_back_for_varying_or_invalid_vectors(
+        self,
+    ):
+        from readers import cphd
+        from readers.cphd_coordinates import sample_axis
+        from sarpy.io.phase_history.cphd import CPHDReader
+        import math
+
+        signals = np.ones((4, 6), dtype=np.complex64)
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / "coordinates.cphd"
+            for domain in ("FX", "TOA"):
+                self.fixture(
+                    source, signals, domain=domain, collect_type="BISTATIC"
+                )
+                result = reader.render(str(source))
+                axis = result["axes"]["column"]
+                self.assertEqual(
+                    axis["label"],
+                    "Frequency" if domain == "FX" else "Relative arrival time",
+                )
+                self.assertAlmostEqual(
+                    axis["origin"], 9.6 if domain == "FX" else -2
+                )
+                self.assertAlmostEqual(
+                    axis["spacing"], 0.0001 if domain == "FX" else 0.01
+                )
+                pixel = reader.pixel_image(str(source), 1, 2)
+                self.assertAlmostEqual(
+                    next(
+                        item["value"]
+                        for item in pixel["coordinates"]
+                        if item.get("dimension") == "column"
+                    ),
+                    axis["origin"] + 2 * axis["spacing"],
+                )
+                self.assertEqual(
+                    reader.slice_image(str(source), "horizontal", 1)[
+                        "positionAxis"
+                    ],
+                    axis,
+                )
+                self.assertEqual(
+                    reader.slice_image(str(source), "vertical", 1)[
+                        "positionAxis"
+                    ]["unit"],
+                    "s",
+                )
+
+                # Change a single vector to prove no image-wide axis is invented.
+                raw = CPHDReader(str(source))
+                dtype = raw.cphd_meta.PVP.get_vector_dtype()
+                offset = raw.cphd_header.PVP_BLOCK_BYTE_OFFSET
+                raw.close()
+                pvps = np.memmap(
+                    source, dtype=dtype, mode="r+", offset=offset, shape=(4,)
+                )
+                pvps["SC0"][1] += 1e6 if domain == "FX" else 1e-6
+                pvps.flush()
+                changed = reader.render(str(source))
+                self.assertEqual(changed["axes"]["column"]["unit"], "pixel")
+                line = reader.slice_image(str(source), "horizontal", 1)[
+                    "positionAxis"
+                ]
+                self.assertAlmostEqual(
+                    line["origin"], 9.601 if domain == "FX" else -1
+                )
+                self.assertAlmostEqual(
+                    next(
+                        item["value"]
+                        for item in reader.pixel_image(str(source), 1, 2)[
+                            "coordinates"
+                        ]
+                        if item.get("dimension") == "column"
+                    ),
+                    line["origin"] + 2 * line["spacing"],
+                )
+
+                pvps["SCSS"][1] *= -1
+                pvps.flush()
+                descending = reader.slice_image(str(source), "horizontal", 1)[
+                    "positionAxis"
+                ]
+                self.assertLess(descending["spacing"], 0)
+                for invalid in (0, math.nan, math.inf):
+                    pvps["SCSS"][1] = invalid
+                    pvps.flush()
+                    self.assertEqual(
+                        reader.render(str(source))["axes"]["column"]["unit"],
+                        "pixel",
+                    )
+                    self.assertFalse(
+                        any(
+                            item.get("dimension") == "column"
+                            for item in reader.pixel_image(
+                                str(source), 1, 2
+                            ).get("coordinates", [])
+                        )
+                    )
+                    self.assertNotIn(
+                        "positionAxis",
+                        reader.slice_image(str(source), "horizontal", 1),
+                    )
+                pvps._mmap.close()
+            self.fixture(source, signals)
+            self.assertEqual(
+                reader.render(str(source))["axes"]["column"]["unit"], "pixel"
+            )
+            self.assertNotIn(
+                "coordinates", reader.pixel_image(str(source), 1, 2)
+            )
+        for domain, origin, step, unit in (
+            ("FX", 2e6, 1e3, "MHz"),
+            ("FX", 2e3, 10, "kHz"),
+            ("FX", 2, 1, "Hz"),
+            ("TOA", 2, 1, "s"),
+            ("TOA", 2e-3, 1e-4, "ms"),
+            ("TOA", 2e-9, 1e-10, "ns"),
+        ):
+            self.assertEqual(sample_axis(domain, origin, step, 6)["unit"], unit)
+        self.assertIsNone(sample_axis("UNKNOWN", 1, 1, 6))
+        self.assertIsNone(sample_axis("FX", 1e308, 1e308, 6))
+
+    def test_vector_coordinates_offer_exact_times_paths_and_defined_angles(
+        self,
+    ):
+        from sarpy.io.phase_history.cphd import CPHDReader
+        from readers import cphd
+        from readers.cphd_vector_axes import coordinate_axis, vector_options
+        from unittest.mock import patch
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / "geometry.cphd"
+            self.fixture(
+                source,
+                np.ones((4, 6), dtype=np.complex64),
+                collect_type="BISTATIC",
+            )
+            raw = CPHDReader(str(source))
+            dtype = raw.cphd_meta.PVP.get_vector_dtype()
+            offset = raw.cphd_header.PVP_BLOCK_BYTE_OFFSET
+            raw.close()
+            # Add SRPPos to the fixture's PVP layout below; exact equatorial ENU
+            # geometry gives elevation 45°, azimuth 90°/0°, and bistatic angle 60°.
+            pvps = np.memmap(
+                source, dtype=dtype, mode="r+", offset=offset, shape=(4,)
+            )
+            reference = np.array([6378137, 0, 0])
+            pvps["SRPPos"] = reference
+            pvps["TxPos"] = reference + np.column_stack(
+                (np.full(4, 1000), [1000, 1200, 1450, 1600], np.zeros(4))
+            )
+            pvps["RcvPos"] = reference + np.column_stack(
+                (np.full(4, 1000), np.zeros(4), [1000, 1300, 1600, 1900])
+            )
+            pvps["TxTime"] = [10, 10.03, 10.1, 10.11]
+            pvps["RcvTime"] = [10.005, 10.04, 10.12, 10.14]
+            pvps.flush()
+            pvps._mmap.close()
+            opened = cphd.open_reader(source)
+            try:
+                options = {
+                    item["id"]: item["axis"]
+                    for item in opened.vector_coordinate_options()
+                }
+                np.testing.assert_allclose(
+                    options["transmit-time"]["values"], [0, 0.03, 0.1, 0.11]
+                )
+                np.testing.assert_allclose(
+                    options["transmit-distance"]["values"], [0, 200, 450, 600]
+                )
+                self.assertEqual(options["receive-distance"]["spacing"], 300)
+                self.assertAlmostEqual(
+                    options["transmit-elevation"]["values"][0], 45
+                )
+                self.assertAlmostEqual(
+                    options["transmit-azimuth"]["origin"], 90
+                )
+                self.assertAlmostEqual(options["receive-azimuth"]["origin"], 0)
+                self.assertAlmostEqual(
+                    options["bistatic-angle"]["values"][0], 60
+                )
+                self.assertEqual(opened.axes()["row"], options["transmit-time"])
+                self.assertEqual(
+                    opened.output_info()["axisOptions"]["row"][0]["id"], "index"
+                )
+                coords = {
+                    item["axisId"]: item["value"]
+                    for item in opened.pixel_coordinates(2, 3)
+                }
+                self.assertAlmostEqual(coords["transmit-time"], 0.1)
+                self.assertAlmostEqual(coords["transmit-distance"], 450)
+                self.assertEqual(
+                    opened.slice_axis("vertical", 1), options["transmit-time"]
+                )
+            finally:
+                opened.close()
+            line = reader.slice_image(str(source), "vertical", 1)
+            np.testing.assert_allclose(
+                line["positionAxis"]["values"], [0, 0.03, 0.1, 0.11]
+            )
+        self.assertIsNone(
+            coordinate_axis("Invalid", "s", np.array([0, np.nan]))
+        )
+        with patch("readers.cphd_vector_axes.MAX_COORDINATE_VALUES", 2):
+            self.assertIsNone(
+                coordinate_axis("Irregular", "s", np.array([0, 1, 3]))
+            )
+            times = np.arange(5) * 0.25
+            fake = SimpleNamespace(
+                read_pvp_variable=lambda field, channel, rows: (
+                    times[rows] if field == "TxTime" else None
+                )
+            )
+            options = vector_options(fake, 0, 5)
+            self.assertEqual(
+                [item["id"] for item in options], ["transmit-time"]
+            )
+            self.assertEqual(options[0]["axis"]["spacing"], 0.25)
 
     def test_preview_scaling_pixels_slices_and_regions(self):
         with tempfile.TemporaryDirectory() as directory:

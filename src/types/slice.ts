@@ -1,3 +1,5 @@
+import type { ImageAxis } from "./axes";
+
 /** Horizontal selects one source row; vertical selects one source column. */
 export type SliceOrientation = "horizontal" | "vertical";
 
@@ -6,6 +8,9 @@ export type SliceOrientation = "horizontal" | "vertical";
  * renderer may convert positions to physical coordinates.
  */
 export interface SliceData {
+    /** Optional per-line mapping that takes precedence over the image-wide axis. */
+    positionAxis?: ImageAxis;
+
     /** Named traces for linked-image graphs; omitted for ordinary single-source slices. */
     series?: SliceSeries[];
 

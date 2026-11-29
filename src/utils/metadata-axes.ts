@@ -141,7 +141,14 @@ function equalAxes(a: ImageAxes, b: ImageAxes) {
             a[key].label === b[key].label &&
             a[key].unit === b[key].unit &&
             a[key].origin === b[key].origin &&
-            a[key].spacing === b[key].spacing
+            a[key].spacing === b[key].spacing &&
+            (a[key].values === b[key].values ||
+                (!!a[key].values &&
+                    !!b[key].values &&
+                    a[key].values!.length === b[key].values!.length &&
+                    a[key].values!.every(
+                        (value, index) => value === b[key].values![index]
+                    )))
     );
 }
 

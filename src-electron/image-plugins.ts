@@ -26,7 +26,11 @@ import {
     type PolygonPoint,
     type RegionStatistics
 } from "../src/types/region";
-import { validateImageAxes, axisCoordinate } from "../src/types/axes";
+import {
+    validateImageAxes,
+    validateAxisOptions,
+    axisCoordinate
+} from "../src/types/axes";
 import type { PixelData } from "../src/types/pixel";
 import { isScaling, type Scaling } from "../src/types/scaling";
 import type { SliceData, SliceOrientation } from "../src/types/slice";
@@ -901,7 +905,39 @@ export class ImagePlugins {
             throw new Error("Plugin returned invalid pixel data.");
         }
 
-        return { value: result.value, valueLabel: result.valueLabel };
+        if (result.coordinates !== undefined) {
+            if (
+                !Array.isArray(result.coordinates) ||
+                result.coordinates.length > 16
+            ) {
+                throw new Error("Plugin returned invalid pixel coordinates.");
+            }
+            for (const coordinate of result.coordinates) {
+                if (
+                    coordinate?.dimension !== undefined &&
+                    !["row", "column"].includes(coordinate.dimension)
+                ) {
+                    throw new Error("Invalid pixel coordinate dimension.");
+                }
+                if (
+                    coordinate?.axisId !== undefined &&
+                    !/^[a-z][a-z0-9-]{0,60}$/.test(coordinate.axisId)
+                ) {
+                    throw new Error("Invalid pixel coordinate identifier.");
+                }
+                const axis = {
+                    ...coordinate,
+                    origin: coordinate?.value,
+                    spacing: 1
+                };
+                validateImageAxes({ row: axis, column: axis });
+            }
+        }
+        return {
+            value: result.value,
+            valueLabel: result.valueLabel,
+            ...(result.coordinates ? { coordinates: result.coordinates } : {})
+        };
     }
 
     /**
@@ -987,6 +1023,25 @@ export class ImagePlugins {
             throw new Error("Plugin returned invalid slice data.");
         }
 
+        if (result.positionAxis !== undefined) {
+            if (
+                result.positionAxis.values &&
+                result.positionAxis.values.length !== length
+            ) {
+                throw new Error("Invalid slice coordinate dimensions.");
+            }
+            validateImageAxes({
+                row: result.positionAxis,
+                column: result.positionAxis
+            });
+            if (
+                !Number.isFinite(
+                    axisCoordinate(result.positionAxis, (length ?? 1) - 1)
+                )
+            ) {
+                throw new Error("Plugin returned invalid slice coordinates.");
+            }
+        }
         return result;
     }
 
@@ -1466,7 +1521,38 @@ export class ImagePlugins {
                     throw new Error("Invalid image peak power.");
                 }
 
+                if (result.axisOptions !== undefined) {
+                    if (
+                        !result.axisOptions ||
+                        typeof result.axisOptions !== "object" ||
+                        Array.isArray(result.axisOptions)
+                    ) {
+                        throw new Error("Invalid axis options.");
+                    }
+                    for (const dimension of ["row", "column"] as const) {
+                        if (result.axisOptions[dimension] !== undefined) {
+                            validateAxisOptions(
+                                result.axisOptions[dimension],
+                                (dimension === "row"
+                                    ? result.height
+                                    : result.width) ?? 0
+                            );
+                        }
+                    }
+                }
                 if (result.axes !== undefined) {
+                    for (const dimension of ["row", "column"] as const) {
+                        const axis = result.axes[dimension];
+                        if (
+                            axis?.values &&
+                            axis.values.length !==
+                                (dimension === "row"
+                                    ? result.height
+                                    : result.width)
+                        ) {
+                            throw new Error("Invalid image axis dimensions.");
+                        }
+                    }
                     validateImageAxes(result.axes);
 
                     if (
@@ -1557,6 +1643,9 @@ export class ImagePlugins {
                     ...(implementation.readRegion &&
                     result.supportsSourceRegions !== false
                         ? { supportsSourceRegions: true }
+                        : {}),
+                    ...(result.axisOptions
+                        ? { axisOptions: result.axisOptions }
                         : {}),
                     ...(result.axes ? { axes: result.axes } : {}),
                     ...(implementation.readPixel &&
