@@ -1396,3 +1396,59 @@ test("a compiled external development entry loads without copying into the insta
             true
         );
     }));
+
+test("ribbon workflows receive desktop services and return validated product paths", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "processing",
+            `export default {
+            async executeRibbonAction(id, context) {
+                const path = await context.files.open({title: 'Source', extensions: ['sicd']});
+                return {message: 'Processed', outputFiles: [path]};
+            }
+        };`,
+            {
+                extensions: [],
+                ribbon: {
+                    tabs: [
+                        {
+                            id: "processing",
+                            label: "Processing",
+                            groups: [
+                                {
+                                    id: "products",
+                                    label: "Products",
+                                    buttons: [
+                                        { id: "process", label: "Process" }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        );
+        await host.reload();
+        const source = path.join(directory, "processed.sicd");
+        const execute = (selected: string) =>
+            host.executeRibbonAction("processing", "process", {
+                scenarioPath: null,
+                files: {
+                    async open() {
+                        return selected;
+                    },
+                    async save() {
+                        return null;
+                    }
+                }
+            });
+        assert.deepEqual(await execute(source), {
+            message: "Processed",
+            outputFiles: [source]
+        });
+        await assert.rejects(
+            execute("relative.sicd"),
+            /Invalid plugin action result/
+        );
+    }));

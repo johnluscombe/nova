@@ -40,6 +40,7 @@ import {
 } from "electron";
 import { loadWindowState, saveWindowState } from "./window-state";
 import { ImagePlugins } from "./image-plugins";
+import { pluginDialogOptions } from "./plugin-dialogs";
 import { ScenarioDatabase } from "./scenario-database";
 import path from "node:path";
 import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
@@ -511,7 +512,32 @@ async function createWindow() {
                 }
 
                 return imagePlugins.executeRibbonAction(pluginId, actionId, {
-                    scenarioPath: scenario.current?.path ?? null
+                    scenarioPath: scenario.current?.path ?? null,
+                    files: {
+                        async open(options) {
+                            const result = await dialog.showOpenDialog(
+                                mainWindow,
+                                {
+                                    ...pluginDialogOptions(options),
+                                    properties: ["openFile"]
+                                }
+                            );
+                            return result.canceled
+                                ? null
+                                : (result.filePaths[0] ?? null);
+                        },
+                        async save(options) {
+                            const result = await dialog.showSaveDialog(
+                                mainWindow,
+                                {
+                                    ...pluginDialogOptions(options)
+                                }
+                            );
+                            return result.canceled
+                                ? null
+                                : (result.filePath ?? null);
+                        }
+                    }
                 });
             })
     );

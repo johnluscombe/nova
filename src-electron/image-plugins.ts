@@ -518,7 +518,10 @@ export class ImagePlugins {
 
         const result = await plugin.implementation.executeRibbonAction(
             actionId,
-            { scenarioPath: context.scenarioPath },
+            {
+                scenarioPath: context.scenarioPath,
+                ...(context.files ? { files: context.files } : {})
+            },
             plugin.manifest.parameters ?? Object.freeze({})
         );
 
@@ -529,12 +532,27 @@ export class ImagePlugins {
         if (
             !result ||
             typeof result !== "object" ||
-            (result.message !== undefined && typeof result.message !== "string")
+            (result.message !== undefined &&
+                typeof result.message !== "string") ||
+            (result.outputFiles !== undefined &&
+                (!Array.isArray(result.outputFiles) ||
+                    result.outputFiles.length > 20 ||
+                    result.outputFiles.some(
+                        file =>
+                            typeof file !== "string" || !path.isAbsolute(file)
+                    )))
         ) {
             throw new Error("Invalid plugin action result.");
         }
 
-        return result.message === undefined ? {} : { message: result.message };
+        return {
+            ...(result.message === undefined
+                ? {}
+                : { message: result.message }),
+            ...(result.outputFiles === undefined
+                ? {}
+                : { outputFiles: [...result.outputFiles] })
+        };
     }
 
     /**

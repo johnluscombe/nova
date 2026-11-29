@@ -239,6 +239,11 @@ async function runPluginAction(pluginId: string, actionId: string) {
         if (result.message) {
             actionMessage.value = result.message;
         }
+
+        if (result.outputFiles?.length) {
+            busy.value = false;
+            await openImage(result.outputFiles);
+        }
     } catch (cause) {
         error.value =
             cause instanceof Error ? cause.message : "Plugin action failed.";
