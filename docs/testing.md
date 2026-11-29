@@ -155,3 +155,19 @@ helpers, the Electron launcher, and coverage collection/reporting live in
 `tests/e2e/support/`. Both test runners discover feature subdirectories recursively.
 For example, run `npx vitest run tests/unit/plugins/` or
 `npm run test:e2e -- tests/e2e/workspace/` to target a feature area.
+
+### Radar product variations
+
+`tests/unit/python/product-variations.test.py` uses actual SarPy/SARkit containers
+to verify SICD 1.x XML versions and segmentation, nonlinear amplitude/phase
+samples, SIDD 1–3 monochrome/RGB encodings, associated SICD metadata and multiple
+derived images, scaled integer CPHD signals, and CRSDsar/CRSDrcv encodings.
+Checks compare source pixels, slices, polygon percentiles/histograms, and numerical
+exports against independent expected arrays, including zero amplitude factors and
+integer limits. Source files must remain unchanged.
+
+`tests/e2e/plugins/product-variations.spec.ts` imports every corresponding committed
+example through Electron and checks a known source value. See the
+[example matrix](../examples/data/README.md#sicd-sidd-cphd-and-crsd-variation-fixtures)
+for regeneration and remaining limitations. These tests establish compatibility
+with specific synthetic layouts, rather than full standard conformance.

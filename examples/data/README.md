@@ -229,3 +229,42 @@ synthetic fixtures, not real interferometric acquisitions.
 
 Regenerate with `python examples/data/nisar/generate-nisar-interferometry.py` or
 the top-level `generate.py`. See [supported quantities and limitations](../../docs/nisar-plugin.md#interferometric-products-rifg-runw-and-gunw).
+
+## SICD, SIDD, CPHD, and CRSD variation fixtures
+
+Regenerate these small (32 × 24) products independently with:
+
+```sh
+python examples/data/generate-variations.py
+```
+
+| Folder  | Examples                                                | Variation exercised                                                                              |
+| ------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `sicd/` | `synthetic-v{1.0.0,1.0.1,1.1.0,1.2.0,1.2.1,1.3.0}.sicd` | Embedded SICD XML namespace/version compatibility                                                |
+| `sicd/` | `synthetic-int16.sicd`                                  | Signed integer real/imaginary samples                                                            |
+| `sicd/` | `synthetic-amplitude-phase.sicd`                        | Nonlinear amplitude lookup table and nonzero phase codes                                         |
+| `sicd/` | `synthetic-segmented.sicd`                              | Multiple NITF image segments forming one image                                                   |
+| `sidd/` | `synthetic-v{1,2,3}-{mono8,mono16,rgb}.sidd`            | SIDD versions 1–3 with 8/16-bit monochrome and RGB samples                                       |
+| `sidd/` | `synthetic-segmented.sidd`                              | Segmented 16-bit derived image                                                                   |
+| `sidd/` | `synthetic-associated-sicd.nitf`                        | SIDD discovery with associated SICD XML in the same NITF                                         |
+| `sidd/` | `synthetic-multiple-images.nitf`                        | Two different derived images plus associated SICD XML; Nova displays the **first** derived image |
+| `cphd/` | `synthetic-scaled-{cf8,ci4,ci2}.cphd`                   | Uncompressed float/integer I/Q and per-vector amplitude factors                                  |
+| `cphd/` | `synthetic-irregular.cphd`                              | Nonuniform collection times and vector-dependent frequency origins                               |
+| `crsd/` | `synthetic-{sar,rcv}-{cf8,ci4,ci2}.crsd`                | CRSDsar/CRSDrcv, float/integer receive samples, amplitude factors, nonzero array offsets         |
+
+At zero-based row 2, column 3, ordinary complex fixtures contain `17 + 4j`.
+Scaled CPHD/CRSD fixtures contain `34 + 8j` after applying the row's amplitude
+factor. SIDD monochrome samples are 67 (8-bit) or 20100 (16-bit). RGB source
+inspection uses luminance weights 0.2126, 0.7152, and 0.0722. The amplitude/phase
+SICD uses amplitude `index² / 16` and phase codes in increments of 32/256 turns.
+
+Python regressions verify original-source pixels, slices, polygon statistics,
+histograms, and numerical exports across these variations; Playwright opens every
+example and checks a known decoded source value. The version tests inspect the
+actual embedded XML, and segmentation tests inspect the NITF segment count.
+
+These are minimal reader fixtures, not schema-certified acquisitions or evidence
+of complete specification support. CRSD uses the attributed, schema-valid SARkit
+fixture. Remaining gaps include real producer interoperability, legacy SICD 0.x,
+SIDD indexed-color lookup tables, and compressed NITF imagery. Multi-image SIDD
+selection, compressed CRSD, and transmit-only CRSD remain unsupported.

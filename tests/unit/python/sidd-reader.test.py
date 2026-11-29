@@ -36,7 +36,16 @@ from readers import sidd
 
 
 class SiddReaderTests(unittest.TestCase):
-    def fixture(self, file, data, encoding="MONO8I", version=2):
+    def fixture(
+        self,
+        file,
+        data,
+        encoding="MONO8I",
+        version=2,
+        row_limit=None,
+        associated_sicd=False,
+        additional_images=None,
+    ):
         """Write a small SIDD fixture with selectable version and detected pixel encoding."""
 
         SiddType = importlib.import_module(
@@ -80,6 +89,40 @@ class SiddReaderTests(unittest.TestCase):
                 ]
             },
         )
+        metadata_items = [metadata]
+        arrays = [data]
+        for additional, pixel_type in additional_images or []:
+            item = metadata.copy()
+            item.ProductCreation.ProductName = (
+                f"Synthetic SIDD {len(metadata_items) + 1}"
+            )
+            item.Measurement.PixelFootprint.Row = additional.shape[0]
+            item.Measurement.PixelFootprint.Col = additional.shape[1]
+            item.Display.PixelType = pixel_type
+            if version != 1:
+                item.Display.NumBands = 3 if pixel_type == "RGB24I" else 1
+            metadata_items.append(item)
+            arrays.append(additional)
+        sicd_metadata = None
+        if associated_sicd:
+            from sarpy.io.complex.sicd_elements.SICD import SICDType
+
+            sicd_metadata = SICDType(
+                ImageData={
+                    "PixelType": "RE32F_IM32F",
+                    "NumRows": data.shape[0],
+                    "NumCols": data.shape[1],
+                    "FirstRow": 0,
+                    "FirstCol": 0,
+                    "SCPPixel": {"Row": 0, "Col": 0},
+                },
+                ImageCreation={
+                    "Application": "Associated metadata only",
+                    "DateTime": "2025-01-01T00:00:00Z",
+                },
+            )
+        from sarpy.io.product.sidd import SIDDWritingDetails
+
         # These small synthetic fixtures omit unrelated required schema fields.
         # They exercise actual NITF serialization and SarPy decoding.
         previous = logging.root.manager.disable
@@ -90,9 +133,14 @@ class SiddReaderTests(unittest.TestCase):
                 warnings.simplefilter("ignore", DeprecationWarning)
 
                 with SIDDWriter(
-                    str(file), metadata, check_existence=False
+                    str(file),
+                    sidd_writing_details=SIDDWritingDetails(
+                        metadata_items, sicd_metadata, row_limit=row_limit
+                    ),
+                    check_existence=False,
                 ) as writer:
-                    writer.write_chip(data)
+                    for index, array in enumerate(arrays):
+                        writer.write_chip(array, index=index)
         finally:
             logging.disable(previous)
 

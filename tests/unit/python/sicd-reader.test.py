@@ -46,7 +46,15 @@ from readers import sicd
 
 class SicdPreviewTests(unittest.TestCase):
     def fixture(
-        self, file, data, encoding="RE32F_IM32F", grid=None, row_limit=None
+        self,
+        file,
+        data,
+        encoding="RE32F_IM32F",
+        grid=None,
+        row_limit=None,
+        version=None,
+        amp_table=None,
+        phase_codes=None,
     ):
         """Write a synthetic SICD with selectable encoding, grid metadata, and segment boundaries."""
 
@@ -59,11 +67,37 @@ class SicdPreviewTests(unittest.TestCase):
             FirstCol=0,
             FullImage={"NumRows": height, "NumCols": width},
             SCPPixel={"Row": height // 2, "Col": width // 2},
-            AmpTable=np.arange(256, dtype=np.float64)
+            AmpTable=(
+                np.arange(256, dtype=np.float64)
+                if amp_table is None
+                else amp_table
+            )
             if encoding == "AMP8I_PHS8I"
             else None,
         )
-        metadata = SICDType(ImageData=image, Grid=grid)
+        from sarpy.io.complex.sicd_schema import get_urn_details
+
+        class VersionedSicd(SICDType):
+            def get_des_details(self, check_older_version=False):
+                details = super().get_des_details(check_older_version)
+                if version is not None:
+                    urn = f"urn:SICD:{version}"
+                    specification = get_urn_details(urn)
+                    details.update(
+                        DESSHTN=urn,
+                        DESSHSV=specification["version"],
+                        DESSHSD=specification["date"],
+                    )
+                return details
+
+        metadata = VersionedSicd(
+            ImageData=image,
+            Grid=grid,
+            ImageCreation={
+                "Application": "Nova synthetic tests",
+                "DateTime": "2025-01-01T00:00:00Z",
+            },
+        )
         metadata.NITF["FTITLE"] = "Nova synthetic test"
 
         with warnings.catch_warnings():
@@ -87,7 +121,9 @@ class SicdPreviewTests(unittest.TestCase):
                     raw = np.stack(
                         [
                             np.real(data).astype("uint8"),
-                            np.zeros(data.shape, dtype="uint8"),
+                            np.zeros(data.shape, dtype="uint8")
+                            if phase_codes is None
+                            else np.asarray(phase_codes, dtype="uint8"),
                         ],
                         axis=-1,
                     )

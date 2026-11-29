@@ -30,7 +30,15 @@ spec.loader.exec_module(reader)
 
 class CphdReaderTests(unittest.TestCase):
     @staticmethod
-    def fixture(file, data, version="1.1.0", domain="FX", collect_type=None):
+    def fixture(
+        file,
+        data,
+        version="1.1.0",
+        domain="FX",
+        collect_type=None,
+        encoding="CF8",
+        factors=None,
+    ):
         """Write one or more CPHD channels with independent signal and per-vector blocks."""
 
         signals = [data] if isinstance(data, np.ndarray) else data
@@ -53,6 +61,9 @@ class CphdReaderTests(unittest.TestCase):
                 }
             )
             pvp_bytes = 104
+        if factors is not None:
+            pvp_fields["AmpSF"] = {"Offset": pvp_bytes // 8}
+            pvp_bytes += 8
         channels = []
         signal_offset, pvp_offset = 0, 0
         for identifier, samples in zip(identifiers, signals):
@@ -65,7 +76,9 @@ class CphdReaderTests(unittest.TestCase):
                     "PVPArrayByteOffset": pvp_offset,
                 }
             )
-            signal_offset += samples.size * 8
+            signal_offset += (
+                samples.size * {"CF8": 8, "CI4": 4, "CI2": 2}[encoding]
+            )
             pvp_offset += samples.shape[0] * pvp_bytes
         metadata = CPHDType(
             CollectionID={
@@ -84,7 +97,7 @@ class CphdReaderTests(unittest.TestCase):
             },
             Global={"DomainType": domain},
             Data={
-                "SignalArrayFormat": "CF8",
+                "SignalArrayFormat": encoding,
                 "NumBytesPVP": pvp_bytes,
                 "Channels": channels,
             },
@@ -101,6 +114,9 @@ class CphdReaderTests(unittest.TestCase):
                 CphdReaderTests.populate_variant_pvps(
                     values, domain, collect_type
                 )
+        if factors is not None:
+            for index, values in enumerate(pvps.values()):
+                values["AmpSF"] = factors[index]
         from sarpy.io.phase_history.cphd import CPHDWritingDetails
 
         class VersionedDetails(CPHDWritingDetails):
@@ -112,7 +128,19 @@ class CphdReaderTests(unittest.TestCase):
             writing_details=VersionedDetails(metadata),
             check_existence=False,
         ) as writer:
-            writer.write_file(pvps, dict(zip(identifiers, signals)))
+            if encoding == "CF8" and factors is None:
+                writer.write_file(pvps, dict(zip(identifiers, signals)))
+            else:
+                writer.write_pvp_block(pvps)
+                for identifier, signal in zip(identifiers, signals):
+                    raw = np.empty(
+                        (*signal.shape, 2),
+                        dtype={"CF8": ">f4", "CI4": ">i2", "CI2": "i1"}[
+                            encoding
+                        ],
+                    )
+                    raw[..., 0], raw[..., 1] = signal.real, signal.imag
+                    writer.write_raw(raw, index=identifier)
 
     @staticmethod
     def populate_variant_pvps(values, domain, collect_type):
