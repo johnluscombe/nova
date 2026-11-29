@@ -553,18 +553,17 @@ const {
     windowLayout.snap
 );
 
-const { cropImage, createSliceGraph, formSicd, createSidd, setScaling } =
-    useImageProcessing({
-        windows,
-        activeWidget,
-        add,
-        complete,
-        fail,
-        refreshMetadataAxes,
-        refreshRegion,
-        diagnosticProduct,
-        onError: message => emit("scalingError", message)
-    });
+const { cropImage, createSliceGraph, setScaling } = useImageProcessing({
+    windows,
+    activeWidget,
+    add,
+    complete,
+    fail,
+    refreshMetadataAxes,
+    refreshRegion,
+    diagnosticProduct,
+    onError: message => emit("scalingError", message)
+});
 
 const videoHistory = useVideoHistory();
 const videoViews = new Map<
@@ -746,7 +745,7 @@ async function saveImage() {
     try {
         const source = widget.image;
         const svgRaster =
-            source.pluginId === "nova.vector" && source.previewDataUrl
+            source.rasterizePreviewOnSave && source.previewDataUrl
                 ? widget.colorScale
                     ? await colorizePreview(
                           source.previewDataUrl,
@@ -925,7 +924,15 @@ async function attachMetadata() {
     attachingMetadata = true;
 
     try {
-        const incoming = await window.images!.attachMetadata(widget.image.path);
+        const incoming = await window.images!.attachMetadata(
+            widget.image.path,
+            {
+                name: widget.image.name,
+                width: widget.image.width,
+                height: widget.image.height,
+                metadata: { ...widget.image.metadata }
+            }
+        );
 
         if (incoming) {
             const merged = [
@@ -1705,18 +1712,7 @@ watch(
             zoom: widget?.navigation?.zoom ?? 1,
             scientific: !!source?.imageTab,
             standard: !!source && !widget?.graph && isStandardImage(source),
-            tabLabel: source?.imageTab ?? source?.pluginName ?? "Processing",
-            canCreateSidd:
-                !!widget &&
-                !widget.graph &&
-                !widget.loading &&
-                !diagnosticProduct(widget) &&
-                !!source?.supportsCreateSidd,
-            canFormSicd:
-                !!widget &&
-                !widget.graph &&
-                !widget.loading &&
-                !!source?.supportsFormSicd
+            tabLabel: source?.imageTab ?? source?.pluginName ?? "Processing"
         };
     },
     context => emit("imageContextChange", context),
@@ -1815,8 +1811,6 @@ defineExpose({
     showHistograms,
     clearRegion,
     setScaling,
-    formSicd,
-    createSidd,
     saveImage,
     exportNumerical,
     cancelNumericalExport,

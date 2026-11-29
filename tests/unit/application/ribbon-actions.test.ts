@@ -50,9 +50,7 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             imageContext: {
                 available: true,
                 scientific: true,
-                canSave: true,
-                canFormSicd: true,
-                canCreateSidd: true
+                canSave: true
             },
             scalingState: {
                 options: ["amplitude", "real"],

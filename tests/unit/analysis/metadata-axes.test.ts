@@ -1,9 +1,48 @@
 import { test, expect } from "vitest";
 import {
-    metadataAxesCandidates,
-    resolveMetadataAxes
+    metadataAxesCandidates as coreCandidates,
+    resolveMetadataAxes as coreResolve
 } from "../../../src/utils/metadata-axes";
 import type { ImageInfo } from "../../../src/types/image";
+
+import { parseScientificMetadataAxes } from "../../../src-electron/electron-assets/scientific/metadata-axes";
+
+/** Emulate the host annotating native sidecars before renderer resolution. */
+function interpreted(image: ImageInfo): ImageInfo {
+    if (!image.attachedMetadata) {
+        return image;
+    }
+    return {
+        ...image,
+        attachedMetadata: image.attachedMetadata?.map(attachment => {
+            try {
+                const result =
+                    parseScientificMetadataAxes(
+                        attachment.data,
+                        image,
+                        "sicd"
+                    ) ??
+                    parseScientificMetadataAxes(attachment.data, image, "sidd");
+                return result
+                    ? {
+                          ...attachment,
+                          axisInterpretation: {
+                              ...result,
+                              width: image.width!,
+                              height: image.height!
+                          }
+                      }
+                    : attachment;
+            } catch (error) {
+                return { ...attachment, axesError: (error as Error).message };
+            }
+        })
+    };
+}
+const metadataAxesCandidates = (image: ImageInfo) =>
+    coreCandidates(interpreted(image));
+const resolveMetadataAxes = (image: ImageInfo, preference?: string) =>
+    coreResolve(interpreted(image), preference);
 
 const axes = {
     row: { label: "Down-range", unit: "m" as const, origin: -20, spacing: 2 },

@@ -18,7 +18,7 @@ from ..constants import (
 )
 
 if TYPE_CHECKING:
-    from contracts import ImageAxes, Metadata, PathInput, Samples
+    from contracts import JsonObject, ImageAxes, Metadata, PathInput, Samples
 
 
 FORMAT_GEOTIFF: Final = "GeoTIFF"
@@ -348,6 +348,10 @@ class GeoTiffReader:
                     target.write_mask(
                         data.dataset_mask(window=source), window=destination
                     )
+
+    def output_info(self) -> JsonObject:
+        """Describe the source-band selector independently from the renderer."""
+        return {"sourceSelectorLabel": "GeoTIFF band"}
 
     def close(self) -> None:
         """Release the GDAL dataset and its file handles."""

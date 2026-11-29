@@ -1,9 +1,9 @@
 import { abortableProcess } from "./abortable-process.ts";
 import type { ColorScale } from "../../../src/types/color-scale.ts";
 import type { ImageCrop } from "../../../src/types/crop.ts";
-import type { SiddSettings } from "../../../src/types/sidd.ts";
+import type { SiddSettings } from "./types/sidd.ts";
 import { readFile, stat } from "node:fs/promises";
-import type { FormationSettings } from "../../../src/types/formation.ts";
+import type { FormationSettings } from "./types/formation.ts";
 import type {
     PolygonPoint,
     RegionStatistics

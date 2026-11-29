@@ -6,7 +6,6 @@ import type { FormationProduct } from "@/types/formation";
 import type { ImageCrop } from "@/types/crop";
 import type { SliceSelection } from "@/types/slice";
 import type { Scaling } from "@/types/scaling";
-import { formationSettings, siddSettings } from "@/composables/useSettings";
 import { sliceAxes, slicePosition } from "@/utils/slice-axes";
 import {
     supportsLinkedSlice,
@@ -53,7 +52,6 @@ export function useImageProcessing(context: ProcessingContext) {
         fail,
         refreshMetadataAxes,
         refreshRegion,
-        diagnosticProduct,
         onError
     } = context;
 
@@ -246,95 +244,6 @@ export function useImageProcessing(context: ProcessingContext) {
     }
 
     /**
-     * Open a loading widget and form a persistent SICD from the active CPHD
-     * using saved settings.
-     */
-    async function formSicd() {
-        const widget = activeWidget.value;
-
-        if (
-            !widget ||
-            widget.loading ||
-            widget.graph ||
-            !widget.image.supportsFormSicd
-        ) {
-            return;
-        }
-
-        const source = widget.image;
-        const id = add(
-            {
-                name: `${source.name} — forming SICD`,
-                path: "",
-                pluginId: "",
-                pluginName: "SICD"
-            },
-            true
-        );
-
-        try {
-            const result = await window.images!.formSicd(
-                source.path,
-                source.pluginId,
-                { ...formationSettings.value }
-            );
-
-            complete(id, result);
-        } catch (cause) {
-            const message =
-                cause instanceof Error ? cause.message : String(cause);
-
-            fail(id, message);
-            onError(message);
-        }
-    }
-
-    /**
-     * Open a loading widget and derive a persistent SIDD from the active
-     * source SICD.
-     */
-    async function createSidd() {
-        const widget = activeWidget.value;
-
-        if (
-            !widget ||
-            widget.loading ||
-            widget.graph ||
-            diagnosticProduct(widget) ||
-            !widget.image.supportsCreateSidd
-        ) {
-            return;
-        }
-
-        const source = widget.image;
-        const id = add(
-            {
-                name: `${source.name} — creating SIDD`,
-                path: "",
-                pluginId: "",
-                pluginName: "SIDD"
-            },
-            true
-        );
-
-        try {
-            const result = await window.images!.createSidd(
-                source.path,
-                source.pluginId,
-                { ...siddSettings.value }
-            );
-
-            complete(id, result);
-        } catch (cause) {
-            const message =
-                cause instanceof Error ? cause.message : String(cause);
-
-            fail(id, message);
-            onError(message);
-        }
-    }
-
-    /**
      * Refresh the active image or graph for a supported scaling mode,
      * preserving failures for display.
      */
@@ -434,5 +343,5 @@ export function useImageProcessing(context: ProcessingContext) {
         }
     }
 
-    return { cropImage, createSliceGraph, formSicd, createSidd, setScaling };
+    return { cropImage, createSliceGraph, setScaling };
 }

@@ -113,8 +113,8 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { validateFormationSettings } from "../../../../src/types/formation";
-import { validateSiddSettings } from "../../../../src/types/sidd";
+import { validateFormationSettings } from "../types/formation.ts";
+import { validateSiddSettings } from "../types/sidd.ts";
 import {
     formationSettings,
     defaultFormationSettings,
@@ -122,7 +122,7 @@ import {
     siddSettings,
     defaultSiddSettings,
     saveSiddSettings
-} from "../../../../src/composables/useSettings";
+} from "../composables/useProcessingSettings.ts";
 
 // Keep processing choices aligned with the Python worker's validation policies.
 const FORMATION_IMAGE_SIZES = [64, 128, 256, 512];

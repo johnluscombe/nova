@@ -76,39 +76,9 @@ defineEmits<{
     selectAxes: [source: string];
 }>();
 /** Describe the source selector using the active product's terminology. */
-const sourceSelectorLabel = computed(() => {
-    const format = String(props.widget.image.metadata?.Format ?? "");
-
-    if (format.startsWith("Sentinel-1")) {
-        return "Sentinel-1 measurement";
-    }
-    if (format.startsWith("NISAR")) {
-        return "NISAR layer";
-    }
-    if (format.startsWith("UAVSAR")) {
-        return "UAVSAR layer";
-    }
-    if (format.includes("PALSAR")) {
-        return "PALSAR polarization";
-    }
-    if (format.startsWith("TerraSAR-X")) {
-        return "TerraSAR-X measurement";
-    }
-    if (/^(RADARSAT|RCM)/.test(format)) {
-        return "RADARSAT measurement";
-    }
-    if (format.startsWith("COSMO-SkyMed")) {
-        return "COSMO-SkyMed measurement";
-    }
-    if (format === "ENVI") {
-        return "ENVI band";
-    }
-    if (format === "CPHD") {
-        return "CPHD channel";
-    }
-
-    return "GeoTIFF band";
-});
+const sourceSelectorLabel = computed(
+    () => props.widget.image.sourceSelectorLabel ?? "Source selection"
+);
 
 /**
  * Build the metadata panel entries for the image and its plugin-provided

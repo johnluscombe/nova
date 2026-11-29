@@ -60,6 +60,8 @@ export default {
 
         // Preserve vector resolution; the host uses an img, never inline SVG/HTML.
         return {
+            supportsPreviewStatistics: true,
+            rasterizePreviewOnSave: true,
             previewDataUrl: `${SVG_DATA_URL_PREFIX}${Buffer.from(source).toString("base64")}`
         };
     }

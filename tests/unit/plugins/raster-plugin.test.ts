@@ -108,6 +108,7 @@ test("raster limits preview width while preserving source dimensions and rejects
             width: 4096,
             height: 2048,
             supportsNumericalExport: false,
+            supportsPreviewStatistics: true,
             supportsSourcePixels: false,
             supportsSourceSlices: false,
             supportsSourceRegions: false,

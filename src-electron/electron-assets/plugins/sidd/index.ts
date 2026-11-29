@@ -4,6 +4,8 @@ import type { ImagePlugin } from "../../../image-plugins.ts";
 let implementation: ImagePlugin;
 
 export default {
+    interpretMetadataAxes: (...args) =>
+        implementation.interpretMetadataAxes!(...args),
     async initialize(context) {
         if (!context.scientific) {
             throw new Error(

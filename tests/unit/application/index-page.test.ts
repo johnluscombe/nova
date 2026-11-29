@@ -110,8 +110,6 @@ beforeEach(() => {
         cancelNumericalExport: vi.fn(),
         colorScale: vi.fn(),
         crop: vi.fn(),
-        createSidd: vi.fn(),
-        formSicd: vi.fn(),
         region: vi.fn(),
         attachMetadata: vi.fn(),
         importFiles: vi.fn(async (onUpdate, paths) => {

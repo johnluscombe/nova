@@ -2,11 +2,10 @@ import type { NumericalExportOptions } from "./numerical-export";
 import type { ColorScale } from "./color-scale";
 import type { ImageSaveOptions } from "./image-export";
 import type { ImageCrop } from "./crop";
-import type { SiddSettings } from "./sidd";
-import type { FormationProduct, FormationSettings } from "./formation";
+import type { FormationProduct } from "./formation";
 import type { PolygonPoint, RegionStatistics } from "./region";
 import type { ImageImportUpdate, ImageImportResult } from "./image-import";
-import type { MetadataAttachment } from "./metadata";
+import type { MetadataImageContext, MetadataAttachment } from "./metadata";
 import type { ImageAxes } from "./axes";
 import type { PixelData } from "./pixel";
 import type { Scaling } from "./scaling";
@@ -60,24 +59,27 @@ export interface ImagePluginManifest {
  * capabilities and data available for this particular image.
  */
 export interface ImagePluginResult {
+    /** Allow the viewer to calculate whole-image statistics from the display preview. */
+    supportsPreviewStatistics?: boolean;
+
+    /** Rasterize the display preview when saving to a raster output format. */
+    rasterizePreviewOnSave?: boolean;
+
     /** Native scalar numerical export is available independently of display raster saving. */
     supportsNumericalExport?: boolean;
 
     /** Video sources use the built-in player rather than an image preview. */
     media?: { kind: "video"; mimeType: string };
 
-    /** Whether this source can be processed into a SICD by its owning plugin. */
-    supportsFormSicd?: boolean;
-
-    /** Whether this source can be processed into a SIDD by its owning plugin. */
-    supportsCreateSidd?: boolean;
-
-    /** One-based source selection: a raster band, Sentinel-1 measurement, or NISAR layer. */
+    /** One-based source selection: a raster band, measurement, or data layer. */
     rasterBand?: number;
 
     rasterBandCount?: number;
 
-    /** Optional names for source measurements (for example Sentinel-1 swath/polarization). */
+    /** Reader-provided terminology for the source selection control. */
+    sourceSelectorLabel?: string;
+
+    /** Optional names for source measurements (for example a swath/polarization pair). */
     rasterBandNames?: string[];
 
     /** Decoder opt-out for source products whose native geometry cannot be cropped safely. */
@@ -265,33 +267,6 @@ export interface ImageAPI {
     ): Promise<ImageInfo>;
 
     /**
-     * Create a detected SIDD from an already opened SICD and return the new
-     * product.
-     *
-     * @param settings - Ground spacing, interpolation, bit depth, and
-     * display remap preferences.
-     * @returns Decoded image information for the persistent SIDD file.
-     */
-    createSidd(
-        filePath: string,
-        pluginId: string,
-        settings: SiddSettings
-    ): Promise<ImageInfo>;
-
-    /**
-     * Form a persistent SICD from an already opened CPHD and return its
-     * image information.
-     *
-     * @param settings - Backprojection aperture, output grid, and windowing
-     * preferences.
-     */
-    formSicd(
-        filePath: string,
-        pluginId: string,
-        settings: FormationSettings
-    ): Promise<ImageInfo>;
-
-    /**
      * Compute bounded source-polygon statistics for an opened image.
      *
      * @param polygon - Vertices in source-pixel edge coordinates,
@@ -326,7 +301,10 @@ export interface ImageAPI {
      * Choose JSON sidecars for an image; return null when the native
      * picker is canceled.
      */
-    attachMetadata(imagePath: string): Promise<MetadataAttachment[] | null>;
+    attachMetadata(
+        imagePath: string,
+        context?: MetadataImageContext
+    ): Promise<MetadataAttachment[] | null>;
 
     /**
      * Read an exact source pixel in a supported numerical scaling.

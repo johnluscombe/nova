@@ -9,7 +9,7 @@ import {
     defaultSiddSettings,
     saveFormationSettings,
     saveSiddSettings
-} from "../../../src/composables/useSettings";
+} from "../../../src-electron/electron-assets/scientific/composables/useProcessingSettings.ts";
 
 test("scientific controls save every processing option and reset drafts without persisting", async () => {
     const originalFormation = { ...formationSettings.value };

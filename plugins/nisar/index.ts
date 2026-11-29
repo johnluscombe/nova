@@ -13,7 +13,7 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("nisar");
+        implementation = createScientificPlugin("nisar", "NISAR layer");
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

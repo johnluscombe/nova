@@ -316,7 +316,7 @@ test("image formation forwards explicit output and settings with a longer timeou
     const { formSicd } =
         await import("../../../src-electron/electron-assets/scientific/index.ts");
     const { defaultFormationSettings } =
-        await import("../../../src/types/formation.ts");
+        await import("../../../src-electron/electron-assets/scientific/types/formation.ts");
 
     await formSicd(
         "input.cphd",
@@ -392,7 +392,8 @@ test("formed SICDs load durable diagnostic previews and tolerate damaged sidecar
 test("SIDD creation forwards the source, destination, and settings to the worker", async () => {
     const { createSidd } =
         await import("../../../src-electron/electron-assets/scientific/index.ts");
-    const { defaultSiddSettings } = await import("../../../src/types/sidd");
+    const { defaultSiddSettings } =
+        await import("../../../src-electron/electron-assets/scientific/types/sidd");
 
     await createSidd(
         "input.sicd",

@@ -130,6 +130,7 @@ class EnviReader(GeoTiffReader):
         """Expose named bands without changing one-based scenario persistence."""
 
         return {
+            "sourceSelectorLabel": "ENVI band",
             "rasterBand": self.band,
             "rasterBandCount": self.dataset.count,
             "rasterBandNames": [

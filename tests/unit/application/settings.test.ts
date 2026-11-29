@@ -108,9 +108,9 @@ test("reloads saved settings and falls back safely for corrupt storage", async (
 
 test("validates and persists image formation settings", async () => {
     const { validateFormationSettings, defaultFormationSettings } =
-        await import("../../../src/types/formation");
+        await import("../../../src-electron/electron-assets/scientific/types/formation");
     const { saveFormationSettings, formationSettings } =
-        await import("../../../src/composables/useSettings");
+        await import("../../../src-electron/electron-assets/scientific/composables/useProcessingSettings");
 
     for (const patch of [
         { imageSize: 0 },
@@ -136,20 +136,22 @@ test("validates and persists image formation settings", async () => {
     ).toBe("uniform");
     vi.resetModules();
     expect(
-        (await import("../../../src/composables/useSettings")).formationSettings
-            .value.imageSize
+        (
+            await import("../../../src-electron/electron-assets/scientific/composables/useProcessingSettings")
+        ).formationSettings.value.imageSize
     ).toBe(128);
     localStorage.setItem("nova.settings.formation", "{}");
     vi.resetModules();
     expect(
-        (await import("../../../src/composables/useSettings")).formationSettings
-            .value
+        (
+            await import("../../../src-electron/electron-assets/scientific/composables/useProcessingSettings")
+        ).formationSettings.value
     ).toEqual(defaultFormationSettings);
 });
 
 test("SIDD settings validate, persist, and recover from invalid storage", async () => {
     const { validateSiddSettings, defaultSiddSettings } =
-        await import("../../../src/types/sidd");
+        await import("../../../src-electron/electron-assets/scientific/types/sidd");
 
     for (const patch of [
         { version: 1 },
@@ -165,19 +167,21 @@ test("SIDD settings validate, persist, and recover from invalid storage", async 
     }
 
     const { saveSiddSettings, siddSettings } =
-        await import("../../../src/composables/useSettings");
+        await import("../../../src-electron/electron-assets/scientific/composables/useProcessingSettings");
 
     saveSiddSettings({ ...defaultSiddSettings, bitDepth: 16, version: 2 });
     expect(siddSettings.value.bitDepth).toBe(16);
     vi.resetModules();
     expect(
-        (await import("../../../src/composables/useSettings")).siddSettings
-            .value.version
+        (
+            await import("../../../src-electron/electron-assets/scientific/composables/useProcessingSettings")
+        ).siddSettings.value.version
     ).toBe(2);
     localStorage.setItem("nova.settings.sidd", "{}");
     vi.resetModules();
     expect(
-        (await import("../../../src/composables/useSettings")).siddSettings
-            .value
+        (
+            await import("../../../src-electron/electron-assets/scientific/composables/useProcessingSettings")
+        ).siddSettings.value
     ).toEqual(defaultSiddSettings);
 });

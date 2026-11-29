@@ -1,3 +1,5 @@
+import { useProductCreation } from "../../../src-electron/electron-assets/scientific/composables/useProductCreation";
+import type { ProductCreationCapabilities } from "../../../src-electron/electron-assets/scientific/types/processing";
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
 import { computed, effectScope, nextTick, ref, type EffectScope } from "vue";
@@ -22,7 +24,7 @@ const data: SliceData = {
     positionLabel: "Column",
     valueLabel: "Amplitude"
 };
-const base: ImageInfo = {
+const base: ImageInfo & ProductCreationCapabilities = {
     name: "source.sicd",
     path: "/source.sicd",
     pluginId: "nova.sicd",
@@ -93,7 +95,7 @@ function setup() {
     const refreshMetadataAxes = vi.fn(),
         refreshRegion = vi.fn(async () => {});
     const diagnosticProduct = vi.fn(() => undefined);
-    const processing = useImageProcessing({
+    const context = {
         windows,
         activeWidget: active,
         add,
@@ -103,7 +105,11 @@ function setup() {
         refreshMetadataAxes,
         refreshRegion,
         diagnosticProduct
-    });
+    };
+    const processing = {
+        ...useImageProcessing(context),
+        ...useProductCreation(context)
+    };
     const scope = effectScope();
     scopes.push(scope);
     const color = scope.run(() => useColorScale(windows, active, onError))!;
@@ -148,7 +154,9 @@ test("derived-product failures keep their placeholders and report the actual wor
     await s.processing.createSidd();
     expect(s.onError).toHaveBeenLastCalledWith("invalid geometry");
     s.widget.image.metadata = { Format: "CPHD" };
-    s.widget.image.supportsFormSicd = true;
+    (
+        s.widget.image as ImageInfo & ProductCreationCapabilities
+    ).supportsFormSicd = true;
     s.api.formSicd.mockRejectedValueOnce("formation failed");
     await s.processing.formSicd();
     expect(s.fail).toHaveBeenLastCalledWith(4, "formation failed");
@@ -195,8 +203,12 @@ test("processing guards ignore loading, non-scientific, graph, and closed widget
         await operation();
         s.widget.loading = false;
         s.widget.image.metadata = {};
-        s.widget.image.supportsCreateSidd = false;
-        s.widget.image.supportsFormSicd = false;
+        (
+            s.widget.image as ImageInfo & ProductCreationCapabilities
+        ).supportsCreateSidd = false;
+        (
+            s.widget.image as ImageInfo & ProductCreationCapabilities
+        ).supportsFormSicd = false;
         await operation();
         s.activeId.value = 100;
         await operation();
@@ -214,7 +226,9 @@ test("slice graphs use preview fallback and ignore results after the graph close
     expect(preview.slice).toHaveBeenCalled();
     expect(s.windows.value[1]!.graph!.data).toEqual(data);
     const pending = deferred<SliceData>();
-    s.widget.image.supportsSourceSlices = true;
+    (
+        s.widget.image as ImageInfo & ProductCreationCapabilities
+    ).supportsSourceSlices = true;
     s.api.slice.mockReturnValueOnce(pending.promise);
     const request = s.processing.createSliceGraph(s.widget.image, {
         orientation: "horizontal",
@@ -283,7 +297,9 @@ test("color controls reject invalid preview ranges and recover after reader fail
         expect.stringContaining("below")
     );
     expect(s.widget.colorScale).toBeUndefined();
-    s.widget.image.supportsSourceColorScale = true;
+    (
+        s.widget.image as ImageInfo & ProductCreationCapabilities
+    ).supportsSourceColorScale = true;
     s.color.openColorScale();
     s.api.colorScale.mockResolvedValueOnce({ ...base, previewDataUrl: "" });
     await s.color.applyColorScale(scale);
@@ -336,7 +352,9 @@ test("local color previews discard superseded work and closed-window failures", 
 
 test("color processing ignores a source that closes while its reader is running", async () => {
     const s = setup();
-    s.widget.image.supportsSourceColorScale = true;
+    (
+        s.widget.image as ImageInfo & ProductCreationCapabilities
+    ).supportsSourceColorScale = true;
     s.color.openColorScale();
     const pending = deferred<ImageInfo>();
     s.api.colorScale.mockReturnValueOnce(pending.promise);

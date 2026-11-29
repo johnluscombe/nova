@@ -371,79 +371,6 @@ test("clearing a region ignores late statistics and restores the whole-image pan
     }
 });
 
-test("CPHD image formation opens a loading widget and keeps the source", async () => {
-    const api = workspace();
-    let resolve!: (value: typeof image) => void;
-    const formSicd = vi.fn(
-        () =>
-            new Promise<typeof image>(done => {
-                resolve = done;
-            })
-    );
-
-    window.images = { formSicd } as unknown as NonNullable<Window["images"]>;
-    api.add({
-        ...image,
-        name: "source.cphd",
-        path: "/source.cphd",
-        pluginId: "nova.sicd",
-        supportsFormSicd: true,
-        metadata: { Format: "CPHD" }
-    });
-    await nextTick();
-
-    const forming = api.formSicd();
-
-    await nextTick();
-    expect(wrapper.text()).toContain("Loading image");
-    expect(api.snapshot()).toHaveLength(1);
-    resolve({
-        ...image,
-        name: "formed.sicd",
-        path: "/formed.sicd",
-        pluginId: "nova.sicd",
-        metadata: { Collector: "Radar" }
-    });
-    await forming;
-    await nextTick();
-    expect(api.snapshot().map(item => item.path)).toEqual([
-        "/source.cphd",
-        "/formed.sicd"
-    ]);
-    expect(wrapper.text()).not.toContain("Loading image");
-    expect(formSicd).toHaveBeenCalledWith(
-        "/source.cphd",
-        "nova.sicd",
-        expect.objectContaining({ algorithm: "backprojection" })
-    );
-});
-
-test("failed image formation keeps the source and excludes the failed placeholder from saved state", async () => {
-    const api = workspace();
-
-    window.images = {
-        formSicd: vi
-            .fn()
-            .mockRejectedValue(new Error("Unsupported CPHD geometry"))
-    } as unknown as NonNullable<Window["images"]>;
-    api.add({
-        ...image,
-        name: "source.cphd",
-        path: "/source.cphd",
-        pluginId: "nova.sicd",
-        supportsFormSicd: true,
-        metadata: { Format: "CPHD" }
-    });
-    await nextTick();
-    await api.formSicd();
-    await nextTick();
-    expect(api.snapshot()).toHaveLength(1);
-    expect(wrapper.text()).toContain("Unsupported CPHD geometry");
-    expect(wrapper.emitted("scalingError")?.at(-1)).toEqual([
-        "Unsupported CPHD geometry"
-    ]);
-});
-
 test("formation slides select diagnostic previews, disable image tools, and restore their selection", async () => {
     const api = workspace();
     const products = ["input", "windowed", "final"].map(id => ({
@@ -582,42 +509,6 @@ test("formation navigator stays available on other windows and opens distinct pr
     );
     await wrapper.get('[aria-label="3. final"]').trigger("click");
     expect(api.snapshot()).toHaveLength(4);
-});
-
-test("SIDD creation keeps the source SICD and opens the derived image in another widget", async () => {
-    const api = workspace();
-    const createSidd = vi.fn().mockResolvedValue({
-        ...image,
-        name: "detected.sidd",
-        path: "/detected.sidd",
-        metadata: { Format: "SIDD / NITF" }
-    });
-
-    window.images = { createSidd } as unknown as NonNullable<Window["images"]>;
-    api.add({
-        ...image,
-        pluginId: "nova.sicd",
-        supportsCreateSidd: true,
-        metadata: { Format: "SICD / NITF" }
-    });
-    await nextTick();
-    expect(wrapper.emitted("imageContextChange")?.at(-1)?.[0]).toMatchObject({
-        canCreateSidd: true
-    });
-    await api.createSidd();
-    await nextTick();
-    expect(createSidd).toHaveBeenCalledWith(
-        image.path,
-        "nova.sicd",
-        expect.objectContaining({ version: 3 })
-    );
-    expect(api.snapshot().map(item => item.path)).toEqual([
-        image.path,
-        "/detected.sidd"
-    ]);
-    expect(wrapper.emitted("imageContextChange")?.at(-1)?.[0]).toMatchObject({
-        canCreateSidd: false
-    });
 });
 
 test("cropping opens a separate widget and retains the original image", async () => {

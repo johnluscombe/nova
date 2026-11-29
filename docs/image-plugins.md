@@ -668,3 +668,32 @@ pixels, slices, regions, histograms and numerical exports share the same source
 selection. Selected dimensions and metadata are channel-specific; underlying
 CPHD metadata is not modified. The selector is retained in scenario window
 state and is independent between widgets and worker requests.
+
+## Plugin-owned presentation and metadata interpretation
+
+Readers may return `sourceSelectorLabel` alongside `rasterBand`, `rasterBandCount`,
+and `rasterBandNames`. The metadata panel renders this label directly (for example,
+“CPHD channel”); it does not infer product families from metadata strings. Labels
+must be nonempty strings of at most 100 characters.
+
+An optional `interpretMetadataAxes(value, image)` hook interprets a plugin's JSON
+sidecar conventions. `image` supplies the source name, dimensions, and scalar
+metadata. Return `undefined` for unrecognized schemas, or
+`{ axes, schema, automatic }` for a recognized coordinate mapping. The host validates
+the axes and records the source dimensions before passing the interpretation to
+the renderer. Errors are retained on the attachment for display. Hooks run in
+plugin discovery order until one recognizes the schema or reports an error.
+
+Readers can also opt into `supportsPreviewStatistics` for display-preview
+statistics and `rasterizePreviewOnSave` for vector preview rasterization on save.
+The workspace uses these flags instead of checking built-in plugin IDs.
+
+The renderer retains the generic explicit `{ width, height, axes }` schema and
+coordinate-source selection policy. Native SICD and SIDD parsing lives in the
+scientific toolkit and is exposed by the respective plugins. Attachments are
+interpreted on import, attachment, and scenario restoration.
+
+Product-specific creation settings, types, and renderer workflows live under
+`electron-assets/scientific/types` and `electron-assets/scientific/composables`.
+The community workspace does not import or expose these retained creation tools.
+Shared `src` code consumes generic capabilities, labels, and coordinate mappings.

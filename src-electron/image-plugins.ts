@@ -1,3 +1,9 @@
+import type { ProductCreationCapabilities } from "./electron-assets/scientific/types/processing";
+import type {
+    MetadataAttachment,
+    MetadataImageContext,
+    MetadataAxisInterpretation
+} from "../src/types/metadata";
 import type { NumericalExportOptions } from "../src/types/numerical-export";
 import { validateHistogram } from "../src/types/histogram";
 import { videoFiles } from "./video-stream";
@@ -6,12 +12,15 @@ import { isStandardImage, standardImageFormat } from "../src/types/image-edit";
 import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
 import { validateCrop, type ImageCrop } from "../src/types/crop";
-import { validateSiddSettings, type SiddSettings } from "../src/types/sidd";
 import {
-    validateFormationProducts,
+    validateSiddSettings,
+    type SiddSettings
+} from "./electron-assets/scientific/types/sidd.ts";
+import { validateFormationProducts } from "../src/types/formation";
+import {
     validateFormationSettings,
     type FormationSettings
-} from "../src/types/formation";
+} from "./electron-assets/scientific/types/formation.ts";
 import {
     validatePolygon,
     type PolygonPoint,
@@ -31,17 +40,29 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type {
     PluginParameters,
-    ImageInfo,
+    ImageInfo as ViewerImageInfo,
     ImagePluginStatus,
     ImagePluginManifest,
-    ImagePluginResult
+    ImagePluginResult as ViewerImagePluginResult
 } from "../src/types/image";
+
+type ImageInfo = ViewerImageInfo & ProductCreationCapabilities;
+type ImagePluginResult = ViewerImagePluginResult & ProductCreationCapabilities;
 
 /**
  * Decoder implementation contract loaded by the main-process host. Optional
  * operations advertise source-data capabilities.
  */
 export interface ImagePlugin {
+    /** Interpret optional sidecar coordinates without adding format knowledge to the renderer. */
+    interpretMetadataAxes?(
+        value: unknown,
+        image: MetadataImageContext
+    ):
+        | MetadataAxisInterpretation
+        | undefined
+        | Promise<MetadataAxisInterpretation | undefined>;
+
     /** Receive host services without changing existing decoder argument signatures. */
     initialize?(context: ImagePluginContext): void | Promise<void>;
 
@@ -496,6 +517,9 @@ export class ImagePlugins {
                         tab.groups.some(group => group.buttons.length > 0)
                     ) &&
                         typeof module.default.executeRibbonAction !==
+                            "function") ||
+                    (module.default.interpretMetadataAxes !== undefined &&
+                        typeof module.default.interpretMetadataAxes !==
                             "function") ||
                     (module.default.crop !== undefined &&
                         typeof module.default.crop !== "function") ||
@@ -1073,6 +1097,82 @@ export class ImagePlugins {
         return this.open(outputPath);
     }
 
+    /** Ask installed readers to interpret sidecar schemas, retaining per-file errors. */
+    async interpretMetadata(
+        attachments: MetadataAttachment[],
+        image: MetadataImageContext
+    ): Promise<MetadataAttachment[]> {
+        return Promise.all(
+            attachments.map(async item => {
+                if (item.error) {
+                    return item;
+                }
+                for (const plugin of this.plugins) {
+                    if (!plugin.implementation.interpretMetadataAxes) {
+                        continue;
+                    }
+                    try {
+                        const parsed =
+                            await plugin.implementation.interpretMetadataAxes(
+                                item.data,
+                                image
+                            );
+                        if (!parsed) {
+                            continue;
+                        }
+                        const axes = validateImageAxes(parsed.axes);
+                        if (
+                            typeof parsed.schema !== "string" ||
+                            parsed.schema.length > 100 ||
+                            typeof parsed.automatic !== "boolean" ||
+                            !Number.isSafeInteger(image.width) ||
+                            !Number.isSafeInteger(image.height)
+                        ) {
+                            throw new Error(
+                                "Invalid metadata axis interpretation."
+                            );
+                        }
+                        for (const key of ["row", "column"] as const) {
+                            if (
+                                !Number.isFinite(
+                                    axisCoordinate(
+                                        axes[key],
+                                        (key === "row"
+                                            ? image.height!
+                                            : image.width!) - 1
+                                    )
+                                )
+                            ) {
+                                throw new Error(
+                                    "Axis coordinates exceed the supported numeric range."
+                                );
+                            }
+                        }
+                        return {
+                            ...item,
+                            axisInterpretation: {
+                                axes,
+                                schema: parsed.schema,
+                                automatic: parsed.automatic,
+                                width: image.width!,
+                                height: image.height!
+                            }
+                        };
+                    } catch (cause) {
+                        return {
+                            ...item,
+                            axesError:
+                                cause instanceof Error
+                                    ? cause.message
+                                    : String(cause)
+                        };
+                    }
+                }
+                return item;
+            })
+        );
+    }
+
     /** Reopen a band or channel only for an already opened source and a valid one-based index. */
     async selectBand(
         filePath: string,
@@ -1242,6 +1342,15 @@ export class ImagePlugins {
                     }
                 }
                 if (
+                    result.sourceSelectorLabel !== undefined &&
+                    (typeof result.sourceSelectorLabel !== "string" ||
+                        !result.sourceSelectorLabel.trim() ||
+                        result.sourceSelectorLabel.length > 100)
+                ) {
+                    throw new Error("Invalid source selector label.");
+                }
+
+                if (
                     result.rasterBandNames !== undefined &&
                     (!Array.isArray(result.rasterBandNames) ||
                         result.rasterBandNames.length !==
@@ -1292,6 +1401,8 @@ export class ImagePlugins {
                     "supportsSourcePixels",
                     "supportsSourceSlices",
                     "supportsSourceRegions",
+                    "supportsPreviewStatistics",
+                    "rasterizePreviewOnSave",
                     "supportsSourceColorScale",
                     "supportsFormSicd",
                     "supportsCreateSidd"
@@ -1411,6 +1522,15 @@ export class ImagePlugins {
                     ...(typeof implementation.createSidd === "function" &&
                     result.supportsCreateSidd === true
                         ? { supportsCreateSidd: true }
+                        : {}),
+                    ...(result.supportsPreviewStatistics
+                        ? { supportsPreviewStatistics: true }
+                        : {}),
+                    ...(result.rasterizePreviewOnSave
+                        ? { rasterizePreviewOnSave: true }
+                        : {}),
+                    ...(result.sourceSelectorLabel
+                        ? { sourceSelectorLabel: result.sourceSelectorLabel }
                         : {}),
                     ...(result.rasterBandNames
                         ? { rasterBandNames: result.rasterBandNames }

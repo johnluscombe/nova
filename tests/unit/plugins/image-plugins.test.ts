@@ -920,7 +920,7 @@ test("source regions validate polygon geometry, scaling and percentile results",
 test("image formation requires an opened source, validates settings, and opens the generated product", () =>
     fixture(async (directory, host) => {
         const { defaultFormationSettings } =
-            await import("../../../src/types/formation.ts");
+            await import("../../../src-electron/electron-assets/scientific/types/formation.ts");
 
         await plugin(
             directory,
@@ -991,7 +991,8 @@ test("invalid optional formation previews do not prevent opening the final image
 
 test("SIDD creation validates source readiness and settings before invoking the plugin", () =>
     fixture(async (directory, host) => {
-        const { defaultSiddSettings } = await import("../../../src/types/sidd");
+        const { defaultSiddSettings } =
+            await import("../../../src-electron/electron-assets/scientific/types/sidd");
 
         await plugin(
             directory,
@@ -1224,7 +1225,8 @@ test("SIDD creation opens its result and invalid region output is rejected", () 
         );
         await host.reload();
         await host.open("source.test", "processor");
-        const { defaultSiddSettings } = await import("../../../src/types/sidd");
+        const { defaultSiddSettings } =
+            await import("../../../src-electron/electron-assets/scientific/types/sidd");
         const result = await host.createSidd(
             "source.test",
             "processor",
@@ -1369,4 +1371,104 @@ test("scientific imagery keeps reader metadata and gains readable source-file de
             )
         );
         assert.ok(image.metadata?.["File created (UTC)"]);
+    }));
+
+test("plugins supply source-selector labels and interpret their own sidecar axes", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "custom-reader",
+            `export default {
+            open() { return { width: 4, height: 3, sourceSelectorLabel: 'Acquisition channel' }; },
+            interpretMetadataAxes(value) {
+                if (!value.customGrid) return undefined;
+                return { schema: 'Custom grid', automatic: false, axes: {
+                    row: { label: 'Along track', unit: 'm', origin: 0, spacing: 2 },
+                    column: { label: 'Across track', unit: 'm', origin: 10, spacing: 3 }
+                } };
+            }
+        };`
+        );
+        await host.reload();
+        const image = await host.open("file.test");
+        assert.equal(image.sourceSelectorLabel, "Acquisition channel");
+        const attachments = await host.interpretMetadata(
+            [
+                {
+                    path: "custom.json",
+                    name: "custom.json",
+                    data: { customGrid: true }
+                },
+                { path: "unrelated.json", name: "unrelated.json", data: {} }
+            ],
+            image
+        );
+        assert.equal(attachments[0]?.axisInterpretation?.schema, "Custom grid");
+        assert.equal(attachments[0]?.axisInterpretation?.automatic, false);
+        assert.equal(attachments[0]?.axisInterpretation?.width, 4);
+        assert.equal(attachments[1]?.axisInterpretation, undefined);
+    }));
+
+test("invalid plugin metadata axes remain attachment errors", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "invalid-grid",
+            `export default {
+            open() { return { width: 4, height: 3 }; },
+            interpretMetadataAxes() { return { schema: 'Bad grid', automatic: true, axes: {} }; }
+        };`
+        );
+        await host.reload();
+        const image = await host.open("file.test");
+        const [attachment] = await host.interpretMetadata(
+            [{ path: "bad.json", name: "bad.json", data: {} }],
+            image
+        );
+        assert.match(attachment?.axesError ?? "", /Invalid image axes/);
+        assert.equal(attachment?.axisInterpretation, undefined);
+    }));
+
+test("installed scientific plugins interpret native sidecars through the shared toolkit", () =>
+    fixture(async directory => {
+        const host = new ImagePlugins(
+            directory,
+            path.resolve("src-electron/electron-assets/plugins")
+        );
+        const state = await host.reload();
+        assert.deepEqual(state.errors, []);
+        const [attachment] = await host.interpretMetadata(
+            [
+                {
+                    path: "native.json",
+                    name: "native.json",
+                    data: {
+                        SICD: {
+                            ImageData: {
+                                NumRows: 3,
+                                NumCols: 4,
+                                FirstRow: 0,
+                                FirstCol: 0,
+                                SCPPixel: { Row: 1, Col: 2 }
+                            },
+                            Grid: {
+                                Type: "XRGYCR",
+                                Row: { SS: 2 },
+                                Col: { SS: 0.5 }
+                            }
+                        }
+                    }
+                }
+            ],
+            {
+                name: "native.nitf",
+                width: 4,
+                height: 3,
+                metadata: { Format: "SICD / NITF" }
+            }
+        );
+        assert.equal(attachment?.axisInterpretation?.schema, "SICD");
+        assert.equal(attachment?.axisInterpretation?.automatic, true);
+        assert.equal(attachment?.axisInterpretation?.axes.row.origin, -2);
+        assert.equal(attachment?.axisInterpretation?.axes.column.origin, -1);
     }));

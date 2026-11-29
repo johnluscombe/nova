@@ -13,7 +13,10 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("palsar");
+        implementation = createScientificPlugin(
+            "palsar",
+            "PALSAR polarization"
+        );
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

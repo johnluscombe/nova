@@ -325,18 +325,6 @@ export interface ImageWorkspaceAPI {
     clearRegion(): Promise<void>;
 
     /**
-     * Open a loading widget and derive a persistent SIDD from the active
-     * source SICD.
-     */
-    createSidd(): Promise<void>;
-
-    /**
-     * Open a loading widget and form a persistent SICD from the active
-     * CPHD using saved settings.
-     */
-    formSicd(): Promise<void>;
-
-    /**
      * Refresh the active image or graph for a supported scaling mode,
      * preserving failures for display.
      */
@@ -403,10 +391,6 @@ export interface ImageContext {
 
     /** Whether the active widget has a ready source file that can be saved. */
     canSave?: boolean;
-
-    canFormSicd?: boolean;
-
-    canCreateSidd?: boolean;
 
     available: boolean;
 

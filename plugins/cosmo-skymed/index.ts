@@ -13,7 +13,10 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("cosmo-skymed");
+        implementation = createScientificPlugin(
+            "cosmo-skymed",
+            "COSMO-SkyMed measurement"
+        );
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

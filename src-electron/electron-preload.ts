@@ -1,3 +1,4 @@
+import type { ProductCreationAPI } from "./electron-assets/scientific/types/processing";
 import type { ImageImportUpdate } from "../src/types/image-import";
 import type { HelpAPI } from "../src/types/help";
 import type { RestoredImageUpdate } from "../src/types/scenario";
@@ -92,8 +93,8 @@ contextBridge.exposeInMainWorld("images", {
             scaling,
             band
         ),
-    attachMetadata: imagePath =>
-        ipcRenderer.invoke("image:attach-metadata", imagePath),
+    attachMetadata: (imagePath, context) =>
+        ipcRenderer.invoke("image:attach-metadata", imagePath, context),
     importFiles: async (onUpdate, paths) => {
         const seen = new Set<string>();
 
@@ -213,7 +214,7 @@ contextBridge.exposeInMainWorld("images", {
     plugins: () => ipcRenderer.invoke("image:plugins"),
     executeRibbonAction: (pluginId: string, actionId: string) =>
         ipcRenderer.invoke("plugin:ribbon-action", pluginId, actionId)
-} satisfies ImageAPI);
+} satisfies ImageAPI & ProductCreationAPI);
 
 contextBridge.exposeInMainWorld("windowControls", {
     platform: process.platform,

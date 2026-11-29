@@ -162,6 +162,7 @@ export default {
             width,
             height,
             supportsNumericalExport: false,
+            supportsPreviewStatistics: true,
             supportsSourcePixels: false,
             supportsSourceSlices: false,
             supportsSourceRegions: false,

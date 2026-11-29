@@ -13,7 +13,10 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("sentinel1");
+        implementation = createScientificPlugin(
+            "sentinel1",
+            "Sentinel-1 measurement"
+        );
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

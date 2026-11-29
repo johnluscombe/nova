@@ -13,7 +13,10 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("terrasar");
+        implementation = createScientificPlugin(
+            "terrasar",
+            "TerraSAR-X measurement"
+        );
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

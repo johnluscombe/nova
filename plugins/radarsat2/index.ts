@@ -13,7 +13,10 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("radarsat2");
+        implementation = createScientificPlugin(
+            "radarsat2",
+            "RADARSAT measurement"
+        );
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

@@ -13,7 +13,7 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("rcm");
+        implementation = createScientificPlugin("rcm", "RADARSAT measurement");
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

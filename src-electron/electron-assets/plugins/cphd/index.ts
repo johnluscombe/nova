@@ -13,7 +13,7 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("cphd");
+        implementation = createScientificPlugin("cphd", "CPHD channel");
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

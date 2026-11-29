@@ -1,10 +1,14 @@
+import { parseScientificMetadataAxes } from "./metadata-axes.ts";
 /** Adapt shared processing tools into independently installed product-family plugins. */
 import shared, { identifyScientificImage } from "./index.ts";
 import type { ImagePlugin } from "../../image-plugins.ts";
 import type { PluginParameters } from "../../../src/types/image.ts";
 
 /** Create a family decoder whose Python provider lives in its own plugin directory. */
-export function createScientificPlugin(family: string): ImagePlugin {
+export function createScientificPlugin(
+    family: string,
+    sourceSelectorLabel?: string
+): ImagePlugin {
     let directory: string | undefined;
     const parametersFor = (
         parameters: PluginParameters = {}
@@ -13,6 +17,19 @@ export function createScientificPlugin(family: string): ImagePlugin {
             ? { ...parameters, scientificProviderDirectory: directory }
             : parameters;
     return {
+        ...(["sicd", "sidd"].includes(family)
+            ? {
+                  interpretMetadataAxes: (
+                      value: unknown,
+                      image: import("../../../src/types/metadata").MetadataImageContext
+                  ) =>
+                      parseScientificMetadataAxes(
+                          value,
+                          image,
+                          family as "sicd" | "sidd"
+                      )
+              }
+            : {}),
         initialize(context) {
             directory = context.directory;
         },
@@ -31,6 +48,7 @@ export function createScientificPlugin(family: string): ImagePlugin {
             );
             return {
                 ...image,
+                ...(sourceSelectorLabel ? { sourceSelectorLabel } : {}),
                 supportsCrop: image.supportsCrop ?? family === "sicd",
                 supportsFormSicd:
                     family === "cphd" && image.metadata?.Format === "CPHD",

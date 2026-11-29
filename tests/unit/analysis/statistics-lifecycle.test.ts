@@ -17,7 +17,8 @@ function setup() {
             image: {
                 name: "sample",
                 path: "/sample",
-                pluginId: "nova.raster",
+                pluginId: "custom-preview-reader",
+                supportsPreviewStatistics: true,
                 pluginName: "Raster",
                 previewDataUrl: "original"
             },

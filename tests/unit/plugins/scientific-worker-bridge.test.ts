@@ -8,8 +8,8 @@ vi.mock("node:child_process", () => ({
     })
 }));
 import scientific from "../../../src-electron/electron-assets/scientific/index.ts";
-import { defaultFormationSettings } from "../../../src/types/formation";
-import { defaultSiddSettings } from "../../../src/types/sidd";
+import { defaultFormationSettings } from "../../../src-electron/electron-assets/scientific/types/formation.ts";
+import { defaultSiddSettings } from "../../../src-electron/electron-assets/scientific/types/sidd.ts";
 
 afterEach(() => processMock.mockReset());
 

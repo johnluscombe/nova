@@ -48,7 +48,7 @@ export function useImageStatistics(windows: Ref<ImageWindow[]>) {
         if (
             widget.loading ||
             !!widget.region ||
-            !["nova.raster", "nova.vector"].includes(image.pluginId) ||
+            !image.supportsPreviewStatistics ||
             !image.previewDataUrl ||
             image.statistics ||
             widget.previewWholeStatistics ||

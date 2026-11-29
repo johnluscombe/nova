@@ -1,3 +1,4 @@
+import type { MetadataImageContext } from "../src/types/metadata";
 import { saveNumericalExport } from "./numerical-export";
 import type { NumericalExportOptions } from "../src/types/numerical-export";
 import {
@@ -23,8 +24,8 @@ import {
     uavsarExtensions
 } from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
-import type { SiddSettings } from "../src/types/sidd";
-import type { FormationSettings } from "../src/types/formation";
+import type { SiddSettings } from "./electron-assets/scientific/types/sidd.ts";
+import type { FormationSettings } from "./electron-assets/scientific/types/formation.ts";
 import { randomUUID } from "node:crypto";
 import type { PolygonPoint } from "../src/types/region";
 import { prepareImport, readMetadata } from "./image-import";
@@ -366,9 +367,13 @@ async function createWindow() {
                     );
 
                     if (saved.metadataFiles?.length) {
-                        image.attachedMetadata = await Promise.all(
-                            saved.metadataFiles.map(readMetadata)
-                        );
+                        image.attachedMetadata =
+                            await imagePlugins.interpretMetadata(
+                                await Promise.all(
+                                    saved.metadataFiles.map(readMetadata)
+                                ),
+                                image
+                            );
                     }
 
                     update = { id: saved.id, image };
@@ -1133,7 +1138,7 @@ async function createWindow() {
     );
     mainWindow.webContents.ipc.handle(
         "image:attach-metadata",
-        (_event, imagePath: string) =>
+        (_event, imagePath: string, context?: MetadataImageContext) =>
             documentAction(async () => {
                 if (!scenario.current) {
                     throw new Error(
@@ -1171,7 +1176,10 @@ async function createWindow() {
                     );
                 }
 
-                return attachments;
+                return imagePlugins.interpretMetadata(
+                    attachments,
+                    context ?? { name: path.basename(imagePath) }
+                );
             })
     );
     mainWindow.webContents.ipc.handle(
@@ -1306,7 +1314,11 @@ async function createWindow() {
                         );
 
                         if (entry.metadata.length) {
-                            image.attachedMetadata = entry.metadata;
+                            image.attachedMetadata =
+                                await imagePlugins.interpretMetadata(
+                                    entry.metadata,
+                                    image
+                                );
                         }
 
                         send({ key, status: "ready", image });
