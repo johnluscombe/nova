@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import type { ImageWindow } from "../../../src/types/image-window";
 import type { ImageWorkspaceAPI } from "../../../src/types/workspace.ts";
 import { test, expect, vi, beforeEach, afterEach } from "vitest";
 import type { VueWrapper } from "@vue/test-utils";
-import { mount } from "@vue/test-utils";
+import { mount, flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 import ImageWidget from "../../../src/components/workspace/ImageWidget.vue";
 import ImageWorkspace from "../../../src/components/workspace/ImageWorkspace.vue";
@@ -730,4 +731,56 @@ test("closing a widget skips minimized windows when restoring focus", async () =
             .findAll("article.image-window.active")[0]
             ?.attributes("aria-label")
     ).toBe("visible");
+});
+
+test("changing a CPHD channel does not relabel an existing slice with the new channel", async () => {
+    const source = {
+        ...image,
+        width: 12,
+        height: 8,
+        rasterBand: 1,
+        rasterBandCount: 2,
+        rasterBandNames: ["first", "second"],
+        supportsSourceSlices: true,
+        scaling: "amplitude" as const,
+        scalingOptions: ["amplitude" as const, "real" as const]
+    };
+    window.images = {
+        slice: vi.fn(async () => ({
+            points: [{ position: 0, value: 5 }],
+            positionLabel: "Sample",
+            valueLabel: "Amplitude"
+        })),
+        selectBand: vi.fn(async () => ({
+            ...source,
+            width: 10,
+            height: 6,
+            rasterBand: 2
+        }))
+    } as unknown as import("../../../src/types/image").ImageAPI;
+    const api = workspace();
+    api.add(source);
+    await nextTick();
+    wrapper
+        .getComponent({ name: "ImageSliceView" })
+        .vm.$emit("slice", { orientation: "horizontal", index: 0 });
+    await flushPromises();
+    const original = wrapper.findAllComponents(ImageWidget)[0]!;
+    original.vm.$emit("activate");
+    api.toggleMetadata();
+    await nextTick();
+    wrapper
+        .getComponent({ name: "ImageMetadataPanel" })
+        .vm.$emit("selectBand", 2);
+    await flushPromises();
+    const states = wrapper.findAllComponents(ImageWidget).map(
+        component =>
+            component.props() as {
+                widget: ImageWindow;
+            }
+    );
+    const graph = states.find(state => state.widget.graph)!.widget.graph!;
+    expect(states[0]!.widget.image.rasterBand).toBe(2);
+    expect(graph.source.rasterBand).toBe(1);
+    expect(graph.source.width).toBe(12);
 });

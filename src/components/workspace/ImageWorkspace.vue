@@ -789,7 +789,7 @@ function toggleMetadata() {
 
 /**
  * Resolve the selected coordinate source and update graphs associated with
- * this image.
+ * this image. Existing slices retain their original source channel.
  */
 function refreshMetadataAxes(widget: ImageWindow) {
     widget.image = resolveMetadataAxes(widget.image, widget.metadataAxesSource);
@@ -797,7 +797,11 @@ function refreshMetadataAxes(widget: ImageWindow) {
     for (const item of windows.value) {
         if (item.graph?.series) {
             for (const series of item.graph.series) {
-                if (series.sourceId === widget.id) {
+                if (
+                    series.sourceId === widget.id &&
+                    series.source.path === widget.image.path &&
+                    series.source.rasterBand === widget.image.rasterBand
+                ) {
                     series.source = widget.image;
                 }
             }
@@ -814,7 +818,11 @@ function refreshMetadataAxes(widget: ImageWindow) {
             );
             continue;
         }
-        if (item.graph?.sourceId === widget.id) {
+        if (
+            item.graph?.sourceId === widget.id &&
+            item.graph.source.path === widget.image.path &&
+            item.graph.source.rasterBand === widget.image.rasterBand
+        ) {
             item.graph.source = widget.image;
 
             if (item.graph.rawData) {

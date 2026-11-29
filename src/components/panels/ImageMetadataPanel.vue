@@ -24,39 +24,7 @@
                     (_, i) => i + 1
                 )
             "
-            :label="
-                widget.image.metadata?.Format?.toString().startsWith(
-                    'Sentinel-1'
-                )
-                    ? 'Sentinel-1 measurement'
-                    : widget.image.metadata?.Format?.toString().startsWith(
-                            'NISAR'
-                        )
-                      ? 'NISAR layer'
-                      : widget.image.metadata?.Format?.toString().startsWith(
-                              'UAVSAR'
-                          )
-                        ? 'UAVSAR layer'
-                        : widget.image.metadata?.Format?.toString().includes(
-                                'PALSAR'
-                            )
-                          ? 'PALSAR polarization'
-                          : widget.image.metadata?.Format?.toString().startsWith(
-                                  'TerraSAR-X'
-                              )
-                            ? 'TerraSAR-X measurement'
-                            : /^(RADARSAT|RCM)/.test(
-                                    String(widget.image.metadata?.Format ?? '')
-                                )
-                              ? 'RADARSAT measurement'
-                              : String(
-                                      widget.image.metadata?.Format ?? ''
-                                  ).startsWith('COSMO-SkyMed')
-                                ? 'COSMO-SkyMed measurement'
-                                : widget.image.metadata?.Format === 'ENVI'
-                                  ? 'ENVI band'
-                                  : 'GeoTIFF band'
-            "
+            :label="sourceSelectorLabel"
             emit-value
             map-options
             :disable="widget.loading"
@@ -95,17 +63,53 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import type { ImageWindow } from "@/types/image-window";
 import AttachedMetadata from "@/components/panels/AttachedMetadata.vue";
 import { metadataAxesCandidates } from "@/utils/metadata-axes";
 
-defineProps<{ widget: ImageWindow }>();
+const props = defineProps<{ widget: ImageWindow }>();
 defineEmits<{
     selectBand: [band: number];
     close: [];
 
     selectAxes: [source: string];
 }>();
+/** Describe the source selector using the active product's terminology. */
+const sourceSelectorLabel = computed(() => {
+    const format = String(props.widget.image.metadata?.Format ?? "");
+
+    if (format.startsWith("Sentinel-1")) {
+        return "Sentinel-1 measurement";
+    }
+    if (format.startsWith("NISAR")) {
+        return "NISAR layer";
+    }
+    if (format.startsWith("UAVSAR")) {
+        return "UAVSAR layer";
+    }
+    if (format.includes("PALSAR")) {
+        return "PALSAR polarization";
+    }
+    if (format.startsWith("TerraSAR-X")) {
+        return "TerraSAR-X measurement";
+    }
+    if (/^(RADARSAT|RCM)/.test(format)) {
+        return "RADARSAT measurement";
+    }
+    if (format.startsWith("COSMO-SkyMed")) {
+        return "COSMO-SkyMed measurement";
+    }
+    if (format === "ENVI") {
+        return "ENVI band";
+    }
+    if (format === "CPHD") {
+        return "CPHD channel";
+    }
+
+    return "GeoTIFF band";
+});
+
 /**
  * Build the metadata panel entries for the image and its plugin-provided
  * metadata.

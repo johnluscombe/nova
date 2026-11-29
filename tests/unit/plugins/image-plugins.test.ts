@@ -74,7 +74,7 @@ test("GeoTIFF bands are validated and remain per request across source operation
         );
         await host.reload();
         const file = path.join(directory, "terrain.test");
-        await assert.rejects(host.selectBand(file, "geo", 2), /opened GeoTIFF/);
+        await assert.rejects(host.selectBand(file, "geo", 2), /opened image/);
         const first = await host.open(file);
         const second = await host.selectBand(file, "geo", 2);
         assert.equal(first.rasterBand, 1);

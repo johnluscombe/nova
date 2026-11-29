@@ -236,3 +236,22 @@ or convert these samples to calibrated backscatter. Map axes use supported sourc
 GeoTIFF coordinates and otherwise fall back to pixels. Pixel values, slices,
 polygon statistics and color scales are available. Save exports a visualization;
 complex scaling and native product cropping are unavailable.
+
+## CPHD channel selection
+
+Open a CPHD file, then choose **Image → View → Metadata → CPHD channel**.
+The selector lists the channel identifiers supplied by the product. The first
+channel is selected initially; each image window retains its own selection,
+which is saved in the scenario.
+
+Selecting another channel updates the phase-history preview, dimensions,
+metadata, statistics, pixel values, slices, histograms, and numerical export
+source. Each channel can have a different number of vectors and samples. Like
+other source-layer changes, switching channels resets scaling to amplitude and
+clears custom colors. A changed grid size also clears incompatible polygon
+selections. Existing slice windows retain the channel from which they were
+created.
+
+Axes remain vector/sample indices, not formed-image range/azimuth coordinates.
+Compressed signal arrays remain unsupported. Channel selection does not add
+image formation controls to Community.

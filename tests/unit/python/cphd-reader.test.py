@@ -39,8 +39,28 @@ spec.loader.exec_module(reader)
 class CphdReaderTests(unittest.TestCase):
     @staticmethod
     def fixture(file, data):
-        """Write a first-channel CPHD fixture with real signal and per-vector data blocks."""
+        """Write one or more CPHD channels with independent signal and per-vector blocks."""
 
+        signals = [data] if isinstance(data, np.ndarray) else data
+        identifiers = (
+            ["test"]
+            if len(signals) == 1
+            else [f"channel-{index + 1}" for index in range(len(signals))]
+        )
+        channels = []
+        signal_offset, pvp_offset = 0, 0
+        for identifier, samples in zip(identifiers, signals):
+            channels.append(
+                {
+                    "Identifier": identifier,
+                    "NumVectors": samples.shape[0],
+                    "NumSamples": samples.shape[1],
+                    "SignalArrayByteOffset": signal_offset,
+                    "PVPArrayByteOffset": pvp_offset,
+                }
+            )
+            signal_offset += samples.size * 8
+            pvp_offset += samples.shape[0] * 8
         metadata = CPHDType(
             CollectionID={
                 "CollectorName": "Synthetic",
@@ -52,22 +72,18 @@ class CphdReaderTests(unittest.TestCase):
             Data={
                 "SignalArrayFormat": "CF8",
                 "NumBytesPVP": 8,
-                "Channels": [
-                    {
-                        "Identifier": "test",
-                        "NumVectors": data.shape[0],
-                        "NumSamples": data.shape[1],
-                        "SignalArrayByteOffset": 0,
-                        "PVPArrayByteOffset": 0,
-                    }
-                ],
+                "Channels": channels,
             },
             PVP={"TxTime": {"Offset": 0}},
         )
-        pvp = np.zeros(data.shape[0], dtype=metadata.PVP.get_vector_dtype())
-
+        pvps = {
+            identifier: np.zeros(
+                samples.shape[0], dtype=metadata.PVP.get_vector_dtype()
+            )
+            for identifier, samples in zip(identifiers, signals)
+        }
         with CPHDWriter1(str(file), metadata, check_existence=False) as writer:
-            writer.write_file({"test": pvp}, {"test": data})
+            writer.write_file(pvps, dict(zip(identifiers, signals)))
 
     def test_preview_scaling_pixels_slices_and_regions(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -110,6 +126,85 @@ class CphdReaderTests(unittest.TestCase):
 
             with self.assertRaises(ValueError):
                 reader.render(str(file), "rcs")
+
+    def test_channel_selection_is_consistent_across_all_source_operations(self):
+        from readers import set_tiff_band
+        from ribbon.data.export_numerical import export_numerical
+        from readers import cphd
+        import json
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / "channels.cphd"
+            first = np.full((4, 8), 1 + 2j, dtype=np.complex64)
+            second = (np.arange(15).reshape(3, 5) + 10 + 7j).astype(
+                np.complex64
+            )
+            self.fixture(source, [first, second])
+            before = source.read_bytes()
+            try:
+                for band, signal in ((1, first), (2, second), (1, first)):
+                    set_tiff_band(band)
+                    result = reader.render(str(source), "real")
+                    self.assertEqual(
+                        (result["height"], result["width"]), signal.shape
+                    )
+                    self.assertEqual(result["rasterBand"], band)
+                    self.assertEqual(result["rasterBandCount"], 2)
+                    self.assertEqual(
+                        result["rasterBandNames"], ["channel-1", "channel-2"]
+                    )
+                    self.assertEqual(
+                        result["metadata"]["Channel"], f"channel-{band}"
+                    )
+                    self.assertEqual(
+                        reader.pixel_image(str(source), 1, 2, "real")["value"],
+                        float(signal[1, 2].real),
+                    )
+                    self.assertEqual(
+                        reader.pixel_image(str(source), 1, 2, "imaginary")[
+                            "value"
+                        ],
+                        float(signal[1, 2].imag),
+                    )
+                    self.assertEqual(
+                        reader.slice_image(
+                            str(source), "horizontal", 1, "real"
+                        )["points"][2]["value"],
+                        float(signal[1, 2].real),
+                    )
+                    polygon = [
+                        {"row": 0, "column": 0},
+                        {"row": 0, "column": 2},
+                        {"row": 2, "column": 2},
+                        {"row": 2, "column": 0},
+                    ]
+                    region = reader.region_image(str(source), polygon, "real")
+                    self.assertEqual(region["sampleCount"], 4)
+                    self.assertEqual(
+                        region["statistics"]["50th percentile"],
+                        float(np.median(signal[:2, :2].real)),
+                    )
+                    self.assertEqual(sum(region["histogram"]["counts"]), 4)
+                    output = pathlib.Path(directory) / f"channel-{band}.npz"
+                    export_numerical(
+                        source, output, {"scaling": "real", "band": band}
+                    )
+                    with np.load(output, allow_pickle=False) as archive:
+                        np.testing.assert_array_equal(
+                            archive["values"], signal.real
+                        )
+                        self.assertEqual(
+                            json.loads(archive["metadata"].item())[
+                                "source_metadata"
+                            ]["Channel"],
+                            f"channel-{band}",
+                        )
+                for band in (0, 3, True):
+                    with self.assertRaises(ValueError):
+                        cphd.open_reader(str(source), band)
+                self.assertEqual(source.read_bytes(), before)
+            finally:
+                set_tiff_band(1)
 
     def test_bounded_preview(self):
         with tempfile.TemporaryDirectory() as directory:

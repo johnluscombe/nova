@@ -1073,7 +1073,7 @@ export class ImagePlugins {
         return this.open(outputPath);
     }
 
-    /** Reopen a band only for an already opened GeoTIFF and a valid one-based index. */
+    /** Reopen a band or channel only for an already opened source and a valid one-based index. */
     async selectBand(
         filePath: string,
         pluginId: string,
@@ -1088,7 +1088,9 @@ export class ImagePlugins {
             band < 1 ||
             band > image.rasterBandCount
         ) {
-            throw new Error("Select a valid band of an opened GeoTIFF image.");
+            throw new Error(
+                "Select a valid band or channel of an opened image."
+            );
         }
         return this.open(filePath, pluginId, undefined, undefined, band);
     }

@@ -658,3 +658,13 @@ when it can be measured; omit updates when progress is unknown. Nova displays
 these updates inside loading widgets during imports and scenario restores.
 The built-in scientific readers report sampled preview rows, then finish
 statistics and preview encoding; the percentage is not an elapsed-time estimate.
+
+### CPHD channels
+
+The CPHD provider uses the shared one-based source selector (`rasterBand`,
+`rasterBandCount`, and `rasterBandNames`) to expose channel identifiers. The
+worker maps image-zero reads onto the selected raw CPHD channel so previews,
+pixels, slices, regions, histograms and numerical exports share the same source
+selection. Selected dimensions and metadata are channel-specific; underlying
+CPHD metadata is not modified. The selector is retained in scenario window
+state and is independent between widgets and worker requests.

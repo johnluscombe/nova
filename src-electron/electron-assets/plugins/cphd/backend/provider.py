@@ -31,4 +31,4 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
 
     from readers import cphd
 
-    return cphd.open_reader(file_path)
+    return cphd.open_reader(file_path, band)
