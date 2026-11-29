@@ -36,10 +36,15 @@ def cphd_metadata(
         "Format": ReaderType.CPHD,
         "Preview data": "Selected channel phase history (not a formed image)",
     }
+    collection = (
+        "CollectionID"
+        if getattr(metadata, "CollectionID", None) is not None
+        else "CollectionInfo"
+    )
     fields = {
-        "Collector": "CollectionID.CollectorName",
-        "Collection": "CollectionID.CoreName",
-        "Classification": "CollectionID.Classification",
+        "Collector": f"{collection}.CollectorName",
+        "Collection": f"{collection}.CoreName",
+        "Classification": f"{collection}.Classification",
         "Domain": "Global.DomainType",
         "Signal format": "Data.SignalArrayFormat",
         "Channels": "Data.NumCPHDChannels",
@@ -53,6 +58,13 @@ def cphd_metadata(
 
         if value is not None:
             result[label] = str(value)
+
+    if "Signal format" not in result:
+        sample_type = getattr(
+            getattr(metadata, "Data", None), "SampleType", None
+        )
+        if sample_type is not None:
+            result["Signal format"] = str(sample_type)
 
     compression = getattr(
         getattr(metadata, "Data", None), "SignalCompressionID", None
@@ -209,7 +221,10 @@ class CphdChannelReader:
 
     def metadata(self) -> Metadata:
         """Report the selected channel identity without changing the source metadata tree."""
-        return cphd_metadata(self.cphd_meta, self.channel_index)
+        return {
+            **cphd_metadata(self.cphd_meta, self.channel_index),
+            "CPHD version": self.reader.cphd_details.cphd_version,
+        }
 
     def axes(self) -> ImageAxes | None:
         """Keep vector/sample indices distinct from formed-image spatial coordinates."""

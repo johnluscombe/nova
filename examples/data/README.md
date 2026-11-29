@@ -78,6 +78,23 @@ python examples/data/cphd/generate-cphd.py
 The top-level `generate.py` also discovers this generator. It reuses the tested
 CPHD fixtures, so a full repository checkout is required.
 
+## CPHD version examples
+
+The same generator writes explicit file-header and XML versions:
+
+| Example                      | Version | Channels                                                   |
+| ---------------------------- | ------- | ---------------------------------------------------------- |
+| `cphd/synthetic-v0.3.0.cphd` | 0.3.0   | One 96 × 128 channel, legacy float I/Q and vector metadata |
+| `cphd/synthetic-v1.0.0.cphd` | 1.0.0   | Two channels, 96 × 128 and 64 × 160                        |
+| `cphd/synthetic-v1.0.1.cphd` | 1.0.1   | The same two channels                                      |
+| `cphd/synthetic-v1.1.0.cphd` | 1.1.0   | The same two channels                                      |
+
+Dimensions above are vectors × samples. **Metadata** shows **CPHD version**;
+the older 0.3 sample uses `RE32F_IM32F` where modern files use `CF8`.
+These are minimal reader fixtures with synthetic vector metadata, not complete
+schema-validated acquisition products. Passing these examples verifies the tested
+reading paths, not every optional field or vendor encoding in each specification.
+
 ## Synthetic CRSD
 
 `crsd/synthetic.crsd` contains 128 vectors × 256 complex samples with synthetic

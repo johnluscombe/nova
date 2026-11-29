@@ -729,3 +729,15 @@ Unknown identifiers, proprietary quantizers, multi-stream framing, and
 payloads with truncated, trailing, or incorrect expanded byte counts are rejected.
 Supporting a vendor-specific encoding requires its compression specification and a
 matching plugin decoder; the plugin does not guess codecs from payload signatures.
+
+### CPHD version coverage
+
+Version-specific fixtures exercise CPHD 0.3.0, 1.0.0, 1.0.1, and 1.1.0, including
+previews, metadata, pixels, slices, polygon statistics/histograms, and numerical
+export. The 0.3 adapter reads legacy `CollectionInfo` and `Data.SampleType` fields;
+all versions display their actual header version as **CPHD version**. Legacy
+integer I/Q formats also have source-value tests. Gzip-compressed multi-channel
+arrays are tested for all three 1.x versions, with the broader codec/sample-format
+matrix exercised at 1.1.0. See the versioned examples in `examples/data/cphd/`.
+These minimal synthetic fixtures verify reader behavior; they do not establish
+full specification completeness or compatibility with every producer's products.

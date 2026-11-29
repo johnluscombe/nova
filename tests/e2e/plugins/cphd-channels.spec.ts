@@ -101,3 +101,54 @@ fixture['CphdReaderTests'].${compressed ? "compressed_fixture" : "fixture"}(path
         ).toBeVisible({ timeout: 30000 });
     });
 }
+
+for (const version of ["0.3.0", "1.0.0", "1.0.1", "1.1.0"]) {
+    test(`CPHD ${version} example opens with version-specific metadata`, async ({
+        application,
+        profile
+    }) => {
+        const page = await application.firstWindow();
+        await createScenario(application, page, profile);
+
+        // Exercise the committed versioned example through discovery and decoding.
+        const name = `synthetic-v${version}.cphd`;
+        await chooseFile(application, path.resolve("examples/data/cphd", name));
+        await clickRibbon(page, "Add Image");
+        const widget = page.getByRole("article", { name, exact: true });
+        await expect(
+            widget.getByRole("img", { name, exact: true })
+        ).toBeVisible({ timeout: 30000 });
+        await expect(widget).toContainText("128 × 96");
+        await clickRibbon(page, "Metadata");
+
+        const metadata = widget.getByRole("complementary", {
+            name: "Image metadata",
+            exact: true
+        });
+        await expect(metadata).toContainText("CPHD version");
+        await expect(
+            metadata.getByText(version, { exact: true })
+        ).toBeVisible();
+        await expect(
+            metadata.getByText("Synthetic", { exact: true })
+        ).toBeVisible();
+        await expect(
+            metadata.getByText(version === "0.3.0" ? "RE32F_IM32F" : "CF8", {
+                exact: true
+            })
+        ).toBeVisible();
+
+        // Modern examples share two channel grids; the legacy fixture is single-channel.
+        if (version !== "0.3.0") {
+            const selector = metadata.getByRole("combobox", {
+                name: "CPHD channel",
+                exact: true
+            });
+            await selector.click();
+            await page
+                .getByRole("option", { name: "channel-2", exact: true })
+                .click();
+            await expect(widget).toContainText("160 × 64");
+        }
+    });
+}

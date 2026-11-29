@@ -38,7 +38,7 @@ spec.loader.exec_module(reader)
 
 class CphdReaderTests(unittest.TestCase):
     @staticmethod
-    def fixture(file, data):
+    def fixture(file, data, version="1.1.0"):
         """Write one or more CPHD channels with independent signal and per-vector blocks."""
 
         signals = [data] if isinstance(data, np.ndarray) else data
@@ -82,8 +82,190 @@ class CphdReaderTests(unittest.TestCase):
             )
             for identifier, samples in zip(identifiers, signals)
         }
-        with CPHDWriter1(str(file), metadata, check_existence=False) as writer:
+        from sarpy.io.phase_history.cphd import CPHDWritingDetails
+
+        class VersionedDetails(CPHDWritingDetails):
+            def _set_header(self, check_older_version):
+                self._header = self.meta.make_file_header(use_version=version)
+
+        with CPHDWriter1(
+            str(file),
+            writing_details=VersionedDetails(metadata),
+            check_existence=False,
+        ) as writer:
             writer.write_file(pvps, dict(zip(identifiers, signals)))
+
+    @staticmethod
+    def legacy_fixture(file, data, sample_type="RE32F_IM32F"):
+        """Serialize CPHD 0.3 XML through SarPy objects and write its legacy binary blocks."""
+        from sarpy.io.phase_history.cphd0_3_elements.CPHD import CPHDType
+        from sarpy.io.phase_history.cphd0_3_elements.VectorParameters import (
+            VectorParametersType,
+        )
+
+        vectors = VectorParametersType(AmpSF=8)
+        pvp_dtype = vectors.get_vector_dtype()
+        metadata = CPHDType(
+            CollectionInfo={
+                "CollectorName": "Synthetic",
+                "CoreName": "Nova legacy test",
+                "Classification": "UNCLASSIFIED",
+            },
+            Global={"DomainType": "FX"},
+            Data={
+                "SampleType": sample_type,
+                "NumBytesVBP": pvp_dtype.itemsize,
+                "ArraySize": [
+                    {"NumVectors": data.shape[0], "NumSamples": data.shape[1]}
+                ],
+            },
+            VectorParameters=vectors,
+        )
+        xml = metadata.to_xml_bytes(urn="urn:CPHD:0.3.0")
+        pvps = np.zeros(data.shape[0], dtype=pvp_dtype)
+        pvps["AmpSF"] = 1
+        dtype = {
+            "RE32F_IM32F": ">f4",
+            "RE16I_IM16I": ">i2",
+            "RE08I_IM08I": "i1",
+        }[sample_type]
+        iq = np.empty((*data.shape, 2), dtype=dtype)
+        iq[..., 0], iq[..., 1] = data.real, data.imag
+        xml_offset = 1024
+        pvp_offset = (xml_offset + len(xml) + 2 + 63) // 64 * 64
+        signal_offset = pvp_offset + pvps.nbytes
+        fields = {
+            "XML_DATA_SIZE": len(xml),
+            "XML_BYTE_OFFSET": xml_offset,
+            "VB_DATA_SIZE": pvps.nbytes,
+            "VB_BYTE_OFFSET": pvp_offset,
+            "CPHD_DATA_SIZE": iq.nbytes,
+            "CPHD_BYTE_OFFSET": signal_offset,
+            "CLASSIFICATION": "UNCLASSIFIED",
+            "RELEASE_INFO": "UNRESTRICTED",
+        }
+        header = "CPHD/0.3.0\n" + "".join(
+            f"{key} := {value}\n" for key, value in fields.items()
+        )
+        with open(file, "wb") as stream:
+            stream.write(header.encode() + b"\x0c\n")
+            stream.seek(xml_offset)
+            stream.write(xml + b"\x0c\n")
+            stream.seek(pvp_offset)
+            stream.write(pvps.tobytes())
+            stream.seek(signal_offset)
+            stream.write(iq.tobytes())
+
+    def test_version_specific_source_operations(self):
+        from readers import cphd, set_tiff_band
+        from ribbon.data.export_numerical import export_numerical
+
+        samples = (np.arange(24).reshape(4, 6) + 3j).astype(np.complex64)
+        with tempfile.TemporaryDirectory() as directory:
+            try:
+                for version in ("0.3.0", "1.0.0", "1.0.1", "1.1.0"):
+                    with self.subTest(version=version):
+                        source = pathlib.Path(directory) / f"v{version}.cphd"
+                        if version == "0.3.0":
+                            self.legacy_fixture(source, samples)
+                        else:
+                            self.fixture(source, samples, version=version)
+                        self.assertEqual(
+                            source.read_bytes().splitlines()[0],
+                            f"CPHD/{version}".encode(),
+                        )
+                        before = source.read_bytes()
+                        set_tiff_band(1)
+                        result = reader.render(str(source), "real")
+                        self.assertEqual(
+                            (result["height"], result["width"]), samples.shape
+                        )
+                        self.assertEqual(
+                            result["metadata"]["Collector"], "Synthetic"
+                        )
+                        self.assertEqual(
+                            result["metadata"]["Classification"], "UNCLASSIFIED"
+                        )
+                        self.assertEqual(
+                            result["metadata"]["CPHD version"], version
+                        )
+                        self.assertEqual(result["metadata"]["Domain"], "FX")
+                        self.assertEqual(result["metadata"]["Channels"], "1")
+                        self.assertEqual(
+                            result["metadata"]["Signal format"],
+                            "RE32F_IM32F" if version == "0.3.0" else "CF8",
+                        )
+                        self.assertEqual(
+                            reader.pixel_image(str(source), 1, 2, "imaginary")[
+                                "value"
+                            ],
+                            3,
+                        )
+                        self.assertEqual(
+                            reader.slice_image(
+                                str(source), "horizontal", 1, "real"
+                            )["points"][2]["value"],
+                            8,
+                        )
+                        polygon = [
+                            {"row": 0, "column": 0},
+                            {"row": 0, "column": 2},
+                            {"row": 2, "column": 2},
+                            {"row": 2, "column": 0},
+                        ]
+                        region = reader.region_image(
+                            str(source), polygon, "real"
+                        )
+                        self.assertEqual(
+                            region["statistics"]["50th percentile"], 3.5
+                        )
+                        self.assertEqual(sum(region["histogram"]["counts"]), 4)
+                        output = pathlib.Path(directory) / f"v{version}.npz"
+                        export_numerical(source, output, {"scaling": "real"})
+                        with np.load(output, allow_pickle=False) as archive:
+                            np.testing.assert_array_equal(
+                                archive["values"], samples.real
+                            )
+                        self.assertEqual(source.read_bytes(), before)
+            finally:
+                set_tiff_band(1)
+
+    def test_legacy_integer_samples_and_version_one_compressed_channels(self):
+        from readers import cphd
+
+        signals = [
+            (np.arange(24).reshape(4, 6) - 5j).astype(np.complex64),
+            np.full((3, 5), 7 + 2j, dtype=np.complex64),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / "signals.cphd"
+            for sample_type in ("RE16I_IM16I", "RE08I_IM08I"):
+                with self.subTest(sample_type=sample_type):
+                    self.legacy_fixture(source, signals[0], sample_type)
+                    opened = cphd.open_reader(source)
+                    try:
+                        np.testing.assert_array_equal(
+                            opened.read(slice(None), slice(None)), signals[0]
+                        )
+                        self.assertEqual(
+                            opened.metadata()["Signal format"], sample_type
+                        )
+                    finally:
+                        opened.close()
+            for version in ("1.0.0", "1.0.1", "1.1.0"):
+                with self.subTest(version=version):
+                    self.compressed_fixture(source, signals, version=version)
+                    for channel, expected in enumerate(signals, 1):
+                        opened = cphd.open_reader(source, channel)
+                        try:
+                            self.assertEqual(
+                                opened.metadata()["CPHD version"], version
+                            )
+                            np.testing.assert_array_equal(
+                                opened.read(slice(None), slice(None)), expected
+                            )
+                        finally:
+                            opened.close()
 
     @staticmethod
     def compressed_fixture(
@@ -93,6 +275,7 @@ class CphdReaderTests(unittest.TestCase):
         sample_format="CF8",
         factors=None,
         mutate=None,
+        version="1.1.0",
     ):
         """Write independent compressed channels with explicit big-endian interleaved I/Q."""
         import gzip
@@ -101,7 +284,7 @@ class CphdReaderTests(unittest.TestCase):
         import lzma
         from sarpy.io.phase_history.cphd import CPHDDetails
 
-        CphdReaderTests.fixture(file, signals)
+        CphdReaderTests.fixture(file, signals, version=version)
         details = CPHDDetails(str(file))
         metadata = details.cphd_meta
         details.close()
@@ -142,7 +325,17 @@ class CphdReaderTests(unittest.TestCase):
             )
             if factors is not None:
                 pvps[entry.Identifier]["AmpSF"] = factors[index]
-        with CPHDWriter1(str(file), metadata, check_existence=False) as writer:
+        from sarpy.io.phase_history.cphd import CPHDWritingDetails
+
+        class VersionedDetails(CPHDWritingDetails):
+            def _set_header(self, check_older_version):
+                self._header = self.meta.make_file_header(use_version=version)
+
+        with CPHDWriter1(
+            str(file),
+            writing_details=VersionedDetails(metadata),
+            check_existence=False,
+        ) as writer:
             writer.write_file(pvps, blocks)
 
     def test_lossless_compressed_channels_preserve_formats_scaling_and_source_reads(

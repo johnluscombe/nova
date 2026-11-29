@@ -37,6 +37,15 @@ def main() -> None:
     )
     writer = fixtures["CphdReaderTests"]
     signals = [channel_samples(96, 128, 0), channel_samples(64, 160, 0.75)]
+    # Keep the version samples numerically comparable; legacy 0.3 has one channel.
+    for version in ("0.3.0", "1.0.0", "1.0.1", "1.1.0"):
+        output = OUTPUT / f"synthetic-v{version}.cphd"
+        if version == "0.3.0":
+            writer.legacy_fixture(output, signals[0])
+        else:
+            writer.fixture(output, signals, version=version)
+        print(f"{output.relative_to(ROOT)} ({output.stat().st_size:,} bytes)")
+
     for name, compressed in (
         ("synthetic-multichannel.cphd", False),
         ("synthetic-compressed.cphd", True),
