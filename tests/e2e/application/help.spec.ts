@@ -80,7 +80,7 @@ test("Help opens an offline manual with navigation and search and reuses its win
 
     await manual
         .getByRole("searchbox", { name: "Search the manual" })
-        .fill("backprojection");
+        .fill("CPHD channel selection");
 
     await expect(
         manual.getByRole("heading", { name: "Search results", exact: true })

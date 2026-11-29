@@ -67,6 +67,20 @@ test("short dialogs keep their title and actions fixed while the body scrolls", 
         )
         .toBe(true);
 
+    // Quasar's opening transform changes bounding boxes even when the body is
+    // already scrollable. Wait for it to finish before comparing fixed sections.
+    await expect(dialog).toBeVisible();
+    await expect
+        .poll(() =>
+            dialog.evaluate(element =>
+                element
+                    .closest(".q-dialog")!
+                    .getAnimations({ subtree: true })
+                    .every(animation => animation.playState === "finished")
+            )
+        )
+        .toBe(true);
+
     const header = dialog.locator(".q-card__section").first();
     const footer = dialog.locator(".q-card__actions");
     // Compare geometry before and after scrolling to catch accidental card-level scrolling.
