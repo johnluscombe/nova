@@ -10,9 +10,6 @@ import zipfile
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import scientific_test_setup
-
 fixtures = runpy.run_path(str(Path(__file__).parent / "sicd-reader.test.py"))
 from ribbon.data.export_numerical import export_numerical
 

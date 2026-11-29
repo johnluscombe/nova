@@ -5,7 +5,7 @@ import {
     type ElectronApplication
 } from "@playwright/test";
 import { createRequire } from "node:module";
-import { mkdtemp, rm, mkdir, writeFile, cp, readdir } from "node:fs/promises";
+import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { ClassificationPolicy } from "../../../src/types/classification";
@@ -26,9 +26,6 @@ type ElectronFixtures = {
      */
     pluginFiles: Record<string, string>;
 
-    /** Install repository optional families into the test profile, as a user would. */
-    optionalPlugins: boolean;
-
     /** Test-only startup policy supplied by the isolated Electron entry. */
     classificationPolicy: ClassificationPolicy | undefined;
 
@@ -41,12 +38,8 @@ type ElectronFixtures = {
 
 export const test = base.extend<ElectronFixtures>({
     pluginFiles: [{}, { option: true }],
-    optionalPlugins: [true, { option: true }],
     classificationPolicy: [undefined, { option: true }],
-    profile: async (
-        { pluginFiles, optionalPlugins, classificationPolicy },
-        use
-    ) => {
+    profile: async ({ pluginFiles, classificationPolicy }, use) => {
         const profile = await mkdtemp(path.join(tmpdir(), "nova-e2e-"));
 
         try {
@@ -55,25 +48,6 @@ export const test = base.extend<ElectronFixtures>({
                     path.join(profile, "classification-test.json"),
                     JSON.stringify(classificationPolicy)
                 );
-            }
-            if (optionalPlugins) {
-                const source = path.resolve("plugins");
-                for (const entry of await readdir(source, {
-                    withFileTypes: true
-                })) {
-                    if (!entry.isDirectory()) {
-                        continue;
-                    }
-                    await cp(
-                        path.join(source, entry.name),
-                        path.join(profile, "plugins", entry.name),
-                        {
-                            recursive: true,
-                            filter: file =>
-                                !file.split(path.sep).includes("__pycache__")
-                        }
-                    );
-                }
             }
             for (const [name, content] of Object.entries(pluginFiles)) {
                 const file = path.join(profile, "plugins", name);

@@ -1,5 +1,5 @@
-/** cosmo-skymed plugin entry; the host supplies the shared toolkit location. */
-import type { ImagePlugin } from "../../src-electron/image-plugins.ts";
+/** nisar plugin entry; the host supplies the shared toolkit location. */
+import type { ImagePlugin } from "../../../image-plugins.ts";
 
 let implementation: ImagePlugin;
 
@@ -13,10 +13,7 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin(
-            "cosmo-skymed",
-            "COSMO-SkyMed measurement"
-        );
+        implementation = createScientificPlugin("nisar", "NISAR layer");
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

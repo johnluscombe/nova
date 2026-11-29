@@ -1,11 +1,11 @@
-"""Windowed vendor-native Capella TIFF and ICEYE HDF5/complex COG samples."""
+"""Windowed native Capella complex and detected/geocoded TIFF samples."""
 
 from __future__ import annotations
 
 import json
 import math
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import numpy as np
 from constants import MAX_SIDECAR_BYTES
@@ -22,11 +22,6 @@ if TYPE_CHECKING:
         Samples,
         ScientificMetadata,
     )
-
-
-ICEYE_REAL_DATASET: Final = "s_i"
-ICEYE_IMAGINARY_DATASET: Final = "s_q"
-ICEYE_SATELLITE_FIELD: Final = "satellite_name"
 
 
 MAX_JSON = MAX_SIDECAR_BYTES
@@ -60,7 +55,7 @@ def tiff_metadata(
 
     tags = dataset.tags()
 
-    for namespace in ("sar", "iceye"):
+    for namespace in ("sar",):
         tags.update(
             {
                 f"{namespace}:{key}": value
@@ -69,7 +64,7 @@ def tiff_metadata(
         )
 
     # Some GDAL versions expose a colon-qualified item as namespace=key=value.
-    for namespace in ("sar", "iceye"):
+    for namespace in ("sar",):
         item = tags.get(namespace, "")
         if "=" in item:
             key, value = item.split("=", 1)
@@ -93,12 +88,6 @@ def tiff_metadata(
     image = collect.get("image", {})
     if not isinstance(image, dict):
         image = {}
-
-    if str(properties.get("constellation", "")).upper() == "ICEYE" or str(
-        properties.get("platform", "")
-    ).upper().startswith("ICEYE"):
-        kind = str(properties.get("sar:product_type", "")).upper()
-        return ("ICEYE" if kind in ("SLC", "SLC-COG") else None), properties
 
     # Capella extended metadata embeds collect.image and a root product type.
     kind = str(metadata.get("product_type", "")).upper()
@@ -169,7 +158,6 @@ class NativeSlc:
         }
 
         for name in (
-            ICEYE_SATELLITE_FIELD,
             "product_name",
             "polarization",
             "acquisition_start_utc",
@@ -179,9 +167,7 @@ class NativeSlc:
             "start_datetime",
             "end_datetime",
             "sar:observation_direction",
-            "iceye:orientation",
             "calibration_factor",
-            "iceye:calibration_factor",
             "scale_factor",
             "start_timestamp",
             "stop_timestamp",
@@ -216,14 +202,6 @@ class NativeSlc:
                 or geometry.get("type") != "slant_plane"
             ):
                 return None
-        elif self.container == "HDF5 I/Q":
-            row = positive(self.info.get("azimuth_spacing"))
-            column = positive(self.info.get("range_spacing"))
-            labels = ("Azimuth distance", "Slant-range distance")
-        elif self.info.get("iceye:orientation") == "shadows-down":
-            row = positive(self.info.get("sar:pixel_spacing_range"))
-            column = positive(self.info.get("sar:pixel_spacing_azimuth"))
-            labels = ("Slant-range distance", "Azimuth distance")
         else:
             return None
 
@@ -295,14 +273,7 @@ def open_tiff(file_path: PathInput, max_pixels: int) -> Reader | None:
                     for i, dtype in enumerate(self.dataset.dtypes)
                     if dtype.startswith("complex")
                 ]
-                # ICEYE's first band may be a browse amplitude; the measurement is band 2.
-                if (
-                    self.vendor == "ICEYE"
-                    and self.dataset.count == 2
-                    and 2 in bands
-                ):
-                    band = 2
-                elif self.dataset.count == 1 and bands == [1]:
+                if self.dataset.count == 1 and bands == [1]:
                     band = 1
                 else:
                     raise ValueError(

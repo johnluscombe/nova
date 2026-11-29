@@ -10,7 +10,6 @@ from constants import (
     CRSD_SIGNATURE,
     ENVI_EXTENSIONS,
     NITF_SIGNATURE,
-    SAFE_MANIFEST_NAME,
     UAVSAR_EXTENSIONS,
 )
 from readers import NISAR_EXTENSIONS, TIFF_SIGNATURES
@@ -47,7 +46,6 @@ def validate_image_source(file_path: PathInput) -> None:
                     ".crsd",
                 )
             )
-            or Path(file_path).name.lower() == SAFE_MANIFEST_NAME
             or Path(file_path).suffix.lower() in NISAR_EXTENSIONS
             or Path(file_path).suffix.lower()
             in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)

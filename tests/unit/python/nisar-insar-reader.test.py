@@ -1,13 +1,5 @@
 """NISAR interferometric quantities, independent source grids, and malformed data."""
 
-# Support standalone tests and runpy-based fixture generation.
-import sys as _test_sys
-from pathlib import Path as _TestPath
-
-_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
-import scientific_test_setup  # Explicitly opt in to repository optional readers.
-
-
 from pathlib import Path
 import runpy
 import sys

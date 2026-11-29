@@ -1,11 +1,9 @@
 # Scientific product-family plugins and shared toolkit
 
-Nova ships independent SICD, SIDD, CPHD, CRSD, Capella and UAVSAR plugins in
-`src-electron/electron-assets/plugins/`. Generic Raster and SVG support also ship.
-NISAR, Sentinel-1, ICEYE, PALSAR, TerraSAR-X, RADARSAT-2, RCM and COSMO-SkyMed/CSG
-are maintained in the separate top-level `plugins/` directory. They are not copied
-into application builds; [install optional families](../plugins/README.md) in the
-user plugins directory to enable them, including during development.
+Nova ships independent SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, and NISAR plugins
+in `src-electron/electron-assets/plugins/`. Generic Raster, SVG, and Video support
+also ship. NISAR loads directly with the application; no additional plugin
+installation is required.
 
 Each family has a unique `nova.<family>` ID and an `imageTab` label. Selecting any image displays the shared Image tab, with View, Edit, Data
 and Analysis groups. Family-specific processing appears separately under CPHD
@@ -396,181 +394,12 @@ configured Scientific Imagery Python environment:
 An optional output path can be supplied as the script's first argument. The XML
 fixture alone cannot be opened as an image because it contains no signal arrays.
 
-## Native vendor imagery
+## Capella imagery
 
-Capella complex TIFF and ICEYE legacy HDF5/explicit-complex TIFF inputs now use
-Scientific Imagery. Capella GEC/GEO detected GeoTIFF products are also recognized.
-See [supported layouts and limitations](native-slc.md).
+Capella complex SLC and detected/geocoded GEC/GEO TIFF products use the bundled
+Capella plugin. See [supported layouts and limitations](capella-plugin.md).
 
 ## UAVSAR PolSAR
 
 UAVSAR SLC, MLC, and GRD products can be opened through their annotation or a
 referenced raster. See [UAVSAR supported products and numerical meanings](uavsar-plugin.md).
-
-## ALOS PALSAR / PALSAR-2 CEOS
-
-Open a native **LED-**, **VOL-**, or **IMG-HH/HV/VH/VV-** file with **Add Image**,
-or drop it into Nova. Keep the matching leader and image files beside one another,
-with their original names. A ZIP containing the complete product also works:
-Nova retains the companion files and opens one widget per product. Native CEOS
-names have unconventional suffixes, so the initial image picker allows all files;
-the installed decoders still validate the selected input.
-
-Supported JAXA layouts:
-
-| Product                   | Stored samples                | Available interpretation                                     |
-| ------------------------- | ----------------------------- | ------------------------------------------------------------ |
-| ALOS PALSAR Level 1.1     | Big-endian float32 I/Q        | Amplitude, real, imaginary, phase, linear/log/relative power |
-| ALOS-2 PALSAR-2 Level 1.1 | Big-endian float32 I/Q        | The same complex scaling options                             |
-| Either mission, Level 1.5 | Big-endian uint16 detected DN | Original source intensity                                    |
-
-Use **Metadata → PALSAR polarization** to select HH, HV, VH, or VV when present.
-The first available polarization is selected initially, including when opening an
-individual IMG file. Selection, scaling, and color scale are saved in the scenario.
-Pixel Values, Slice, Statistics, polygon statistics, and raster exports use the
-selected polarization's original samples. Source reads are chunked and preserve
-exact row/column strides; they do not read the whole measurement into memory.
-
-Metadata includes the product level, mission, sensor, acquisition time, orbit,
-and supplied pixel/line spacing. Axes remain source pixel indices: Nova does not
-infer map coordinates or absolute range from spacing alone. Radiometric calibration
-is not applied, and calibrated backscatter/RCS scaling is not offered.
-
-**Save** exports the current visualization as PNG, JPEG, TIFF, BMP, or WebP. It does
-not copy an isolated leader or image and claim to preserve the CEOS product.
-Native cropping, SICD/SIDD creation, Level 1.0/2.1/3.1, ERSDAC/Vexcel variants,
-compressed covariance products, multi-record lines, and ScanSAR split-beam
-assembly are outside this reader's supported scope. Unsupported layouts are
-rejected rather than interpreted as ordinary raster data.
-
-The reader follows JAXA's [PALSAR-2 CEOS format description](https://www.eorc.jaxa.jp/ALOS-2/en/doc/fdata/PALSAR-2_xx_Format_CEOS_E_r.pdf)
-and its standard fixed-record structure. Tiny synthetic binary examples for both
-missions and supported levels are in `examples/data/palsar/`. These validate byte
-order, record offsets, companion resolution, and numerical behavior; validation
-against real acquisition products is still needed.
-
-## TerraSAR-X SSC / COSAR
-
-Open the main **TSX1_SAR__SSC…xml** product file with **Add Image**, or drop it
-into Nova. Keep its `IMAGEDATA` directory and original relative paths intact. ZIP
-import retains the XML and COSAR files and opens one widget per product. Use
-**Metadata → TerraSAR-X measurement** to select a polarization/beam layer;
-selection, scaling, and color scale persist in a scenario. Individual TanDEM-X
-`TDX1_SAR__SSC…xml` SSC products use the same reader.
-
-Standalone `.cos` and `.cosar` files also open. Their binary headers provide the
-sample encoding, dimensions, and validity annotations, but do not supply the
-mission, polarization, acquisition time, or geometry from the product XML.
-
-The reader supports single-burst COSAR version 1 (big-endian signed int16 I/Q)
-and version 2 (big-endian IEEE float16 I/Q). It preserves stored azimuth rows and
-slant-range columns, without transposing, reversing, geocoding, or deskewing.
-Both per-line range validity and per-column azimuth validity are honored. Invalid
-samples are excluded from pixel readouts, slices, and statistics; valid zero
-samples remain valid. Reads use bounded chunks and retain exact source strides.
-
-Amplitude, real, imaginary, phase, linear/log/relative power, color scales,
-percentile statistics, polygon statistics, slices, pixel values, and visual raster
-exports work on the selected measurement. The source values are uncalibrated DN:
-XML radiometric factors and the COSAR inverse SPECAN scaling rate are not applied.
-Native-product cropping, calibrated backscatter/RCS, SICD/SIDD creation,
-ScanSAR multi-burst assembly, and bistatic CoSSC processing are not implemented.
-
-Metadata retains the mission, orbit, acquisition mode/time, look direction, and
-XML sample spacing with its supplied units. SSC spacing is normally annotated in
-seconds; Nova keeps pixel axes rather than relabeling azimuth time as meters.
-**Save** exports the selected visualization as PNG, JPEG, TIFF, BMP, or WebP;
-it does not produce a replacement SSC package or copy an isolated XML file.
-
-The implementation follows DLR's [Level 1b Product Format Specification](https://sss.terrasar-x.dlr.de/docs/TX-GS-DD-3307.pdf)
-and the [GDAL COSAR implementation](https://github.com/OSGeo/gdal/blob/master/frmts/cosar/cosar_dataset.cpp).
-Examples under `examples/data/terrasar/` are explicitly synthetic. Tests compare
-valid source samples against GDAL and exercise both validity dimensions, XML
-namespace handling, missing/unsafe companions, truncation, scenario restoration,
-and exports. Real acquisition products still need validation.
-
-## RADARSAT-2 and RCM SLC
-
-Open the native **product.xml** entry point or import a ZIP containing the complete
-product. Keep the original measurement and calibration directories intact. RCM's
-`metadata/product.xml` may reference sibling `imagery/` files; those references
-remain within the product boundary. ZIP and multi-file imports group a product's
-TIFF/NITF measurements into one widget. Unrelated XML files are not image inputs.
-
-Initial support targets **RADARSAT-2 SLC** and **single-beam RCM SLC** products.
-Metadata identifies the mission, acquisition annotations, stored sampling context,
-and selected polarization. Use **Metadata → RADARSAT measurement** to select a
-polarization. Selection, complex scaling, and color scale persist in scenarios.
-RADARSAT-2 packed 32-bit I/Q TIFFs and two-band I/Q TIFFs are decoded through the
-native GDAL product driver. Already-complex companion rasters are read directly
-to preserve I/Q values without reinterpretation. Both RS2 and RCM drivers must be
-present in the configured rasterio/GDAL build; the bundled runtime checks both.
-
-Values are stored complex DN. Calibration/noise LUTs are not applied, and
-calibrated backscatter/RCS scaling is not offered. Source pixel axes are retained;
-geolocation tiepoints do not imply separable map coordinates. Detected products,
-RCM multi-beam assembly, native cropping, and SICD/SIDD generation are outside
-this reader's current scope. **Save** exports the selected visualization to a
-raster format; it does not write a new native RADARSAT package.
-
-The readers build on GDAL's [RS2](https://gdal.org/en/stable/drivers/raster/rs2.html)
-and [RCM](https://gdal.org/en/stable/drivers/raster/rcm.html) support. Synthetic
-examples are in `examples/data/radarsat/`; real acquisition files still need
-validation, including additional provider-specific container variants.
-
-## COSMO-SkyMed and CSG SCS
-
-Open a native `.h5`, `.hdf5`, or `.hdf` file, or a ZIP containing it. Nova identifies
-COSMO-SkyMed/CSG through the HDF5 `Mission ID` and requires a complex `SCS` product.
-It recognizes native `S*/SBI` measurements for CSK and `S*/IMG` measurements for
-CSG, stored as **row × column × 2** int16 or float32 I/Q arrays. External/soft links,
-virtual/external datasets, detected products, and other encodings are rejected.
-
-Use **Metadata → COSMO-SkyMed measurement** to select a swath/polarization.
-Metadata retains mission, product, acquisition annotations, swath, and
-polarization. Reads are bounded, preserve original source order and strides, and
-promote components before complex arithmetic. Nonfinite samples are excluded;
-explicit scalar `_FillValue` pairs are honored. Default HDF5 allocation fill does
-not make valid zero samples invalid.
-
-Shared complex scaling, color scales, percentile and polygon statistics, pixel
-values, slices, scenario restoration, and display exports use the selected
-measurement. Saving with the original HDF5 extension copies the complete source
-product; raster exports use the selected measurement. Calibration/rescaling
-attributes are not applied; source pixel axes
-remain in place. Native SCS cropping, geometric reorientation, geocoding,
-calibrated backscatter/RCS, and SICD/SIDD generation are unavailable.
-
-The native layout follows the mission handling in
-[SarPy's CSK/CSG reader](https://github.com/ngageoint/sarpy/blob/master/sarpy/io/complex/csk.py).
-Examples in `examples/data/cosmo-skymed/` exercise both missions and numerical
-encodings. They are synthetic reader fixtures, not certified mission products;
-real acquisition files still need validation.
-
-## TerraSAR-X detected products: MGD, GEC and EEC
-
-Open the main `TSX1_SAR__MGD…xml`, `…GEC…xml`, or `…EEC…xml` with
-**Add Image**, drag and drop, or import the complete package ZIP. Equivalent
-`TDX1` product entry names are accepted. Keep the referenced `IMAGEDATA` files
-with the XML. ZIP import opens the product once rather than each companion TIFF.
-
-Each polarization/beam is selectable. The reader validates mission identity,
-product type, detected GeoTIFF encoding, local companion references and selected
-measurement dimensions. Reads are windowed and respect the configured pixel
-limit, NoData and validity masks.
-
-Values are **stored detected amplitude DN**, not complex samples or calibrated
-backscatter. GeoTIFF scale/offset and radiometric calibration factors are not
-applied. Pixel values, slices, polygon statistics, percentiles, color scales and
-visual raster export use those stored values. Complex scaling and native product
-cropping are unavailable.
-
-MGD retains source pixel axes. GEC/EEC expose pixel-center Easting/Northing (or
-longitude/latitude) when the companion GeoTIFF provides an unrotated affine CRS;
-other geometry falls back to pixel indices with metadata retained. Nova does not
-perform geocoding or terrain correction: GEC is ellipsoid corrected, while EEC
-is delivered with terrain-model correction. See the [DLR product overview](https://www.dlr.de/en/research-and-transfer/projects-and-missions/terrasar-x/data-access-and-products).
-
-`examples/data/terrasar/{mgd,gec,eec}` contains small synthetic two-polarization
-packages, reproducible with `generate-terrasar.py`. They verify numerical values
-and packaging; real acquisition validation remains necessary.

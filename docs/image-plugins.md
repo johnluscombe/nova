@@ -1,9 +1,7 @@
 # Image plugins
 
-Nova ships Raster (JPG/PNG/TIFF/ENVI), Vector (SVG), SICD, SIDD, CPHD, CRSD,
-Capella and UAVSAR plugins. NISAR, Sentinel-1, ICEYE, PALSAR, TerraSAR-X,
-RADARSAT-2, RCM and COSMO-SkyMed are optional and live in the repository's
-[`plugins/`](../plugins/README.md) directory, outside application assets.
+Nova ships Raster (JPG/PNG/TIFF/ENVI), Vector (SVG), Video, SICD, SIDD, CPHD, CRSD,
+Capella, UAVSAR, and NISAR plugins. These load directly from application assets.
 Add Image is disabled if no valid plugins load. The main process also rejects image opening without plugins.
 No built-in fallback reads or decodes image files.
 
@@ -93,11 +91,8 @@ assets in development and packaged builds; no first-run copy is needed.
   preserving sharpness when the image window is resized.
 
 - Bundled scientific families: `nova.sicd`, `nova.sidd`, `nova.cphd`, `nova.crsd`,
-  `nova.capella`, and `nova.uavsar`.
-- Optional scientific families: `nova.nisar`, `nova.sentinel1`, `nova.iceye`,
-  `nova.palsar`, `nova.terrasar`, `nova.radarsat2`, `nova.rcm`, and
-  `nova.cosmo-skymed`. Each has its own contextual tab and provider. They reuse
-  the shared scientific toolkit and private Python runtime. See
+  `nova.capella`, `nova.uavsar`, and `nova.nisar`. They reuse the shared scientific
+  toolkit and private Python runtime. See
   [scientific family organization](scientific-imagery-plugin.md).
 
 `examples/plugins/raster/` remains a reference for user plugins.
@@ -526,8 +521,7 @@ not make unsupported files eligible for import or skip decoder validation.
 A manifest may also declare `filenames`, for example `"filenames": ["product.xml"]`.
 These match complete basenames case-insensitively and are independent of extension
 matching. They do not claim every XML file. A decoder can use `canOpen` to inspect
-product identity before accepting a shared filename. Nova's Scientific Imagery
-plugin does this for RADARSAT-2 and RCM.
+product identity before accepting a shared filename.
 
 Up to 32 literal names are allowed, each 2–128 characters long, beginning with an
 ASCII letter or digit and containing letters, digits, underscores, hyphens, or

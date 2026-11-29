@@ -35,7 +35,6 @@ function packagedResources(directory: string, depth = 0): string | undefined {
 }
 
 const packaged = process.argv.includes("--packaged");
-const optionalPlugins = process.argv.includes("--optional-plugins");
 const resources = packaged
     ? packagedResources(path.join(root, "dist/electron/Packaged"))
     : undefined;
@@ -72,10 +71,6 @@ const env: NodeJS.ProcessEnv = {
     PYTHONDONTWRITEBYTECODE: "1",
     MPLCONFIGDIR: temporary
 };
-delete env.NOVA_TEST_SCIENTIFIC_PLUGINS;
-if (optionalPlugins) {
-    env.NOVA_TEST_SCIENTIFIC_PLUGINS = path.join(root, "plugins");
-}
 delete env.PYTHONHOME;
 delete env.PYTHONPATH;
 try {
@@ -90,23 +85,11 @@ try {
     );
     for (const sample of [
         "uavsar/synthetic-polsar.ann",
-        "radarsat/rs2/product.xml",
-        "radarsat/rcm/metadata/product.xml",
-        "cosmo-skymed/synthetic-csk-scs.h5",
-        "cosmo-skymed/synthetic-csg-scs.h5",
-        "terrasar/cosar-v1/TSX1_SAR__SSC___SM_S_SRA_20240101T000000_20240101T000001.xml",
-        "terrasar/cosar-v2/TDX1_SAR__SSC___SM_S_SRA_20240101T000000_20240101T000001.xml",
-        "palsar/alos-l1.1/LED-ALPSR000000000-P1.1__A",
-        "palsar/alos2-l1.1/LED-ALOS2000000000-240101-UBSL1.1__A",
-        "palsar/alos-l1.5/LED-ALPSR000000000-P1.5__A",
-        "palsar/alos2-l1.5/LED-ALOS2000000000-240101-UBSL1.5__A",
         "sicd/point-target.sicd",
         "sidd/point-target.sidd",
         "cphd/point-target.cphd",
         "crsd/synthetic.crsd",
         "capella/synthetic-capella-slc.tif",
-        "iceye/synthetic-iceye-slc.h5",
-        "iceye/synthetic-iceye-complex-slc.tif",
         "nisar/nisar-demo-rslc.h5",
         "nisar/nisar-demo-gslc.h5",
         "nisar/nisar-demo-gcov.h5",
@@ -114,29 +97,13 @@ try {
         "nisar/nisar-demo-runw.h5",
         "nisar/nisar-demo-gunw.h5",
         "nisar/nisar-demo-gcov-compact.h5",
-        "sentinel1/S1A_DEMO_GRD.SAFE/manifest.safe",
-        "sentinel1/S1A_DEMO_SLC.SAFE/manifest.safe",
+        "nisar/nisar-demo-roff.h5",
+        "nisar/nisar-demo-goff.h5",
         "geotiff/synthetic-geotiff.tif",
         "geotiff/synthetic-cog.tif",
         "envi/envi-demo.hdr",
         "raster/intensity-16bit.tif"
     ]) {
-        if (
-            !optionalPlugins &&
-            ![
-                "sicd",
-                "sidd",
-                "cphd",
-                "crsd",
-                "capella",
-                "uavsar",
-                "geotiff",
-                "envi",
-                "raster"
-            ].includes(sample.split("/")[0]!)
-        ) {
-            continue;
-        }
         const output = execFileSync(
             python,
             [worker, path.join(root, "examples/data", sample)],

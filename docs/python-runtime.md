@@ -86,9 +86,6 @@ formatter on save. Other languages continue to use Oxc.
 Python 3.12. Generated output, dependencies, caches, and the private Python runtime
 are excluded. Ruff is a development dependency and is not shipped with Nova.
 
-Optional readers are distributed in the top-level `plugins/` directory and are
-not packaged with the app. The shared runtime retains the dependencies used by
-these readers, so installing the current optional families requires no separate
-Python setup. The default runtime verification covers shipped products; use
-`node scripts/verify-python-runtime.ts --optional-plugins` to also check repository
-optional readers.
+NISAR is included alongside the other built-in scientific readers and uses the
+same private runtime. Runtime verification checks its imagery, covariance,
+interferometric, and offset examples without installing any additional plugins.

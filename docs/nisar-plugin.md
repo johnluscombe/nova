@@ -1,7 +1,8 @@
 # NISAR products
 
-The bundled Scientific Imagery plugin opens local NISAR `.h5` and `.hdf5`
-products. Use **Add Image**, drag and drop, or import a ZIP containing the HDF5
+The built-in NISAR plugin opens local NISAR `.h5` and `.hdf5`
+products using Nova’s included Python runtime; no separate plugin installation
+is required. Use **Add Image**, drag and drop, or import a ZIP containing the HDF5
 file. Nova identifies NISAR from its mission metadata and science hierarchy;
 arbitrary HDF5 arrays and other missions are not treated as NISAR imagery.
 RIFG, RUNW, and GUNW interferometric products are supported in addition to the

@@ -63,15 +63,11 @@ jobs:
                   python tests/unit/python/tiff-reader.test.py
                   python tests/unit/python/geotiff-reader.test.py
                   python tests/unit/python/envi-reader.test.py
-                  python tests/unit/python/sentinel1-reader.test.py
                   python tests/unit/python/nisar-reader.test.py
                   python tests/unit/python/nisar-insar-reader.test.py
                   python tests/unit/python/nisar-offset-reader.test.py
                   python tests/unit/python/native-slc-reader.test.py
                   python tests/unit/python/capella-detected-reader.test.py
-                  python tests/unit/python/native-mission-reader.test.py
-                  python tests/unit/python/palsar-reader.test.py
-                  python tests/unit/python/terrasar-reader.test.py
                   python tests/unit/python/uavsar-reader.test.py
                   python tests/unit/python/cphd-reader.test.py
                   python tests/unit/python/crsd-reader.test.py
@@ -135,16 +131,6 @@ jobs:
               with:
                   name: Nova-macos
                   path: Nova-macos.tar.gz
-                  if-no-files-found: error
-                  retention-days: 14
-
-            - name: Archive optional plugin collection
-              run: tar --exclude=__pycache__ --exclude='*.pyc' -czf Nova-optional-plugins.tar.gz -C plugins .
-            - name: Upload optional plugins separately
-              uses: actions/upload-artifact@v6
-              with:
-                  name: Nova-optional-plugins
-                  path: Nova-optional-plugins.tar.gz
                   if-no-files-found: error
                   retention-days: 14
 

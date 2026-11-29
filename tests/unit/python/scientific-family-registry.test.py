@@ -1,13 +1,5 @@
 """Family-owned provider routing and third-party reader reuse of shared operations."""
 
-# Support standalone tests and runpy-based fixture generation.
-import sys as _test_sys
-from pathlib import Path as _TestPath
-
-_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
-import scientific_test_setup  # Explicitly opt in to repository optional readers.
-
-
 from pathlib import Path
 import json
 import sys
@@ -36,12 +28,8 @@ class FamilyRegistryTests(unittest.TestCase):
             "cphd": "cphd/point-target.cphd",
             "crsd": "crsd/synthetic.crsd",
             "capella": "capella/synthetic-capella-geo.tif",
-            "iceye": "iceye/synthetic-iceye-slc.h5",
             "nisar": "nisar/nisar-demo-goff.h5",
             "uavsar": "uavsar/synthetic-polsar.ann",
-            "radarsat2": "radarsat/rs2/product.xml",
-            "rcm": "radarsat/rcm/metadata/product.xml",
-            "cosmo-skymed": "cosmo-skymed/synthetic-csk-scs.h5",
         }
         for family, sample in samples.items():
             with self.subTest(family=family):
@@ -49,7 +37,7 @@ class FamilyRegistryTests(unittest.TestCase):
                     identify_image(ROOT / "examples/data" / sample), family
                 )
 
-    def test_default_worker_crops_geotiff_without_optional_readers(self):
+    def test_default_worker_crops_geotiff_and_opens_built_in_nisar(self):
         """Generic image operations must not import an uninstalled family."""
 
         import os
@@ -64,7 +52,6 @@ class FamilyRegistryTests(unittest.TestCase):
             ROOT / "src-electron/electron-assets/scientific/backend/reader.py"
         )
         env = os.environ.copy()
-        env.pop("NOVA_TEST_SCIENTIFIC_PLUGINS", None)
         with tempfile.TemporaryDirectory() as directory:
             result = subprocess.run(
                 [
@@ -103,8 +90,8 @@ class FamilyRegistryTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("No installed scientific", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), "nisar")
 
     def test_external_family_uses_shared_preview_and_pixel_pipeline(self):
         """A provider outside the app needs no edits to central dispatch or format enums."""

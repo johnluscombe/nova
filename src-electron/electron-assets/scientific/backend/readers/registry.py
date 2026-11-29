@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -19,16 +18,9 @@ PLUGIN_DIRECTORY = Path(__file__).resolve().parents[3] / "plugins"
 
 
 def provider_directories() -> list[Path]:
-    """Return shipped providers plus explicitly configured test-only plugin roots."""
+    """Return the product-family providers shipped with this installation."""
 
     roots = [PLUGIN_DIRECTORY]
-    roots.extend(
-        Path(root)
-        for root in os.environ.get("NOVA_TEST_SCIENTIFIC_PLUGINS", "").split(
-            os.pathsep
-        )
-        if root
-    )
     return [
         folder
         for root in roots

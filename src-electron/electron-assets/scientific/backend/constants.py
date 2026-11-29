@@ -9,7 +9,6 @@ from typing import Final
 from enums import ReaderType, ScalingMode
 
 # Product structure and format-defined metadata fields.
-SAFE_MANIFEST_NAME: Final = "manifest.safe"
 
 
 # Persisted provenance and output encoding contracts.

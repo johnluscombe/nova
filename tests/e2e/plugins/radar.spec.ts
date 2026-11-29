@@ -312,207 +312,6 @@ file.with_suffix('.hdr').unlink()`,
     await expect.poll(() => existsSync(output)).toBe(true);
 });
 
-for (const kind of ["GRD", "SLC"]) {
-    test(`Sentinel-1 ${kind} SAFE products retain measurements, source values and saved selection`, async ({
-        application,
-        profile
-    }) => {
-        const product = path.join(profile, `demo-${kind}.SAFE`);
-
-        try {
-            await execute(python, ["-c", "import rasterio, numpy, lxml"]);
-        } catch {
-            test.skip(
-                true,
-                "Sentinel-1 integration requires the scientific Python dependencies."
-            );
-        }
-
-        await execute(python, [
-            "-c",
-            "import runpy, sys; runpy.run_path(sys.argv[1])['write_safe'](sys.argv[2],sys.argv[3],8,4)",
-            path.resolve("examples/data/sentinel1/generate-sentinel1.py"),
-            product,
-            kind
-        ]);
-
-        const page = await application.firstWindow();
-        const scenario = await createScenario(application, page, profile);
-
-        await chooseFile(application, product);
-        await clickRibbon(page, "Add Image");
-
-        const image = page.getByRole("article", {
-            name: `demo-${kind}.SAFE`,
-            exact: true
-        });
-
-        await expect(image.getByRole("img")).toBeVisible();
-
-        await clickRibbon(page, "Metadata");
-
-        await expect(image).toContainText(`Sentinel-1 ${kind}`);
-        await expect(image).toContainText("Uncalibrated source samples");
-
-        const measurement = image.getByRole("combobox", {
-            name: "Sentinel-1 measurement",
-            exact: true
-        });
-
-        await measurement.click();
-        await page
-            .getByRole("option", {
-                name: kind === "SLC" ? "IW2 / VV (2)" : "IW / VV (2)",
-                exact: true
-            })
-            .click();
-
-        await expect(image).toContainText("2 of 2");
-        await expect(
-            page.getByRole("button", { name: "Crop", exact: true })
-        ).toBeDisabled();
-
-        const file = path.join(product, "manifest.safe");
-        const value = await page.evaluate(
-            ({ file, kind }) =>
-                window.images!.pixel(
-                    file,
-                    "nova.sentinel1",
-                    1,
-                    3,
-                    kind === "SLC" ? "real" : undefined,
-                    2
-                ),
-            { file, kind }
-        );
-
-        expect(value.value).toBe(24);
-
-        if (kind === "SLC") {
-            await clickRibbon(page, "Scaling");
-            await page
-                .getByRole("menuitemradio", {
-                    name: "Phase (degrees)",
-                    exact: true
-                })
-                .click();
-
-            await expect(image).toContainText("Phase (degrees)");
-
-            const first = await page.evaluate(
-                file =>
-                    window.images!.pixel(
-                        file,
-                        "nova.sentinel1",
-                        1,
-                        3,
-                        "relative-power",
-                        1
-                    ),
-                file
-            );
-
-            expect(first.value).toBeCloseTo(
-                10 * Math.log10((12 * 12) / (31 * 31)),
-                5
-            );
-        }
-
-        // Reopen from disk to verify persistence beyond the current widget state.
-        await clickRibbon(page, "Close");
-        await chooseFile(application, scenario);
-        await clickRibbon(page, "Open");
-
-        await expect(image.getByRole("img")).toBeVisible();
-
-        await clickRibbon(page, "Metadata");
-
-        await expect(image).toContainText("2 of 2");
-
-        if (kind === "SLC") {
-            await expect(image).toContainText("Phase (degrees)");
-        }
-
-        const output = path.join(profile, `${kind}-export.png`);
-
-        await application.evaluate(({ dialog }, filePath) => {
-            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
-        }, output);
-        await clickRibbon(page, "Save");
-
-        await expect.poll(() => existsSync(output)).toBe(true);
-    });
-}
-
-test("Sentinel-1 ZIP imports remain one annotated product and restore without the original archive", async ({
-    application,
-    profile
-}) => {
-    try {
-        await execute(python, ["-c", "import rasterio, numpy, lxml"]);
-    } catch {
-        test.skip(
-            true,
-            "Sentinel-1 integration requires the scientific Python dependencies."
-        );
-    }
-
-    const archive = path.join(profile, "sentinel.zip");
-
-    await execute(python, [
-        "-c",
-        `import runpy, pathlib, sys, zipfile, shutil
-root=pathlib.Path(sys.argv[2])/'archive-demo.SAFE'
-runpy.run_path(sys.argv[1])['write_safe'](root,'GRD',8,4)
-with zipfile.ZipFile(sys.argv[3],'w') as archive:
- for file in root.rglob('*'):
-  if file.is_file(): archive.write(file,file.relative_to(root.parent))
-shutil.rmtree(root)`,
-        path.resolve("examples/data/sentinel1/generate-sentinel1.py"),
-        profile,
-        archive
-    ]);
-
-    const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
-
-    await chooseFile(application, archive);
-    await clickRibbon(page, "Add Image");
-
-    const image = page.getByRole("article", {
-        name: "archive-demo.SAFE",
-        exact: true
-    });
-
-    await expect(image.getByRole("img")).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(1);
-
-    await clickRibbon(page, "Metadata");
-
-    await expect(image).toContainText("Sentinel-1 GRD");
-
-    await execute(python, [
-        "-c",
-        "import os,sys; os.unlink(sys.argv[1])",
-        archive
-    ]);
-    // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
-    await clickRibbon(page, "Open");
-
-    await expect(image.getByRole("img")).toBeVisible();
-
-    await clickRibbon(page, "Metadata");
-
-    await expect(
-        image.getByRole("combobox", {
-            name: "Sentinel-1 measurement",
-            exact: true
-        })
-    ).toBeVisible();
-});
-
 test("GeoTIFF band selection preserves source values, NoData, coordinates and scenario restoration", async ({
     application,
     profile
@@ -1331,9 +1130,7 @@ module['CrsdReaderTests'].fixture(pathlib.Path(sys.argv[2]), (np.arange(32).resh
 });
 
 for (const [vendor, extension, generator, writer] of [
-    ["Capella", "tif", "capella/generate-capella.py", "write_capella"],
-    ["ICEYE HDF5", "h5", "iceye/generate-iceye.py", "write_iceye"],
-    ["ICEYE complex COG", "tif", "iceye/generate-iceye.py", "write_iceye_cog"]
+    ["Capella", "tif", "capella/generate-capella.py", "write_capella"]
 ]) {
     test(`native ${vendor} SLC preserves complex values and restores scientific controls`, async ({
         application,
@@ -1348,10 +1145,7 @@ for (const [vendor, extension, generator, writer] of [
             );
         }
 
-        const source = path.join(
-            profile,
-            `${vendor === "Capella" ? "capella" : "iceye"}-native-slc.${extension}`
-        );
+        const source = path.join(profile, `capella-native-slc.${extension}`);
 
         await execute(python, [
             "-B",
@@ -1381,9 +1175,7 @@ for (const [vendor, extension, generator, writer] of [
 
         await clickRibbon(page, "Metadata");
 
-        await expect(image).toContainText(
-            `${vendor === "Capella" ? "Capella" : "ICEYE"} SLC`
-        );
+        await expect(image).toContainText(`${vendor} SLC`);
 
         await clickRibbon(page, "Scaling");
         await page
@@ -1394,15 +1186,7 @@ for (const [vendor, extension, generator, writer] of [
         expect(
             await page.evaluate(
                 source =>
-                    window.images!.pixel(
-                        source,
-                        source.toLowerCase().includes("capella")
-                            ? "nova.capella"
-                            : "nova.iceye",
-                        2,
-                        3,
-                        "real"
-                    ),
+                    window.images!.pixel(source, "nova.capella", 2, 3, "real"),
                 source
             )
         ).toMatchObject({ value: 4 });
@@ -1412,9 +1196,7 @@ for (const [vendor, extension, generator, writer] of [
                     source =>
                         window.images!.slice(
                             source,
-                            source.toLowerCase().includes("capella")
-                                ? "nova.capella"
-                                : "nova.iceye",
+                            "nova.capella",
                             "horizontal",
                             2,
                             "imaginary"
@@ -1879,121 +1661,5 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
         await clickRibbon(page, "Save");
 
         await expect.poll(() => existsSync(output)).toBe(true);
-    });
-}
-
-for (const level of ["1.1", "1.5"]) {
-    test(`PALSAR CEOS Level ${level} polarization restores and exports`, async ({
-        application,
-        profile
-    }) => {
-        const sourceDirectory = path.resolve(
-            `examples/data/palsar/${level === "1.1" ? "alos2" : "alos"}-l${level}`
-        );
-        const name = readdirSync(sourceDirectory).find(name =>
-            name.startsWith("LED-")
-        )!;
-        const source = path.join(sourceDirectory, name);
-        let input = source;
-
-        if (level === "1.1") {
-            input = path.join(profile, "palsar.zip");
-
-            const { zipSync } = await import("fflate");
-            const { writeFile } = await import("node:fs/promises");
-
-            await writeFile(
-                input,
-                zipSync(
-                    Object.fromEntries(
-                        readdirSync(sourceDirectory).map(file => [
-                            file,
-                            readFileSync(path.join(sourceDirectory, file))
-                        ])
-                    )
-                )
-            );
-        }
-
-        const page = await application.firstWindow();
-        const scenario = await createScenario(application, page, profile);
-
-        await chooseFile(application, input);
-        await clickRibbon(page, "Add Image");
-
-        const image = page.getByRole("article", { name, exact: true });
-        const preview = image.getByRole("img", { name, exact: true });
-
-        await expect(preview).toBeVisible();
-        await expect(page.getByRole("article")).toHaveCount(1);
-
-        await clickRibbon(page, "Metadata");
-
-        await expect(image).toContainText(
-            level === "1.1" ? "ALOS-2 PALSAR-2 CEOS" : "ALOS PALSAR CEOS"
-        );
-
-        const selector = image.getByRole("combobox", {
-            name: "PALSAR polarization"
-        });
-
-        await selector.click();
-        await page.getByRole("option", { name: "HV", exact: true }).click();
-
-        await expect(selector).toHaveValue("HV");
-
-        if (level === "1.1") {
-            await clickRibbon(page, "Scaling");
-            await page
-                .getByRole("menuitemradio", { name: "Imaginary", exact: true })
-                .click();
-
-            await expect(image).toContainText("Imaginary component");
-        }
-
-        for (const action of ["Crop", "Form SICD", "Create SIDD"]) {
-            if (action !== "Crop") {
-                await selectRibbonFor(page, "Metadata");
-
-                await expect(
-                    page.getByRole("button", { name: action, exact: true })
-                ).toHaveCount(0);
-
-                continue;
-            }
-
-            await selectRibbonFor(page, action);
-
-            await expect(
-                page.getByRole("button", { name: action, exact: true })
-            ).toBeDisabled();
-        }
-
-        // Reopen from disk to verify persistence beyond the current widget state.
-        await clickRibbon(page, "Close");
-        await chooseFile(application, scenario);
-        await clickRibbon(page, "Open");
-
-        await expect(preview).toBeVisible();
-
-        await clickRibbon(page, "Metadata");
-
-        await expect(selector).toHaveValue("HV");
-
-        if (level === "1.1") {
-            await expect(image).toContainText("Imaginary component");
-        }
-
-        const output = path.join(profile, "palsar.png");
-
-        await application.evaluate(({ dialog }, filePath) => {
-            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
-        }, output);
-        await clickRibbon(page, "Save");
-
-        await expect.poll(() => existsSync(output)).toBe(true);
-        expect(readFileSync(output).subarray(0, 8)).toEqual(
-            Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
-        );
     });
 }

@@ -1668,13 +1668,7 @@ export class ImagePlugins {
                     ...(result.metadata !== undefined
                         ? { metadata: result.metadata }
                         : {}),
-                    name:
-                        path.basename(filePath).toLowerCase() ===
-                            "manifest.safe" &&
-                        path.extname(path.dirname(filePath)).toLowerCase() ===
-                            ".safe"
-                            ? path.basename(path.dirname(filePath))
-                            : path.basename(filePath),
+                    name: path.basename(filePath),
                     path: filePath,
                     pluginId: manifest.id,
                     pluginName: manifest.name,

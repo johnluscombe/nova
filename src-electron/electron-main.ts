@@ -18,9 +18,6 @@ import {
     ImageSaver,
     rasterExportExtensions,
     enviExtensions,
-    isPalsarSource,
-    isRadarsatSource,
-    isTerraSarSource,
     uavsarExtensions
 } from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
@@ -711,6 +708,9 @@ async function createWindow() {
                             .extname(filePath)
                             .slice(1)
                             .toLowerCase();
+                        const pairedSource =
+                            enviExtensions.has(`.${extension}`) ||
+                            uavsarExtensions.has(`.${extension}`);
                         const nativeExtensions = [
                             "sidd",
                             "sicd",
@@ -718,34 +718,19 @@ async function createWindow() {
                             "ntf"
                         ].includes(extension)
                             ? [...new Set([extension, "nitf", "ntf"])]
-                            : extension === "safe" ||
-                                enviExtensions.has(`.${extension}`) ||
-                                uavsarExtensions.has(`.${extension}`) ||
-                                isPalsarSource(filePath) ||
-                                isTerraSarSource(filePath) ||
-                                isRadarsatSource(filePath)
+                            : pairedSource
                               ? []
                               : [extension];
                         const result = await dialog.showSaveDialog(mainWindow, {
                             title: videoFormat(filePath)
                                 ? "Save Video"
                                 : "Save Image",
-                            defaultPath:
-                                extension === "safe"
-                                    ? path.join(
-                                          path.dirname(path.dirname(filePath)),
-                                          `${path.basename(path.dirname(filePath), path.extname(path.dirname(filePath)))}.png`
-                                      )
-                                    : enviExtensions.has(`.${extension}`) ||
-                                        uavsarExtensions.has(`.${extension}`) ||
-                                        isPalsarSource(filePath) ||
-                                        isTerraSarSource(filePath) ||
-                                        isRadarsatSource(filePath)
-                                      ? path.join(
-                                            path.dirname(filePath),
-                                            `${path.parse(filePath).name}${videoFormat(filePath) ? "-frame" : ""}.png`
-                                        )
-                                      : suggestedPath,
+                            defaultPath: pairedSource
+                                ? path.join(
+                                      path.dirname(filePath),
+                                      `${path.parse(filePath).name}.png`
+                                  )
+                                : suggestedPath,
                             filters: videoFormat(filePath)
                                 ? [
                                       {

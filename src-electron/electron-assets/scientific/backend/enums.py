@@ -48,11 +48,8 @@ class ReaderType(StringEnum):
     CPHD = "CPHD"
     CRSD = "CRSD"
     NISAR = "NISAR"
-    SENTINEL1 = "SENTINEL1"
     NATIVE_SLC = "NATIVE_SLC"
     UAVSAR = "UAVSAR"
-    PALSAR = "PALSAR"
-    TERRASAR = "TERRASAR"
 
 
 class SiddContrast(StringEnum):

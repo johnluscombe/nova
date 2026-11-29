@@ -78,10 +78,7 @@ def main() -> int:
 
     errors = [
         error
-        for directory in (
-            ROOT / "src-electron/electron-assets",
-            ROOT / "plugins",
-        )
+        for directory in (ROOT / "src-electron/electron-assets",)
         for file in sorted(directory.rglob("*.py"))
         for error in check_file(file)
     ]

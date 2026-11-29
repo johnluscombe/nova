@@ -58,7 +58,6 @@ const WORKER_ARGUMENTS = {
     crop: "--crop",
     export: "--export",
     probeVendor: "--probe-vendor",
-    probeRadarsat: "--probe-radarsat",
     createSidd: "--create-sidd",
     formSicd: "--form-sicd"
 } as const;
@@ -415,13 +414,6 @@ export async function cropImage(
 export default {
     /** Claim recognized vendor complex/detected TIFFs; leave ordinary TIFFs with Raster. */
     canOpen: async (filePath, parameters) => {
-        if (path.basename(filePath).toLowerCase() === "product.xml") {
-            return (
-                (await executeReader(filePath, parameters, execute, [
-                    WORKER_ARGUMENTS.probeRadarsat
-                ])) === true
-            );
-        }
         return (
             ![".tif", ".tiff"].includes(path.extname(filePath).toLowerCase()) ||
             (await executeReader(filePath, parameters, execute, [

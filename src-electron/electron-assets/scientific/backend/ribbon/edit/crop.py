@@ -342,11 +342,6 @@ def crop_image(
     """
 
     with reader_session(file_path, open_reader) as reader:
-        if reader.reader_type == ReaderType.PALSAR:
-            raise ValueError(
-                "Native PALSAR CEOS cropping is not supported; export a display raster instead"
-            )
-
         if type(reader).__name__ == "UavsarReader":
             raise ValueError(
                 "Native UAVSAR cropping is not supported; export a display raster instead"

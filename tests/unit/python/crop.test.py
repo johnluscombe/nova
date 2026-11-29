@@ -1,13 +1,5 @@
 """Source-pixel crop tests, including retained scientific coordinates."""
 
-# Support standalone tests and runpy-based fixture generation.
-import sys as _test_sys
-from pathlib import Path as _TestPath
-
-_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
-import scientific_test_setup  # Explicitly opt in to repository optional readers.
-
-
 import sys
 
 sys.dont_write_bytecode = True

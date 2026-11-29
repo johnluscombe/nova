@@ -14,7 +14,6 @@ from constants import (
     DEFAULT_SOURCE_PIXEL_LIMIT,
     ENVI_EXTENSIONS,
     NISAR_EXTENSIONS,
-    SAFE_MANIFEST_NAME,
     TIFF_SIGNATURES,
     UAVSAR_EXTENSIONS,
 )
@@ -172,16 +171,6 @@ def complex_metadata(reader: Reader) -> ScientificMetadata:
     if hasattr(reader, "scientific_metadata"):
         return reader.scientific_metadata()
 
-    if reader.reader_type == ReaderType.TERRASAR:
-        from .terrasar import complex_metadata
-
-        return complex_metadata(reader)
-
-    if reader.reader_type == ReaderType.PALSAR:
-        from .palsar import complex_metadata
-
-        return complex_metadata(reader)
-
     if reader.reader_type == ReaderType.UAVSAR:
         from .uavsar import complex_metadata
 
@@ -196,11 +185,6 @@ def complex_metadata(reader: Reader) -> ScientificMetadata:
         from . import nisar
 
         return nisar.complex_metadata(reader)
-
-    if reader.reader_type == ReaderType.SENTINEL1:
-        from . import sentinel1
-
-        return sentinel1.complex_metadata(reader)
 
     if reader.reader_type == ReaderType.CRSD:
         from . import crsd
@@ -235,12 +219,6 @@ def image_metadata(metadata: ScientificMetadata) -> Metadata:
     if hasattr(metadata, "nova_reader"):
         return metadata.nova_reader.metadata()
 
-    if hasattr(metadata, "terrasar"):
-        return metadata.terrasar.metadata()
-
-    if hasattr(metadata, "palsar"):
-        return metadata.palsar.metadata()
-
     if hasattr(metadata, "uavsar"):
         return metadata.uavsar.metadata()
 
@@ -249,9 +227,6 @@ def image_metadata(metadata: ScientificMetadata) -> Metadata:
 
     if hasattr(metadata, "nisar"):
         return metadata.nisar.metadata()
-
-    if hasattr(metadata, "sentinel1"):
-        return metadata.sentinel1.metadata()
 
     if hasattr(metadata, "received_signal"):
         from . import crsd
@@ -283,12 +258,6 @@ def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
             else None
         )
 
-    if hasattr(metadata, "terrasar"):
-        return metadata.terrasar.axes()
-
-    if hasattr(metadata, "palsar"):
-        return metadata.palsar.axes()
-
     if hasattr(metadata, "uavsar"):
         return metadata.uavsar.axes()
 
@@ -297,9 +266,6 @@ def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
 
     if hasattr(metadata, "nisar"):
         return metadata.nisar.axes()
-
-    if hasattr(metadata, "sentinel1"):
-        return None
 
     if hasattr(metadata, "received_signal"):
         from . import crsd

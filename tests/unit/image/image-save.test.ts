@@ -21,21 +21,6 @@ test("ENVI Save rejects incomplete header or binary copies", async () => {
     }
 });
 
-test("SAFE exports cannot copy only the manifest and claim to save a product", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "nova-safe-save-"));
-    try {
-        const file = path.join(directory, "manifest.safe");
-        await writeFile(file, "<manifest />");
-        await expect(
-            new ImageSaver().save(file, async () =>
-                path.join(directory, "copy.safe")
-            )
-        ).rejects.toThrow("multi-file product");
-    } finally {
-        await rm(directory, { recursive: true, force: true });
-    }
-});
-
 test("saves native bytes and prompts for every destination, including after cancellation", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "nova-save-"));
 
@@ -237,91 +222,6 @@ test("UAVSAR Save cannot detach a raw raster from its annotation", async () => {
                 )
             ).rejects.toThrow("annotation/raster product");
         }
-    } finally {
-        await rm(directory, { recursive: true, force: true });
-    }
-});
-
-test("PALSAR Save exports a raster and rejects detached native copies", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "nova-ceos-save-"));
-    try {
-        const source = path.join(
-            directory,
-            "LED-ALOS2000000000-240101-UBSL1.1__A"
-        );
-        await writeFile(source, "source leader");
-        const saver = new ImageSaver();
-        await expect(
-            saver.save(source, async () =>
-                path.join(directory, "detached.1__A")
-            )
-        ).rejects.toThrow("multi-file product");
-        const output = path.join(directory, "selected.png");
-        await saver.save(
-            source,
-            async () => output,
-            async (_source, target) => {
-                await writeFile(target, "converted pixels");
-            }
-        );
-        expect(await readFile(output, "utf8")).toBe("converted pixels");
-        expect(await readFile(source, "utf8")).toBe("source leader");
-    } finally {
-        await rm(directory, { recursive: true, force: true });
-    }
-});
-
-test("TerraSAR-X SSC Save exports the selected raster without copying a detached XML", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "nova-ssc-save-"));
-    try {
-        for (const name of [
-            "TSX1_SAR__SSC___demo.xml",
-            "image_HH.cos",
-            "image_HH.cosar"
-        ]) {
-            const source = path.join(directory, name);
-            await writeFile(source, "source");
-            const saver = new ImageSaver();
-            await expect(
-                saver.save(source, async () =>
-                    path.join(directory, `copy-${name}`)
-                )
-            ).rejects.toThrow("raster visualization");
-            const output = path.join(directory, "selected.png");
-            await saver.save(
-                source,
-                async () => output,
-                async (_source, target) => {
-                    await writeFile(target, "converted");
-                }
-            );
-            expect(await readFile(output, "utf8")).toBe("converted");
-            expect(await readFile(source, "utf8")).toBe("source");
-        }
-    } finally {
-        await rm(directory, { recursive: true, force: true });
-    }
-});
-
-test("RADARSAT Save rejects an isolated XML copy and exports a visualization", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "nova-radarsat-save-"));
-    try {
-        const source = path.join(directory, "product.xml");
-        await writeFile(source, "source");
-        const saver = new ImageSaver();
-        await expect(
-            saver.save(source, async () => path.join(directory, "copy.xml"))
-        ).rejects.toThrow("multi-file product");
-        const output = path.join(directory, "selected.png");
-        await saver.save(
-            source,
-            async () => output,
-            async (_source, target) => {
-                await writeFile(target, "converted");
-            }
-        );
-        expect(await readFile(output, "utf8")).toBe("converted");
-        expect(await readFile(source, "utf8")).toBe("source");
     } finally {
         await rm(directory, { recursive: true, force: true });
     }

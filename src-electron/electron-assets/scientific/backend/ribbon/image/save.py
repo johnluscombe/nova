@@ -18,7 +18,6 @@ from constants import (
     POWER_DECIBEL_FACTOR,
     PREVIEW_MAX_SIDE,
     REC709_LUMINANCE_WEIGHTS,
-    SAFE_MANIFEST_NAME,
     UAVSAR_EXTENSIONS,
     UINT8_MAX,
 )
@@ -110,7 +109,6 @@ def is_scientific_source(source: PathInput) -> bool:
 
     scientific = (
         has_family_claim(source)
-        or Path(source).name.lower() == SAFE_MANIFEST_NAME
         or Path(source).suffix.lower() in NISAR_EXTENSIONS
         or Path(source).suffix.lower() in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)
         or header == NITF_SIGNATURE

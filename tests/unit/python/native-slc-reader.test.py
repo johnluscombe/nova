@@ -1,12 +1,4 @@
-"""Vendor SLC source samples, detection, bounded reads, masks, and malformed containers."""
-
-# Support standalone tests and runpy-based fixture generation.
-import sys as _test_sys
-from pathlib import Path as _TestPath
-
-_test_sys.path.insert(0, str(_TestPath(__file__).resolve().parent))
-import scientific_test_setup  # Explicitly opt in to repository optional readers.
-
+"""Capella SLC source samples, detection, bounded reads, masks, and malformed containers."""
 
 from pathlib import Path
 import runpy
@@ -15,7 +7,6 @@ import tempfile
 import unittest
 import json
 import numpy as np
-import h5py
 import rasterio
 
 sys.dont_write_bytecode = True
@@ -29,13 +20,11 @@ from ribbon.view.pixel_values import pixel_image
 from ribbon.analysis.slice import slice_image
 from ribbon.analysis.polygon import region_image
 from ribbon.image.save import export_image
-from readers import open_image_reader
 from readers.native_slc import probe_tiff
 
 capella = runpy.run_path(
     str(ROOT / "examples/data/capella/generate-capella.py")
 )["write_capella"]
-iceye = runpy.run_path(str(ROOT / "examples/data/iceye/generate-iceye.py"))
 
 
 class NativeSlcTests(unittest.TestCase):
@@ -44,11 +33,7 @@ class NativeSlcTests(unittest.TestCase):
     ):
         """All native containers expose the same seven uncalibrated source quantities."""
         with tempfile.TemporaryDirectory() as directory:
-            for name, writer, vendor in (
-                ("capella.tif", capella, "Capella"),
-                ("iceye.h5", iceye["write_iceye"], "ICEYE"),
-                ("iceye.tif", iceye["write_iceye_cog"], "ICEYE"),
-            ):
+            for name, writer, vendor in (("capella.tif", capella, "Capella"),):
                 with self.subTest(name=name):
                     source = Path(directory) / name
                     writer(source, width=8, height=4)
@@ -93,44 +78,6 @@ class NativeSlcTests(unittest.TestCase):
                     export_image(str(source), str(output), "real")
                     self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
 
-    def test_hdf5_datasets_are_local_and_dimensions_match(self):
-        """Reject malformed arrays, external references, and unrelated HDF5 identities."""
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "iceye.h5"
-            for invalid in (
-                "shape",
-                "external",
-                "soft",
-                "dimensions",
-                "identity",
-                "dtype",
-            ):
-                iceye["write_iceye"](source, width=8, height=4)
-                with h5py.File(source, "a") as data:
-                    if invalid == "shape":
-                        del data["s_q"]
-                        data["s_q"] = np.zeros((4, 7), dtype="int16")
-                    elif invalid in ("external", "soft"):
-                        del data["s_q"]
-                        data["s_q"] = (
-                            h5py.ExternalLink("other.h5", "/q")
-                            if invalid == "external"
-                            else h5py.SoftLink("/s_i")
-                        )
-                    elif invalid == "dimensions":
-                        data["number_of_range_samples"][()] = 7
-                    elif invalid == "identity":
-                        del data["satellite_name"]
-                        data["satellite_name"] = np.bytes_("unrelated")
-                    else:
-                        del data["s_q"]
-                        data["s_q"] = np.zeros((4, 8), dtype="complex64")
-                with (
-                    self.subTest(invalid=invalid),
-                    self.assertRaises(ValueError),
-                ):
-                    open_image_reader(str(source))
-
     def test_tiff_detection_masks_and_real_layout_rejection(self):
         """Never mistake ordinary rasters or amplitude products for complex SLCs."""
         with tempfile.TemporaryDirectory() as directory:
@@ -164,21 +111,6 @@ class NativeSlcTests(unittest.TestCase):
             self.assertTrue(probe_tiff(source))
             with self.assertRaisesRegex(ValueError, "complex measurement band"):
                 render(str(source))
-
-    def test_hdf5_wide_strides_and_integer_extremes(self):
-        """Keep original sample indices and avoid signed integer overflow in I/Q arithmetic."""
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "iceye.h5"
-            iceye["write_iceye"](source, width=70000, height=2)
-            with h5py.File(source, "a") as data:
-                data["s_i"][0, 65536] = -32768
-                data["s_q"][0, 65536] = 32767
-            reader = open_image_reader(str(source))
-            try:
-                values = reader.read(slice(0, 1), slice(0, 70000, 65536))
-                self.assertEqual(values[0, 1], -32768 + 32767j)
-            finally:
-                reader.close()
 
 
 if __name__ == "__main__":

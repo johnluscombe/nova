@@ -9,31 +9,6 @@ import type { MetadataAttachment } from "../src/types/metadata";
 const maxJsonBytes = 5 * 1024 * 1024;
 const maxArchiveBytes = 50 * 1024 ** 3;
 
-/** Read only the XML header to group native RADARSAT companions during import. */
-async function radarsatProductRoot(file: string): Promise<string | undefined> {
-    let source: Awaited<ReturnType<typeof open>> | undefined;
-    try {
-        source = await open(file, "r");
-        const buffer = Buffer.alloc(65536);
-        const { bytesRead } = await source.read(buffer, 0, buffer.length, 0);
-        const header = buffer.toString("utf8", 0, bytesRead);
-        if (
-            !/<(?:\w+:)?product\b/i.test(header) ||
-            !/xmlns[^=]*=\s*["'][^"']*\/(?:rs2|rcm)(?:[/"'])/i.test(header)
-        ) {
-            return undefined;
-        }
-        return path.basename(path.dirname(file)).toLowerCase() === "metadata"
-            ? path.dirname(path.dirname(file))
-            : path.dirname(file);
-    } catch {
-        // The decoder reports an unreadable or invalid selected XML per image.
-        return undefined;
-    } finally {
-        await source?.close();
-    }
-}
-
 /** Identify annotation-owned polarimetric rasters to keep ZIP products in one widget. */
 async function uavsarReferences(files: string[]): Promise<Set<string>> {
     const referenced = new Set<string>();
@@ -395,13 +370,7 @@ export async function prepareImport(
                     ))
                 );
             } else {
-                files.push(
-                    extensions.has("safe") &&
-                        path.extname(file).toLowerCase() === ".safe" &&
-                        (await stat(file)).isDirectory()
-                        ? path.join(file, "manifest.safe")
-                        : file
-                );
+                files.push(file);
             }
         } catch (cause) {
             errors.push(
@@ -424,119 +393,14 @@ export async function prepareImport(
             .filter(file => path.extname(file).toLowerCase() === ".json")
             .map(readMetadata)
     );
-    const safeRoots = extensions.has("safe")
-        ? unique
-              .filter(
-                  file => path.basename(file).toLowerCase() === "manifest.safe"
-              )
-              .map(file => path.dirname(file))
-        : [];
     const uavsarFiles = extensions.has("ann")
         ? await uavsarReferences(unique)
         : new Set<string>();
-    // Each CEOS product owns its leader, volume, trailer and polarization images.
-    const ceos = new Map<string, string>();
-    const ceosKey = (file: string) =>
-        path
-            .join(
-                path.dirname(file),
-                path
-                    .basename(file)
-                    .replace(/^(?:VOL-|LED-|IMG-(?:HH|HV|VH|VV)-)/i, "")
-            )
-            .toLowerCase();
-    for (const file of unique) {
-        if (
-            /^(?:VOL-|LED-|IMG-(?:HH|HV|VH|VV)-)(?:ALPSR|ALOS2)/i.test(
-                path.basename(file)
-            ) &&
-            filenamePrefixes.some(prefix =>
-                path
-                    .basename(file)
-                    .toLowerCase()
-                    .startsWith(prefix.toLowerCase())
-            )
-        ) {
-            const key = ceosKey(file);
-            const rank = (value: string) =>
-                /^LED-/i.test(path.basename(value))
-                    ? 2
-                    : /^VOL-/i.test(path.basename(value))
-                      ? 1
-                      : 0;
-            if (!ceos.has(key) || rank(file) > rank(ceos.get(key)!)) {
-                ceos.set(key, file);
-            }
-        }
-    }
-    // TerraSAR-X product XML owns its COSAR/GeoTIFF measurements.
-    const sscRoots = filenamePrefixes.some(prefix =>
-        /^(?:TSX1|TDX1)_SAR__(?:SSC|MGD|GEC|EEC)$/i.test(prefix)
-    )
-        ? unique
-              .filter(file =>
-                  /^(?:TSX1|TDX1)_SAR__(?:SSC|MGD|GEC|EEC).*\.xml$/i.test(
-                      path.basename(file)
-                  )
-              )
-              .map(file => path.join(path.dirname(file), "IMAGEDATA"))
-        : [];
-    // Native RADARSAT product.xml owns its TIFF/NITF measurements.
-    const radarRoots: string[] = [];
-    if (filenames.some(name => name.toLowerCase() === "product.xml")) {
-        for (const file of unique.filter(
-            file => path.basename(file).toLowerCase() === "product.xml"
-        )) {
-            const root = await radarsatProductRoot(file);
-            if (root) {
-                radarRoots.push(root);
-            }
-        }
-    }
     const images = unique.filter(file => {
-        if (
-            [".tif", ".tiff", ".nitf", ".ntf"].includes(
-                path.extname(file).toLowerCase()
-            ) &&
-            radarRoots.some(root => {
-                const relative = path.relative(root, file);
-                return (
-                    relative !== ".." &&
-                    !relative.startsWith(`..${path.sep}`) &&
-                    !path.isAbsolute(relative)
-                );
-            })
-        ) {
-            return false;
-        }
         if (
             filenames.some(
                 name => name.toLowerCase() === path.basename(file).toLowerCase()
-            )
-        ) {
-            return true;
-        }
-
-        if (
-            [".cos", ".cosar", ".tif", ".tiff"].includes(
-                path.extname(file).toLowerCase()
-            ) &&
-            sscRoots.some(root => {
-                const relative = path.relative(root, file);
-                return (
-                    relative !== ".." &&
-                    !relative.startsWith(`..${path.sep}`) &&
-                    !path.isAbsolute(relative)
-                );
-            })
-        ) {
-            return false;
-        }
-
-        if (ceos.has(ceosKey(file))) {
-            return ceos.get(ceosKey(file)) === file;
-        }
-        if (
+            ) ||
             filenamePrefixes.some(prefix =>
                 path
                     .basename(file)
@@ -546,37 +410,27 @@ export async function prepareImport(
         ) {
             return true;
         }
-        if (uavsarFiles.has(file)) {
+        if (
+            uavsarFiles.has(file) ||
+            !extensions.has(path.extname(file).slice(1).toLowerCase())
+        ) {
             return false;
         }
-        if (!extensions.has(path.extname(file).slice(1).toLowerCase())) {
-            return false;
-        }
-        return (
-            !(
-                extensions.has("hdr") &&
-                enviExtensions.has(path.extname(file).toLowerCase()) &&
-                path.extname(file).toLowerCase() !== ".hdr" &&
-                unique.some(
-                    header =>
-                        path.extname(header).toLowerCase() === ".hdr" &&
-                        (header.slice(0, -4).toLowerCase() ===
-                            file.toLowerCase() ||
-                            header.slice(0, -4).toLowerCase() ===
-                                file
-                                    .slice(0, -path.extname(file).length)
-                                    .toLowerCase())
-                )
-            ) &&
-            (path.basename(file).toLowerCase() === "manifest.safe" ||
-                !safeRoots.some(root => {
-                    const relative = path.relative(root, file);
-                    return (
-                        relative !== ".." &&
-                        !relative.startsWith(`..${path.sep}`) &&
-                        !path.isAbsolute(relative)
-                    );
-                }))
+        // ENVI headers own their paired binaries; keep the payload in the archive
+        // extraction but open each header only once.
+        return !(
+            extensions.has("hdr") &&
+            enviExtensions.has(path.extname(file).toLowerCase()) &&
+            path.extname(file).toLowerCase() !== ".hdr" &&
+            unique.some(
+                header =>
+                    path.extname(header).toLowerCase() === ".hdr" &&
+                    (header.slice(0, -4).toLowerCase() === file.toLowerCase() ||
+                        header.slice(0, -4).toLowerCase() ===
+                            file
+                                .slice(0, -path.extname(file).length)
+                                .toLowerCase())
+            )
         );
     });
     const matched = new Set<string>();

@@ -30,28 +30,6 @@ export const rasterExportExtensions = [
     "webp"
 ];
 
-/** Native CEOS products consist of a leader and one or more measurements. */
-export function isPalsarSource(source: string): boolean {
-    return /^(?:VOL-|LED-|IMG-(?:HH|HV|VH|VV)-)(?:ALPSR|ALOS2)/i.test(
-        path.basename(source)
-    );
-}
-
-/** TerraSAR-X XML products and COSAR measurements export the selected visualization. */
-export function isTerraSarSource(source: string): boolean {
-    return (
-        [".cos", ".cosar"].includes(path.extname(source).toLowerCase()) ||
-        /^(?:TSX1|TDX1)_SAR__(?:SSC|MGD|GEC|EEC).*\.xml$/i.test(
-            path.basename(source)
-        )
-    );
-}
-
-/** RADARSAT XML entry points own multi-file products; Save exports a visualization. */
-export function isRadarsatSource(source: string): boolean {
-    return path.basename(source).toLowerCase() === "product.xml";
-}
-
 /** Confirm the actual container before allowing alternate NITF filename suffixes. */
 async function isNitf(source: string): Promise<boolean> {
     const file = await open(source, "r");
@@ -115,38 +93,6 @@ export class ImageSaver {
         ) {
             throw new Error(
                 "UAVSAR is an annotation/raster product. Choose a raster format to export the selected layer."
-            );
-        }
-        if (
-            extension === ".safe" &&
-            !rasterExportExtensions.includes(targetExtension.slice(1))
-        ) {
-            throw new Error(
-                "SAFE is a multi-file product. Choose a raster format to export the selected measurement."
-            );
-        }
-        if (
-            isPalsarSource(sourcePath) &&
-            !rasterExportExtensions.includes(targetExtension.slice(1))
-        ) {
-            throw new Error(
-                "PALSAR CEOS is a multi-file product. Choose a raster format to export the selected polarization."
-            );
-        }
-        if (
-            isTerraSarSource(sourcePath) &&
-            !rasterExportExtensions.includes(targetExtension.slice(1))
-        ) {
-            throw new Error(
-                "TerraSAR-X Save exports a raster visualization. Preserve the original XML/measurement product separately."
-            );
-        }
-        if (
-            isRadarsatSource(sourcePath) &&
-            !rasterExportExtensions.includes(targetExtension.slice(1))
-        ) {
-            throw new Error(
-                "RADARSAT is a multi-file product. Choose a raster format to export the selected polarization."
             );
         }
         const sameEncoding = [

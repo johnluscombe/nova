@@ -3,29 +3,23 @@
 All samples are synthetic and may be redistributed with Nova. They contain no real
 acquisitions. Format aliases such as `.nitf`/`.ntf` and `.h5`/`.hdf5` do not need
 duplicate files. Create or open a scenario, then use **Add Image** or drag a sample
-into Nova. Keep paired files and SAFE directories intact.
+into Nova. Keep paired files and annotation-owned directories intact.
 
-| Folder          | Open                                                            | Demonstrates                                                                               |
-| --------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `radarsat/`     | `rs2/product.xml` or `rcm/metadata/product.xml`                 | Native SLC XML/TIFF products; packed/two-band I/Q and polarization selection               |
-| `cosmo-skymed/` | Either `.h5` file                                               | Native CSK int16 and CSG float32 paired I/Q with swath selection                           |
-| `terrasar/`     | Native `TSX1_SAR__{SSC,MGD,GEC,EEC}…xml`, `TDX1` XML or `.cos`  | COSAR v1/v2 I/Q plus detected GeoTIFF packages; masks, map axes and polarization selection |
-| `palsar/`       | `LED-`, `VOL-`, or `IMG-` in each subdirectory                  | ALOS PALSAR / PALSAR-2 CEOS Level 1.1 I/Q and Level 1.5 detected DN                        |
-| `uavsar/`       | `synthetic-polsar.ann`                                          | Four complex SLC channels and six MLC/GRD covariance terms each                            |
-| `capella/`      | `synthetic-capella-{slc,gec,geo}.tif`                           | Native complex and detected/geocoded TIFFs with embedded metadata                          |
-| `iceye/`        | `.h5` or complex `.tif`                                         | Legacy I/Q and explicit complex-band COG layouts                                           |
-| `cphd/`         | `point-target.cphd`, `synthetic-{multichannel,compressed}.cphd` | Complex phase history, independent channel grids, and lossless gzip signals                |
-| `sicd/`         | `point-target.sicd`                                             | Formed point target, complex scaling, meter axes, crop, Create SIDD                        |
-| `sidd/`         | `point-target.sidd`                                             | Detected NITF product generated from the SICD                                              |
-| `crsd/`         | `synthetic.crsd`                                                | Synthetic receive signals; complex values and vector/sample axes                           |
-| `sentinel1/`    | Either `.SAFE/manifest.safe` or its folder                      | GRD/SLC measurements and annotations                                                       |
-| `nisar/`        | Any `.h5`                                                       | RSLC/GSLC, GCOV, interferometric science layers, and ROFF/GOFF multi-layer offsets         |
-| `geotiff/`      | Either `.tif`                                                   | Multiband source values, coordinates, NoData; tiled TIFF and local COG                     |
-| `envi/`         | `envi/envi-demo.hdr`                                            | Paired multiband data with georeferencing                                                  |
-| `raster/`       | PNG, JPG, WebP, GIF, BMP, AVIF, ICO, or TIFF                    | Standard images, an animated GIF still-frame example, and 16-bit intensity                 |
-| `video/`        | `moving-chart.mp4` or `moving-chart.webm`                       | Synthetic moving color chart for video playback and seeking                                |
-| `vector/`       | `pattern.svg`                                                   | Vector rendering                                                                           |
-| `metadata/`     | Attach `color-pattern.json` to a color-pattern image            | External JSON metadata                                                                     |
+| Folder      | Open                                                            | Demonstrates                                                                       |
+| ----------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `uavsar/`   | `synthetic-polsar.ann`                                          | Four complex SLC channels and six MLC/GRD covariance terms each                    |
+| `capella/`  | `synthetic-capella-{slc,gec,geo}.tif`                           | Native complex and detected/geocoded TIFFs with embedded metadata                  |
+| `cphd/`     | `point-target.cphd`, `synthetic-{multichannel,compressed}.cphd` | Complex phase history, independent channel grids, and lossless gzip signals        |
+| `sicd/`     | `point-target.sicd`                                             | Formed point target, complex scaling, meter axes, crop, Create SIDD                |
+| `sidd/`     | `point-target.sidd`                                             | Detected NITF product generated from the SICD                                      |
+| `crsd/`     | `synthetic.crsd`                                                | Synthetic receive signals; complex values and vector/sample axes                   |
+| `nisar/`    | Any `.h5`                                                       | RSLC/GSLC, GCOV, interferometric science layers, and ROFF/GOFF multi-layer offsets |
+| `geotiff/`  | Either `.tif`                                                   | Multiband source values, coordinates, NoData; tiled TIFF and local COG             |
+| `envi/`     | `envi/envi-demo.hdr`                                            | Paired multiband data with georeferencing                                          |
+| `raster/`   | PNG, JPG, WebP, GIF, BMP, AVIF, ICO, or TIFF                    | Standard images, an animated GIF still-frame example, and 16-bit intensity         |
+| `video/`    | `moving-chart.mp4` or `moving-chart.webm`                       | Synthetic moving color chart for video playback and seeking                        |
+| `vector/`   | `pattern.svg`                                                   | Vector rendering                                                                   |
+| `metadata/` | Attach `color-pattern.json` to a color-pattern image            | External JSON metadata                                                             |
 
 Regenerate all binary examples from the repository root with the configured
 Scientific Imagery Python environment and both plugins’ requirements installed:
@@ -37,12 +31,10 @@ python examples/data/generate.py
 The generators run locally without downloads. The CPHD → SICD → SIDD chain uses
 Nova’s formation code and the tested synthetic point-target fixture. CRSD reuses
 the test fixture and its attributed SARkit XML template under `tests/fixtures/crsd/`.
-Generators therefore require a complete repository checkout. SAFE and NISAR
-examples are minimal reader demonstrations, not certified mission products.
+Generators therefore require a complete repository checkout. NISAR examples are minimal reader demonstrations, not certified mission products.
 
-To exercise ZIP import, ZIP a complete SAFE directory or ENVI pair; do not ZIP
-just the measurement TIFF or binary data. For CEOS, ZIP the complete product
-directory, including its leader and polarization files. Scenario files are workspace databases,
+To exercise ZIP import, ZIP a complete ENVI pair or UAVSAR annotation and its
+referenced rasters. Scenario files are workspace databases,
 not image formats: create one locally so its source paths match your checkout.
 
 ## Synthetic radar product chain
@@ -182,22 +174,6 @@ Regenerate with the Raster Python requirements installed:
 python examples/data/envi/generate-envi.py
 ```
 
-## Synthetic Sentinel-1 SAFE layouts
-
-`sentinel1/S1A_DEMO_GRD.SAFE/manifest.safe` and `sentinel1/S1A_DEMO_SLC.SAFE/manifest.safe` are small
-demonstration products with two measurements each. Open a manifest or drop its
-folder into Nova, then choose **View → Metadata → Sentinel-1 measurement**.
-The SLC example also supports complex scaling and has annotated burst-padding
-regions. Source values, acquisition details, and geolocation-grid values are
-synthetic. These minimal fixtures are not ESA-certified products or real radar
-acquisitions.
-
-Regenerate both using the Scientific Imagery Python environment:
-
-```sh
-python examples/data/sentinel1/generate-sentinel1.py
-```
-
 ## Synthetic GeoTIFF
 
 `geotiff/synthetic-geotiff.tif` is a 256 × 192, two-band floating-point GeoTIFF:
@@ -221,14 +197,12 @@ Regenerate the file using Python with the Raster requirements installed:
 python examples/data/geotiff/generate-geotiff.py
 ```
 
-## Native vendor SLC layouts
+## Native Capella SLC
 
-`capella/synthetic-capella-slc.tif` and the two `iceye/` files contain
-deterministic samples: at row 2, column 3, the complex value is `4 + 4j`.
-Their metadata includes calibration factors deliberately left unapplied. These
-are minimal fixtures, not vendor-certified products. The ICEYE COG fixture has an
-explicit complex measurement band; it does not demonstrate real-valued encoded
-amplitude/phase layouts. See [native SLC support](../../docs/native-slc.md).
+`capella/synthetic-capella-slc.tif` contains deterministic complex samples: at row
+2, column 3, the value is `4 + 4j`. Its metadata includes calibration factors that
+are deliberately left unapplied. This is a minimal synthetic fixture, not a
+vendor-certified product. See [Capella support](../../docs/capella-plugin.md).
 
 ## UAVSAR PolSAR layouts
 

@@ -7,27 +7,11 @@
 
 An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
 
-**Included:** SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, Raster, SVG, and Video.
-**Optional:** NISAR, Sentinel-1, ICEYE, PALSAR, TerraSAR-X, RADARSAT-2, RCM and
-COSMO-SkyMed/CSG. Optional families live in [`plugins/`](plugins/README.md), outside
-application assets. Copy a family folder into Nova's user plugins directory and
-restart to enable it. CI provides the optional collection as a separate artifact.
+**Included:** SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, NISAR, Raster, SVG, and Video.
 
 NISAR RSLC/GSLC imagery and GCOV diagonal backscatter layers are supported through
 Scientific Imagery, with saved frequency/polarization selection. See
 [NISAR support](docs/nisar-plugin.md) for setup, examples, and processing limits.
-
-ALOS PALSAR and PALSAR-2 CEOS Level 1.1/1.5 products open from their native
-leader, volume, or measurement files, with saved polarization selection. See
-[CEOS support and limits](docs/scientific-imagery-plugin.md#alos-palsar--palsar-2-ceos).
-
-TerraSAR-X SSC products open from their native XML or standalone COSAR measurements,
-with complex scaling and validity-aware statistics. See
-[SSC support and limits](docs/scientific-imagery-plugin.md#terrasar-x-ssc--cosar).
-
-RADARSAT-2/RCM SLC and COSMO-SkyMed/CSG SCS products support native import,
-measurement selection, complex analysis, and visual raster export. See
-[native mission support](docs/scientific-imagery-plugin.md#radarsat-2-and-rcm-slc).
 
 ![Nova workspace displaying a synthetic radar image with metadata and percentile statistics](docs/images/nova-workspace.png)
 
@@ -87,12 +71,6 @@ manual needs neither a Markdown parser nor a web server at runtime.
 Generated files under `src-electron/electron-assets/help/` are ignored by Git.
 
 ## Scenarios and images
-
-Sentinel-1 Level-1 GRD/SLC products open through **manifest.safe**, dropped
-`.SAFE` folders, or ZIP imports. Select a swath/polarization in **View → Metadata**;
-SLC supports complex scaling. See [Sentinel-1 SAFE support](docs/sentinel1-plugin.md)
-for setup and the distinction between uncalibrated source values and processed
-radar products.
 
 GeoTIFF and local Cloud Optimized GeoTIFF files open through Raster. Choose a
 band in **View → Metadata → GeoTIFF band**; source inspection, statistics, and

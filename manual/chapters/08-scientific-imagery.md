@@ -1,55 +1,21 @@
 # Scientific imagery
 
-SICD, SIDD, CPHD, CRSD, Capella and UAVSAR ship with Nova. NISAR, Sentinel-1,
-ICEYE, PALSAR, TerraSAR-X, RADARSAT-2, RCM and COSMO-SkyMed/CSG are optional.
-Install a desired family folder from the separate optional plugin collection into
-Nova's user plugins directory and restart. They use the included Python runtime;
-no additional interpreter setup is needed.
-
-Work with SICD, SIDD, CPHD, CRSD, TIFF, and Sentinel-1 SAFE.
-
-## Sentinel-1 SAFE products
-
-Open **manifest.safe** with Add Image, drop a complete **.SAFE** folder onto Nova,
-or add a ZIP containing the product. Nova opens one annotated product window.
-ZIP imports keep an extracted copy so the scenario can reopen the product even
-after the original archive is removed.
-
-In **Image → View → Metadata**, use **Sentinel-1 measurement** to
-choose a swath and polarization. The choice is saved with the scenario. GRD
-shows raw detected amplitude/DN; SLC supports amplitude, real, imaginary, phase,
-and power scaling. Pixel Values, slices, and polygon statistics use original
-source samples. Annotated SLC burst-padding samples are excluded.
-
-Switching measurements resets scaling and custom colors. Polygons recalculate
-when the new grid has the same dimensions; a differently sized grid clears the
-old selection. Existing slice graphs keep their original measurement.
-
-Measurements are **uncalibrated**: radiometric calibration and thermal-noise
-corrections are not applied. Metadata includes acquisition details and
-geolocation-grid information, while axes remain source pixels. Nova does not
-perform geocoding, terrain correction, debursting, or swath mosaicking.
-
-Save exports a display raster of the selected measurement. Native SAFE copying
-and cropping are unavailable because a SAFE product consists of multiple linked
-files. Keep the complete original folder in place for scenarios that reference
-it. Open the manifest rather than an individual TIFF to retain its annotations.
-
-Level-1 GRD and SLC are supported; Level-0 RAW, Level-2 OCN, ETAD, and other
-missions' SAFE products are not. The updated Scientific Imagery Python
-requirements include the Rasterio and lxml dependencies needed by this reader.
+SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, and NISAR ship with Nova and use the
+included Python runtime. Raster also supports TIFF and ENVI products. No separate
+family installation or interpreter setup is required.
 
 ## Formats and runtime setup
 
-Nova includes a private Python runtime and its scientific reader dependencies. Installed applications need no Python setup or downloads. Both bundled plugins use parameters.python set to auto. Ordinary NITF without SICD or SIDD metadata is not supported.
+Nova includes a private Python runtime and its scientific reader dependencies. Installed applications need no Python setup or downloads. The bundled scientific and Raster plugins use `parameters.python` set to `auto`. Ordinary NITF without SICD or SIDD metadata is not supported.
 
-For development or an optional custom interpreter, create a persistent Python virtual environment and install both plugins’ requirements.txt packages. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
+For development or an optional custom interpreter, create a persistent Python virtual environment and install the shared scientific and Raster requirements. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
 
-| Reader             | Supported inputs                                                                |
-| ------------------ | ------------------------------------------------------------------------------- |
-| Scientific Imagery | SICD and SIDD NITF (.sicd, .sidd, .nitf, .ntf), CPHD (.cphd), and CRSD (.crsd). |
-| Raster             | PNG and JPEG; TIFF and GeoTIFF source values through the shared Python worker.  |
-| Vector             | SVG previews.                                                                   |
+| Reader                    | Supported inputs                                                               |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| SICD / SIDD / CPHD / CRSD | Standard NITF and phase-history/receive-signal products.                       |
+| Capella / UAVSAR / NISAR  | Native Capella TIFF, UAVSAR annotations and rasters, and NISAR HDF5 products.  |
+| Raster                    | PNG and JPEG; TIFF and GeoTIFF source values through the shared Python worker. |
+| Vector                    | SVG previews.                                                                  |
 
 ```
 python -m venv /path/to/nova-python
@@ -73,7 +39,11 @@ The user plugins directory is normally %APPDATA%/Nova/plugins/ on Windows, ~/Lib
 
 TIFF belongs to Raster. To configure its Python interpreter, copy and edit the raster plugin in the same way, setting its own parameters.python to the environment's interpreter. It can use the same environment as Scientific Imagery.
 
-In a development checkout, the bundled configuration is src-electron/electron-assets/scientific/plugin.json. Copy the entire folder for an override, including backend and components. Paths containing spaces need no additional shell quotes inside the JSON value.
+In a development checkout, each family’s configuration lives under
+`src-electron/electron-assets/plugins/<family>/plugin.json`, for example
+`src-electron/electron-assets/plugins/nisar/plugin.json`. Copy the whole family
+folder for an override. Paths containing spaces need no additional shell quotes
+inside the JSON value.
 
 ```
 "parameters": {
@@ -166,47 +136,6 @@ apply phase corrections, or convert phase to displacement. Save can preserve the
 complete HDF5 source or export the current display as a raster. Try the synthetic
 `examples/data/nisar/nisar-demo-gunw.h5` example.
 
-## TerraSAR-X SSC
-
-Add the main **TSX1_SAR__SSC…xml** file with its original `IMAGEDATA` directory
-beside it, or import a ZIP containing the complete product. Individual TanDEM-X
-**TDX1_SAR__SSC…xml** products also work. Choose **Metadata → TerraSAR-X
-measurement** to select a polarization/beam layer. Nova saves the selection and
-complex scaling in the scenario.
-
-SSC measurements use the COSAR binary format. Nova supports single-burst version
-1 integer I/Q and version 2 half-float I/Q, with complex scaling, statistics,
-polygon analysis, slices, pixel values, and color scales. Invalid samples marked
-by COSAR's range or azimuth annotations are excluded from readouts and statistics.
-Standalone `.cos`/`.cosar` measurements open with their binary metadata; use the
-main XML for mission and acquisition context.
-
-Values remain uncalibrated source DN, and axes remain source pixel indices. XML
-sample spacing is shown with its original units; azimuth time is not converted
-to a distance. **Save** exports a visual raster. Native SSC cropping, SICD/SIDD
-creation, radiometric calibration, ScanSAR burst assembly, and bistatic CoSSC
-processing are unavailable. Bundled examples are synthetic; real acquisitions
-still need validation.
-
-## RADARSAT-2, RCM, and COSMO-SkyMed
-
-Add RADARSAT-2 or single-beam RCM SLC products through their **product.xml** file,
-or import a ZIP containing the full product. Preserve all relative paths,
-including RCM's sibling `metadata/` and `imagery/` directories. In Metadata, use
-**RADARSAT measurement** to select a polarization.
-
-COSMO-SkyMed and CSG complex SCS products open from their native HDF5 files.
-Use **COSMO-SkyMed measurement** to select a swath/polarization. Native int16 and
-float32 paired I/Q layouts are supported. Selection and scaling persist in the
-scenario for all three families.
-
-Complex scaling, color scales, statistics, polygon regions, slices, pixel values,
-and visual raster exports work on the selected measurement. Values remain stored
-source DN; calibration/rescaling is not applied and axes remain source pixel
-indices. Native cropping, SICD/SIDD generation, detected product variants, and
-multi-beam assembly are unavailable. Bundled examples are synthetic; real
-acquisition products still need validation.
-
 ### NISAR standalone offsets
 
 Open ROFF or GOFF HDF5 products with **Add Image**, drag and drop, or ZIP import.
@@ -224,7 +153,7 @@ use stored source values. These are image-matching offsets; Nova does not conver
 them into velocity or three-dimensional motion. Complex scaling and native
 product cropping are unavailable. Layer selections persist in scenarios.
 
-### Capella detected/geocoded imagery
+## Capella detected/geocoded imagery
 
 Open native GEC or GEO TIFF/COG products with **Add Image**, drag and drop, or ZIP
 import. Embedded extended metadata identifies the product without requiring
