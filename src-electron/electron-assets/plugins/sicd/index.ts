@@ -1,11 +1,11 @@
+import { parseMetadataAxes } from "./metadata-axes.ts";
 /** sicd plugin entry; the host supplies the shared toolkit location. */
 import type { ImagePlugin } from "../../../image-plugins.ts";
 
 let implementation: ImagePlugin;
 
 export default {
-    interpretMetadataAxes: (...args) =>
-        implementation.interpretMetadataAxes!(...args),
+    interpretMetadataAxes: parseMetadataAxes,
     async initialize(context) {
         if (!context.scientific) {
             throw new Error(
@@ -15,7 +15,9 @@ export default {
         const { createScientificPlugin } = await import(
             context.scientific.module
         );
-        implementation = createScientificPlugin("sicd");
+        implementation = createScientificPlugin("sicd", undefined, {
+            supportsCrop: true
+        });
         await implementation.initialize?.(context);
     },
     open: (...args) => implementation.open!(...args),

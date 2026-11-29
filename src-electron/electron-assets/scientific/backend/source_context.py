@@ -9,7 +9,7 @@ from constants import (
     ERROR_COMPLEX_SCALING_UNAVAILABLE,
     ERROR_SCALING_UNAVAILABLE,
 )
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 from readers import complex_metadata
 from ribbon.edit.scaling import scaling_options
 
@@ -42,7 +42,7 @@ class SourceContext:
             Source dimensions and metadata without taking ownership of the handle.
         """
 
-        derived = reader.reader_type in (ReaderType.SIDD, ReaderType.TIFF)
+        derived = getattr(reader, "sample_kind", None) == "detected"
         metadata = None if derived else complex_metadata(reader)
 
         if derived:

@@ -118,6 +118,8 @@ def image_axes() -> ImageAxes | None:
 class CphdChannelReader:
     """Expose one CPHD channel as image zero for every shared source operation."""
 
+    signal_matrix = True
+
     reader_type = ReaderType.CPHD
 
     def __init__(self, reader: Reader, channel: int) -> None:

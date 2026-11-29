@@ -41,6 +41,8 @@ def tiff_decode_guard() -> Iterator[None]:
 class TiffReader:
     """Adapt first-page Pillow TIFF access to the common scientific reader interface."""
 
+    sample_kind = "detected"
+
     reader_type = FORMAT_TIFF
 
     def __init__(
@@ -160,3 +162,33 @@ class TiffReader:
         """Release the underlying Pillow image and its source file handle."""
 
         self.image.close()
+
+
+def adapt_reader(reader: object) -> object:
+    """Expose detected numerical samples and native TIFF cropping.
+
+    Args:
+        reader: Owned selected raster reader.
+    """
+    from source_adapter import SourceAdapter
+    from .raster_crop import crop_tiff
+
+    return SourceAdapter(
+        reader,
+        sample_kind="detected",
+        crop_extension=".tiff",
+        output_info=lambda: {
+            **(reader.output_info() if hasattr(reader, "output_info") else {}),
+            **(
+                {
+                    "rasterBand": reader.band,
+                    "rasterBandCount": reader.dataset.count,
+                }
+                if hasattr(reader, "band")
+                else {}
+            ),
+        },
+        crop=lambda output, left, top, width, height: crop_tiff(
+            reader, output, left, top, width, height, tiff_decode_guard
+        ),
+    )

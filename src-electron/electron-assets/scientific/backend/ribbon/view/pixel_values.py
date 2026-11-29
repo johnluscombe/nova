@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 from constants import POWER_DECIBEL_FACTOR
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 from readers import reader_session
 from readers.derived import derived_pixel
 from source_context import SourceContext
@@ -42,7 +42,7 @@ def pixel_image(
     """
 
     with reader_session(file_path) as reader:
-        if reader.reader_type in (ReaderType.SIDD, ReaderType.TIFF):
+        if getattr(reader, "sample_kind", None) == "detected":
             return derived_pixel(reader, row, column, scaling)
 
         source = SourceContext.from_reader(reader)

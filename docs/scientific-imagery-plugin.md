@@ -16,6 +16,14 @@ previews, statistics, scaling, color scales, pixel/region/slice operations, expo
 and shared processing algorithms. Raster also uses this toolkit. There is no
 monolithic Scientific Imagery decoder or legacy scenario routing.
 
+The shared toolkit dispatches through provider capabilities, not format names.
+SICD owns radiometric-polynomial interpretation and native crop writing; SIDD owns
+its metadata, axes, and planar crop updates. Raster owns TIFF/ENVI recognition and
+encoding; Capella owns its native TIFF interpretation. Shared code handles generic
+complex/detected samples, callback-driven calibration/cropping, and source lifetime.
+SICD/SIDD JSON sidecar parsers also live with their owning plugins. See the
+[provider contract](image-plugins.md#scientific-family-extensions).
+
 ## Family organization
 
 ```text

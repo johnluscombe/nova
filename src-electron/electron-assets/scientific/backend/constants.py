@@ -6,7 +6,7 @@ local so radar-only Scientific Imagery overrides remain usable.
 
 from typing import Final
 
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 
 # Product structure and format-defined metadata fields.
 
@@ -31,27 +31,6 @@ ERROR_COMPLEX_SCALING_UNAVAILABLE: Final = (
 )
 ERROR_SCALING_UNAVAILABLE: Final = "Scaling is unavailable for this image"
 
-
-# Header probes and routing tables do not import optional format decoders.
-CPHD_SIGNATURE: Final[bytes] = ReaderType.CPHD.encode("ascii")
-CRSD_SIGNATURE: Final[bytes] = ReaderType.CRSD.encode("ascii")
-NITF_VERSION: Final = "NITF02.10"
-NITF_SIGNATURE: Final[bytes] = NITF_VERSION.encode("ascii")
-TIFF_SIGNATURES: Final = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
-NISAR_EXTENSIONS: Final = (".h5", ".hdf5", ".hdf")
-ENVI_EXTENSIONS: Final = (
-    ".hdr",
-    ".dat",
-    ".img",
-    ".bin",
-    ".raw",
-    ".bil",
-    ".bip",
-    ".bsq",
-    ".sli",
-    ".envi",
-)
-UAVSAR_EXTENSIONS: Final = (".ann", ".slc", ".mlc", ".grd")
 
 SCALING_LABELS: Final[dict[ScalingMode, str]] = {
     ScalingMode.AMPLITUDE: "Source amplitude",

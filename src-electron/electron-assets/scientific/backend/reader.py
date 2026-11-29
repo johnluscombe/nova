@@ -32,7 +32,6 @@ ARG_PIXEL: Final = "--pixel"
 ARG_REGION: Final = "--region"
 ARG_CROP: Final = "--crop"
 ARG_EXPORT: Final = "--export"
-ARG_PROBE_VENDOR: Final = "--probe-vendor"
 
 
 def worker_arguments(argv: list[str]) -> list[str]:
@@ -78,10 +77,6 @@ def dispatch(argv: list[str]) -> JsonValue:
         from readers import identify_image
 
         result = identify_image(argv[1])
-    elif len(argv) == 3 and argv[2] == ARG_PROBE_VENDOR:
-        from readers.native_slc import probe_tiff
-
-        result = probe_tiff(argv[1])
     elif len(argv) == 5 and argv[2] == ARG_DISPLAY:
         result = render(argv[1], argv[3], json.loads(argv[4]))
     elif len(argv) == 5 and argv[2] == "--export-numerical":

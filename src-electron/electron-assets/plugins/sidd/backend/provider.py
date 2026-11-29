@@ -39,4 +39,33 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
 
     from readers import sidd
 
-    return sidd.open_reader(sidd.read_details(file_path))
+    from source_adapter import SourceAdapter
+
+    reader = sidd.open_reader(sidd.read_details(file_path))
+    from constants import DERIVED_INTENSITY_LABEL, RGB_LUMINANCE_LABEL
+
+    metadata = reader.get_sidds_as_tuple()[0]
+
+    def describe() -> dict:
+        """Describe the selected derived image without changing selection policy."""
+        result = sidd.sidd_metadata(metadata)
+        result["Image selection"] = (
+            f"First of {len(reader.get_sidds_as_tuple())} derived image(s)"
+        )
+        return result
+
+    from readers.sidd_crop import crop_sidd
+
+    return SourceAdapter(
+        reader,
+        sample_kind="detected",
+        crop_extension=".sidd",
+        crop=lambda output, left, top, width, height: crop_sidd(
+            reader, output, left, top, width, height
+        ),
+        metadata=describe,
+        axes=lambda: sidd.sidd_axes(metadata),
+        value_label=RGB_LUMINANCE_LABEL
+        if "RGB" in metadata.Display.PixelType
+        else DERIVED_INTENSITY_LABEL,
+    )

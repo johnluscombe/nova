@@ -27,6 +27,7 @@ class FakeReader:
     """A decoder without context-manager methods, backed by a closeable handle."""
 
     reader_type = ReaderType.TIFF
+    sample_kind = "detected"
 
     def __init__(self) -> None:
         """Prepare source samples and a file-like handle for ownership assertions."""

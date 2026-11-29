@@ -46,8 +46,7 @@ const WORKER_ARGUMENTS = {
     pixel: "--pixel",
     region: "--region",
     crop: "--crop",
-    export: "--export",
-    probeVendor: "--probe-vendor"
+    export: "--export"
 } as const;
 
 const execute = promisify(execFile);
@@ -329,15 +328,6 @@ export async function cropImage(
 }
 
 export default {
-    /** Claim recognized vendor complex/detected TIFFs; leave ordinary TIFFs with Raster. */
-    canOpen: async (filePath, parameters) => {
-        return (
-            ![".tif", ".tiff"].includes(path.extname(filePath).toLowerCase()) ||
-            (await executeReader(filePath, parameters, execute, [
-                WORKER_ARGUMENTS.probeVendor
-            ])) === true
-        );
-    },
     exportNumerical: async (filePath, outputPath, options, parameters) => {
         await executeReader(
             filePath,

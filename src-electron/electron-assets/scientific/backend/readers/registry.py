@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 _provider_directory: Path | None = None
 
 PLUGIN_DIRECTORY = Path(__file__).resolve().parents[3] / "plugins"
+if str(PLUGIN_DIRECTORY) not in sys.path:
+    sys.path.insert(0, str(PLUGIN_DIRECTORY))
 
 
 def provider_directories() -> list[Path]:
@@ -117,5 +119,56 @@ def has_family_claim(file_path: PathInput) -> bool:
                 for prefix in manifest.get("filenamePrefixes", [])
             )
         ):
+            return True
+    return False
+
+
+def worker_settings() -> object:
+    """Find an installed provider offering legacy worker decode settings."""
+    for folder in provider_directories():
+        file = folder / "backend/provider.py"
+        if not file.is_file():
+            continue
+        spec = importlib.util.spec_from_file_location(
+            f"nova_settings_{folder.name}", file
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if hasattr(module, "worker_settings"):
+            return module.worker_settings()
+    raise ValueError("No installed provider offers raster decode settings")
+
+
+def recognizes_source(file_path: PathInput) -> bool:
+    """Probe installed providers without opening their source arrays.
+
+    Args:
+        file_path: Local source container or annotation.
+    """
+    path = Path(file_path)
+    for folder in (
+        [_provider_directory] if _provider_directory else provider_directories()
+    ):
+        file = folder / "backend/provider.py"
+        manifest_file = folder / "plugin.json"
+        if not file.is_file() or not manifest_file.is_file():
+            continue
+        manifest = json.loads(manifest_file.read_text())
+        if not (
+            path.suffix[1:].lower() in manifest.get("extensions", [])
+            or path.name.lower()
+            in [name.lower() for name in manifest.get("filenames", [])]
+            or any(
+                path.name.lower().startswith(prefix.lower())
+                for prefix in manifest.get("filenamePrefixes", [])
+            )
+        ):
+            continue
+        spec = importlib.util.spec_from_file_location(
+            f"nova_probe_{folder.name}", file
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if module.matches(str(file_path)):
             return True
     return False

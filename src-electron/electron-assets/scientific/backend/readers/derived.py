@@ -1,4 +1,4 @@
-"""Shared detected-intensity previews and source reads for SIDD and TIFF."""
+"""Shared detected-intensity previews and source reads."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import math
 from typing import TYPE_CHECKING
 
 from constants import (
-    DERIVED_INTENSITY_LABEL,
     DISPLAY_STRETCH_PERCENTILES,
     ERROR_COMPLEX_SCALING_UNAVAILABLE,
     FLAT_PREVIEW_LEVEL,
@@ -21,7 +20,7 @@ from constants import (
     SOURCE_INTENSITY_LABEL,
     UINT8_MAX,
 )
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 from imaging import png_preview
 from ribbon.view.statistics import image_statistics
 
@@ -31,7 +30,7 @@ if TYPE_CHECKING:
 
 
 def derived_values(
-    samples: Samples, kind: str = ReaderType.SIDD
+    samples: Samples, kind: str = SOURCE_INTENSITY_LABEL
 ) -> tuple[FloatArray, str]:
     """Convert detected source samples to intensity or Rec. 709 RGB luminance.
 
@@ -40,24 +39,16 @@ def derived_values(
     Args:
         samples: Source samples; complex and detected arrays retain their stored
             numerical meaning.
-        kind: Source format identifier or output container kind.
+        kind: Plugin-provided scalar quantity label.
     """
 
     import numpy as np
 
     if samples.ndim == 2:
-        return samples.astype(np.float64), (
-            SOURCE_INTENSITY_LABEL
-            if kind == ReaderType.TIFF
-            else DERIVED_INTENSITY_LABEL
-        )
+        return samples.astype(np.float64), kind
 
     if samples.ndim == 3 and samples.shape[-1] == 1:
-        return samples[..., 0].astype(np.float64), (
-            SOURCE_INTENSITY_LABEL
-            if kind == ReaderType.TIFF
-            else DERIVED_INTENSITY_LABEL
-        )
+        return samples[..., 0].astype(np.float64), kind
 
     if samples.ndim == 3 and samples.shape[-1] in (3, 4):
         values = samples[..., :3].astype(np.float64) @ np.array(
@@ -75,7 +66,7 @@ def derived_values(
 def render_derived(
     reader: Reader, color_scale: ColorScale | None = None
 ) -> JsonObject:
-    """Build a bounded preview and sampled percentiles for the first SIDD image or TIFF page.
+    """Build a bounded preview and sampled percentiles for a selected detected source.
 
     Args:
         reader: Opened source reader; ownership remains with the caller unless stated
@@ -85,14 +76,6 @@ def render_derived(
 
     import numpy as np
 
-    if reader.reader_type == ReaderType.SIDD:
-        from .sidd import sidd_axes, sidd_metadata
-
-    metadata = (
-        reader.get_sidds_as_tuple()[0]
-        if reader.reader_type == ReaderType.SIDD
-        else None
-    )
     height, width = reader.get_data_size_as_tuple()[0][:2]
 
     if width <= 0 or height <= 0:
@@ -118,17 +101,12 @@ def render_derived(
             5 + int(85 * (out_row + 1) / math.ceil(height / step))
         )
 
-    values, value_label = derived_values(preview, reader.reader_type)
-    value_label = getattr(reader, "value_label", value_label)
-    info = (
-        sidd_metadata(metadata) if metadata is not None else reader.metadata()
+    values, value_label = derived_values(
+        preview, getattr(reader, "value_label", SOURCE_INTENSITY_LABEL)
     )
+    value_label = getattr(reader, "value_label", value_label)
+    info = reader.metadata()
     info["Statistics quantity"] = value_label
-
-    if metadata is not None:
-        info["Image selection"] = (
-            f"First of {len(reader.get_sidds_as_tuple())} derived image(s)"
-        )
 
     if preview.dtype == np.uint8:
         pixels = (
@@ -164,24 +142,12 @@ def render_derived(
         pixels = colorize(values, color_scale)
         info["Preview"] = "Custom color scale, source intensity limits"
 
-    axes = (
-        reader.axes()
-        if hasattr(reader, "axes")
-        else (sidd_axes(metadata) if metadata is not None else None)
-    )
-    source_selection = {}
-    if hasattr(reader, "band"):
-        source_selection = {
-            "rasterBand": reader.band,
-            "rasterBandCount": reader.dataset.count,
-        }
-
+    axes = reader.axes() if hasattr(reader, "axes") else None
     return {
         "width": int(width),
         "height": int(height),
         "metadata": info,
         "statistics": image_statistics(values),
-        **source_selection,
         **({"axes": axes} if axes else {}),
         "previewDataUrl": PNG_DATA_URL_PREFIX
         + base64.b64encode(png_preview(pixels)).decode("ascii"),
@@ -222,7 +188,8 @@ def derived_slice(
         rows, columns = slice(0, height, step), selected_line
 
     values, label = derived_values(
-        reader.read(rows, columns, index=0, squeeze=False), reader.reader_type
+        reader.read(rows, columns, index=0, squeeze=False),
+        getattr(reader, "value_label", "Source intensity"),
     )
 
     return {
@@ -270,7 +237,7 @@ def derived_pixel(
             index=0,
             squeeze=False,
         ),
-        reader.reader_type,
+        getattr(reader, "value_label", "Source intensity"),
     )
     value = float(values[0, 0])
 

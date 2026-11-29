@@ -157,6 +157,8 @@ def find_annotation(
 class UavsarReader:
     """Expose one source polarization/covariance layer without reformatting or resampling."""
 
+    crop_error = "Native UAVSAR cropping is not supported; export a display raster instead"
+
     def __init__(
         self,
         file_path: PathInput,
@@ -253,6 +255,11 @@ class UavsarReader:
         self.samples = np.memmap(
             self.product["file"], dtype=dtype, mode="r", shape=self.shape
         )
+
+    @property
+    def sample_kind(self) -> str:
+        """Choose the numerical pipeline from the selected source quantity."""
+        return "detected" if self.reader_type == "TIFF" else "complex"
 
     def get_data_size_as_tuple(self) -> tuple[tuple[int, int], ...]:
         """Return the selected original source dimensions."""

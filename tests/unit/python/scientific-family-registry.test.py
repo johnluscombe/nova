@@ -15,6 +15,8 @@ from readers.registry import set_provider_directory
 import readers.registry as registry
 from ribbon.image.add_image import render
 from ribbon.view.pixel_values import pixel_image
+from ribbon.edit.crop import crop_image
+from readers import open_image_reader, tiff_decode_guard
 
 
 class FamilyRegistryTests(unittest.TestCase):
@@ -102,6 +104,11 @@ class FamilyRegistryTests(unittest.TestCase):
                 json.dumps({"id": "example.custom", "extensions": ["custom"]})
             )
             (plugin / "backend/provider.py").write_text("""import numpy as np
+from pathlib import Path
+from source_adapter import SourceAdapter
+class Calibration:
+    def options(self): return ["rcs"]
+    def apply(self, power, rows, columns, scaling): return power * 7
 class Reader:
     reader_type = "CUSTOM_COMPLEX"
     def get_data_size_as_tuple(self): return ((2, 3),)
@@ -110,7 +117,14 @@ class Reader:
     def close(self): pass
 
 def matches(file_path): return True
-def open_reader(file_path, band, max_pixels): return Reader()
+def open_reader(file_path, band, max_pixels):
+    detected = Path(file_path).read_text() == "detected"
+    reader = Reader()
+    if detected:
+        reader.read = lambda rows, columns, **kwargs: np.full((2, 3), 17)[rows, columns]
+    def crop(output, left, top, width, height):
+        Path(output).write_text(f"custom crop {left},{top},{width},{height}")
+    return SourceAdapter(reader, sample_kind="detected" if detected else "complex", calibration=None if detected else Calibration(), value_label="Custom quantity", axes=lambda: {"row": {"label": "Custom row", "unit": "m", "origin": 0, "spacing": 2}, "column": {"label": "Custom column", "unit": "m", "origin": 1, "spacing": 3}}, crop_extension=".custom", crop=crop)
 """)
             source = plugin / "source.custom"
             source.write_text("custom")
@@ -122,6 +136,36 @@ def open_reader(file_path, band, max_pixels): return Reader()
             )
             self.assertEqual(pixel_image(str(source), 1, 2)["value"], 5)
             self.assertIn("power", result["scalingOptions"])
+            self.assertEqual(result["axes"]["row"]["spacing"], 2)
+            self.assertEqual(
+                pixel_image(str(source), 1, 2, "rcs")["value"], 175
+            )
+            output = crop_image(
+                str(source),
+                plugin,
+                dict(
+                    left=1,
+                    top=0,
+                    width=1,
+                    height=2,
+                    sourceWidth=3,
+                    sourceHeight=2,
+                ),
+                open_image_reader,
+                tiff_decode_guard,
+            )
+            self.assertEqual(
+                Path(output["path"]).read_text(), "custom crop 1,0,1,2"
+            )
+            self.assertEqual(source.read_text(), "custom")
+
+            source.write_text("detected")
+            result = render(str(source))
+            self.assertNotIn("scalingOptions", result)
+            self.assertEqual(
+                result["metadata"]["Statistics quantity"], "Custom quantity"
+            )
+            self.assertEqual(pixel_image(str(source), 1, 2)["value"], 17)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,8 @@ class CrsdReader:
     inferred from the receive matrix.
     """
 
+    signal_matrix = True
+
     reader_type = ReaderType.CRSD
 
     def __init__(self, file_path: PathInput) -> None:

@@ -7,12 +7,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, cast
 
 from constants import (
-    DERIVED_INTENSITY_LABEL,
     POWER_DECIBEL_FACTOR,
-    RGB_LUMINANCE_LABEL,
-    SOURCE_INTENSITY_LABEL,
 )
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 from readers import reader_session
 from readers.derived import derived_values
 from source_context import SourceContext
@@ -349,7 +346,7 @@ class RegionAnalysis:
         return {
             "statistics": image_statistics(values),
             "histogram": image_histogram(values),
-            "valueLabel": getattr(reader, "value_label", label)
+            "valueLabel": getattr(self.source.reader, "value_label", label)
             if self.source.derived
             else label,
             "sampleCount": int(values.size),
@@ -360,25 +357,12 @@ class RegionAnalysis:
         """Describe the quantity, including the empty-region fallback."""
 
         if self.source.derived:
-            is_tiff = self.source.reader.reader_type == ReaderType.TIFF
-            if is_tiff:
-                image = getattr(self.source.reader, "image", None)
-                mode = getattr(image, "mode", "F")
-            else:
-                mode = self.source.reader.get_sidds_as_tuple()[
-                    0
-                ].Display.PixelType
-
-            uses_rgb_luminance = (
-                mode in ("RGB", "RGBA", "P", "CMYK", "YCbCr", "RGBX", "LA")
-                or "RGB" in mode
+            _, label = derived_values(
+                self.source.reader.read(
+                    slice(0, 1), slice(0, 1), index=0, squeeze=False
+                ),
+                getattr(self.source.reader, "value_label", "Source intensity"),
             )
-            if uses_rgb_luminance:
-                label = RGB_LUMINANCE_LABEL
-            elif is_tiff:
-                label = SOURCE_INTENSITY_LABEL
-            else:
-                label = DERIVED_INTENSITY_LABEL
         else:
             label = SCALING_LABELS[self.scaling]
 

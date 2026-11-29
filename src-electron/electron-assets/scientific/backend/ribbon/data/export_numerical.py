@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 from readers import image_axes, image_metadata, reader_session
 from readers.derived import derived_values
 from source_context import SourceContext
@@ -106,14 +106,8 @@ def export_numerical(
             top, left, bottom, right = 0, 0, context.height, context.width
 
         if context.derived:
-            if reader.reader_type == ReaderType.SIDD:
-                from readers.sidd import sidd_axes, sidd_metadata
-
-                metadata = reader.get_sidds_as_tuple()[0]
-                info, axes = sidd_metadata(metadata), sidd_axes(metadata)
-            else:
-                info = reader.metadata()
-                axes = reader.axes() if hasattr(reader, "axes") else None
+            info = reader.metadata()
+            axes = reader.axes() if hasattr(reader, "axes") else None
         else:
             info, axes = (
                 image_metadata(context.metadata),
@@ -160,7 +154,10 @@ def export_numerical(
                         )
                         if context.derived:
                             block, label = derived_values(
-                                samples, reader.reader_type
+                                samples,
+                                getattr(
+                                    reader, "value_label", "Source intensity"
+                                ),
                             )
                             metadata["quantity"] = getattr(
                                 reader, "value_label", label

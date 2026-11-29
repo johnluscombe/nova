@@ -165,6 +165,8 @@ def coordinate(
 class NisarReader:
     """Expose a deterministic one-based instrument/frequency/science-layer selection."""
 
+    crop_error = "Native NISAR cropping is not supported; export a display raster instead"
+
     def __init__(self, file_path: PathInput, selection: int = 1) -> None:
         """Identify the mission/product and validate only supported science layers.
 
@@ -214,6 +216,11 @@ class NisarReader:
         except Exception:
             self.close()
             raise
+
+    @property
+    def sample_kind(self) -> str:
+        """Choose the numerical pipeline from the selected source quantity."""
+        return "detected" if self.reader_type == "TIFF" else "complex"
 
     def get_data_size_as_tuple(self) -> tuple[tuple[int, int], ...]:
         """Return the selected raster's source rows and columns."""

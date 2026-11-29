@@ -5,7 +5,14 @@ import {
 } from "../../../src/utils/metadata-axes";
 import type { ImageInfo } from "../../../src/types/image";
 
-import { parseScientificMetadataAxes } from "../../../src-electron/electron-assets/scientific/metadata-axes";
+import { parseMetadataAxes as sicdAxes } from "../../../src-electron/electron-assets/plugins/sicd/metadata-axes";
+import { parseMetadataAxes as siddAxes } from "../../../src-electron/electron-assets/plugins/sidd/metadata-axes";
+
+const parseScientificMetadataAxes = (
+    value: unknown,
+    image: Parameters<typeof sicdAxes>[1],
+    family: "sicd" | "sidd"
+) => (family === "sicd" ? sicdAxes : siddAxes)(value, image);
 
 /** Emulate the host annotating native sidecars before renderer resolution. */
 function interpreted(image: ImageInfo): ImageInfo {

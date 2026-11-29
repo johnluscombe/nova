@@ -544,12 +544,29 @@ reader implements `get_data_size_as_tuple()`, bounded `read(rows, columns,
 index=0, squeeze=False)`, and `close()`. Supply `metadata()`, optional `axes()` and
 `output_info()` for numerical meaning, coordinates and source capabilities.
 
-Use `reader_type = "TIFF"` for real-valued quantities; this selects the detected
-pipeline without implying a TIFF container. A complex reader can use a distinct
-reader type with the same dimensions/read/metadata contract. The toolkit supplies
-uncalibrated complex scaling. Advanced readers can implement
-`scientific_metadata()` to provide their own compatible interpretation metadata.
-Never imply calibration or physical coordinates that the source cannot supply.
+Set `sample_kind = "detected"` for real-valued intensity or color samples;
+complex samples are the default. `reader_type` is a descriptive identifier, not
+an instruction to select another family's pipeline. `signal_matrix = True`
+selects vector/sample terminology for slices.
+
+Providers can return `source_adapter.SourceAdapter` around an underlying reader.
+Its optional callbacks supply `metadata`, `axes`, `output_info`, a scalar
+`value_label`, and native cropping (`crop_extension` and `crop`). Crop callbacks
+receive an assigned temporary output path and validated source bounds. The shared
+workflow publishes completed outputs without overwriting the source.
+
+For calibrated complex quantities, provide a `calibration` object implementing
+`options()` and `apply(power, rows, columns, scaling)`. The plugin interprets its
+own calibration metadata; the shared pipeline handles basic complex quantities
+and conversion to dB. Alternatively, advanced providers can implement
+`scientific_metadata()` with dimensions, a `nova_reader` reference, and optional
+calibration. Never imply calibration or physical coordinates that the source
+cannot supply. Legacy `reader_type = "TIFF"` alone no longer selects detected
+processing; providers must declare `sample_kind` explicitly.
+
+SICD/SIDD sidecar interpretation lives in their plugins' `metadata-axes.ts` files.
+The shared factory accepts optional generic crop defaults; it has no family-name
+branches or format-specific sidecar parsing.
 
 The shared factory retains per-image flags for source colors, pixels, slices,
 regions and safe cropping. Basic display/analysis tools

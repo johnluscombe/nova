@@ -1,11 +1,11 @@
+import { parseMetadataAxes } from "./metadata-axes.ts";
 /** sidd plugin entry; the host supplies the shared toolkit location. */
 import type { ImagePlugin } from "../../../image-plugins.ts";
 
 let implementation: ImagePlugin;
 
 export default {
-    interpretMetadataAxes: (...args) =>
-        implementation.interpretMetadataAxes!(...args),
+    interpretMetadataAxes: parseMetadataAxes,
     async initialize(context) {
         if (!context.scientific) {
             throw new Error(

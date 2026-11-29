@@ -31,4 +31,11 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
 
     from readers.crsd import CrsdReader
 
-    return CrsdReader(file_path)
+    from source_adapter import SourceAdapter
+
+    reader = CrsdReader(file_path)
+    from readers.crsd import image_metadata, image_axes
+
+    return SourceAdapter(
+        reader, metadata=lambda: image_metadata(reader), axes=image_axes
+    )

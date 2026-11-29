@@ -29,6 +29,8 @@ MAX_RASTER_BANDS: Final = 4096
 class GeoTiffReader:
     """Adapt a selected one-based GeoTIFF band to Nova's source reader contract."""
 
+    sample_kind = "detected"
+
     reader_type = FORMAT_TIFF
 
     def __init__(

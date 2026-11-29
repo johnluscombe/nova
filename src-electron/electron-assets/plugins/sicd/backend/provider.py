@@ -39,4 +39,41 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
 
     from readers import sicd
 
-    return sicd.open_reader(file_path)
+    from source_adapter import SourceAdapter
+
+    reader = sicd.open_reader(file_path)
+    from readers.sicd import image_metadata, image_axes
+    from readers.sicd_calibration import Calibration
+
+    metadata = reader.get_sicds_as_tuple()[0]
+    from sarpy.utils.chip_sicd import create_chip
+
+    def write_crop(
+        output: PathInput, left: int, top: int, width: int, height: int
+    ) -> None:
+        """Write a SICD chip using the original reader and preserved NITF metadata.
+
+        Args:
+            output: Assigned temporary output file.
+            left: First source column.
+            top: First source row.
+            width: Selected column count.
+            height: Selected row count.
+        """
+        create_chip(
+            reader,
+            str(Path(output).parent),
+            output_file=Path(output).name,
+            row_limits=(top, top + height),
+            col_limits=(left, left + width),
+            preserve_nitf_information=True,
+        )
+
+    return SourceAdapter(
+        reader,
+        metadata=lambda: image_metadata(metadata),
+        axes=lambda: image_axes(metadata),
+        calibration=Calibration(metadata),
+        crop_extension=".sicd",
+        crop=write_crop,
+    )

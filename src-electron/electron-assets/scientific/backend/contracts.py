@@ -11,6 +11,7 @@ from contextlib import AbstractContextManager
 from os import PathLike
 from typing import (
     Any,
+    Literal,
     Protocol,
     TypeAlias,
     TypedDict,

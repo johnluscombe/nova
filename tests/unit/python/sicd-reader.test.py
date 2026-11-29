@@ -42,6 +42,7 @@ from ribbon.view import statistics as image_statistics
 from ribbon.analysis import polygon as region_statistics
 from ribbon.edit import scaling as sample_scaling
 from readers import sicd
+from readers.sicd_calibration import Calibration, CALIBRATION_FIELDS
 
 
 class SicdPreviewTests(unittest.TestCase):
@@ -280,10 +281,7 @@ class SicdPreviewTests(unittest.TestCase):
                 Row=SimpleNamespace(SS=2), Col=SimpleNamespace(SS=0.5)
             ),
             Radiometric=SimpleNamespace(
-                **{
-                    field: polynomial
-                    for field in sample_scaling.CALIBRATION_FIELDS.values()
-                }
+                **{field: polynomial for field in CALIBRATION_FIELDS.values()}
             ),
         )
         samples = np.full((2, 3), 3 + 4j)
@@ -292,9 +290,10 @@ class SicdPreviewTests(unittest.TestCase):
             + 2 * np.array([2, 6])[:, None]
             + 3 * np.array([1, 2.5, 4])[None, :]
         )
+        metadata.calibration = Calibration(metadata)
         self.assertEqual(len(sample_scaling.scaling_options(metadata)), 15)
 
-        for mode in sample_scaling.CALIBRATION_FIELDS:
+        for mode in CALIBRATION_FIELDS:
             np.testing.assert_allclose(
                 sample_scaling.scale_samples(
                     samples, metadata, [0, 2], [0, 3, 6], mode

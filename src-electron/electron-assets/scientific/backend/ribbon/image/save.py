@@ -9,27 +9,19 @@ from typing import TYPE_CHECKING, Final
 
 import numpy as np
 from constants import (
-    CPHD_SIGNATURE,
-    CRSD_SIGNATURE,
     DISPLAY_STRETCH_PERCENTILES,
-    ENVI_EXTENSIONS,
     FLAT_PREVIEW_LEVEL,
-    NITF_SIGNATURE,
     POWER_DECIBEL_FACTOR,
     PREVIEW_MAX_SIDE,
     REC709_LUMINANCE_WEIGHTS,
-    UAVSAR_EXTENSIONS,
     UINT8_MAX,
 )
 from enums import RasterEncoder, ScalingMode
 from PIL import Image
 from readers import (
-    NISAR_EXTENSIONS,
-    TIFF_SIGNATURES,
     reader_session,
 )
 from readers.derived import derived_values
-from readers.registry import has_family_claim
 from source_context import SourceContext
 
 from ribbon.edit.color_scale import apply_colors
@@ -104,19 +96,9 @@ def is_scientific_source(source: PathInput) -> bool:
         source: Local source product or annotation path.
     """
 
-    with open(source, "rb") as stream:
-        header = stream.read(len(NITF_SIGNATURE))
+    from readers.registry import recognizes_source
 
-    scientific = (
-        has_family_claim(source)
-        or Path(source).suffix.lower() in NISAR_EXTENSIONS
-        or Path(source).suffix.lower() in (*UAVSAR_EXTENSIONS, *ENVI_EXTENSIONS)
-        or header == NITF_SIGNATURE
-        or header[: len(CPHD_SIGNATURE)] in (CPHD_SIGNATURE, CRSD_SIGNATURE)
-        or header[: len(CPHD_SIGNATURE)] in TIFF_SIGNATURES
-    )
-
-    return scientific
+    return recognizes_source(source)
 
 
 def export_native_raster(
@@ -319,7 +301,10 @@ class ExportMapping:
         """
 
         if self.source.derived:
-            return derived_values(samples, self.source.reader.reader_type)[0]
+            return derived_values(
+                samples,
+                getattr(self.source.reader, "value_label", "Source intensity"),
+            )[0]
 
         if self.scaling == ScalingMode.RELATIVE_POWER:
             power = np.abs(samples.astype(np.complex128)) ** 2

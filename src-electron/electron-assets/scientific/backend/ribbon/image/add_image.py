@@ -15,7 +15,7 @@ from constants import (
     PREVIEW_MAX_SIDE,
     UINT8_MAX,
 )
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 from load_progress import report_load_progress
 from imaging import png_preview
 from readers import image_axes, image_metadata, reader_session
@@ -239,7 +239,7 @@ def render(
         if scaling is None:
             scaling = getattr(reader, "default_scaling", ScalingMode.AMPLITUDE)
 
-        if reader.reader_type in (ReaderType.SIDD, ReaderType.TIFF):
+        if getattr(reader, "sample_kind", None) == "detected":
             if scaling != ScalingMode.AMPLITUDE:
                 raise ValueError(ERROR_COMPLEX_SCALING_UNAVAILABLE)
 

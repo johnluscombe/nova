@@ -3,21 +3,11 @@
 from __future__ import annotations
 
 import contextlib
-import importlib
-import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from constants import (
-    CPHD_SIGNATURE,
-    CRSD_SIGNATURE,
     DEFAULT_SOURCE_PIXEL_LIMIT,
-    ENVI_EXTENSIONS,
-    NISAR_EXTENSIONS,
-    TIFF_SIGNATURES,
-    UAVSAR_EXTENSIONS,
 )
-from enums import ReaderType
 from reader_session import ReaderSession
 
 # Family-owned modules retain the shared reader package for reusable helpers.
@@ -73,17 +63,14 @@ def set_tiff_pixel_limit(limit: int | None) -> None:
 
 
 def get_tiff_reader() -> ModuleType:
-    """Load Raster's TIFF module only when TIFF data or TIFF limits are requested.
+    """Resolve the provider-supplied legacy decoder settings service.
 
-    Lazy loading keeps standalone Scientific Imagery overrides usable without a
-    sibling Raster copy when they only process SICD, SIDD, CPHD, or CRSD sources.
+    The compatibility entry point delegates resource policy to an installed provider.
     """
 
-    plugins = str(Path(__file__).resolve().parents[3] / "plugins")
-    if plugins not in sys.path:
-        sys.path.insert(0, plugins)
+    from .registry import worker_settings
 
-    module = importlib.import_module("raster.backend.readers.tiff")
+    module = worker_settings()
     if _tiff_pixel_limit is not None:
         module.MAX_TIFF_PIXELS = _tiff_pixel_limit
 
@@ -109,7 +96,7 @@ def _source_pixel_limit() -> int:
 
 
 def open_image_reader(file_path: PathInput) -> Reader:
-    """Detect the source container, probing SIDD before SICD when NITF embeds both.
+    """Open a source using its installed provider.
 
     Args:
         file_path: Local source product path; the input is never overwritten.
@@ -120,22 +107,6 @@ def open_image_reader(file_path: PathInput) -> Reader:
     reader = open_family(file_path, _tiff_band, _source_pixel_limit())
     if reader is not None:
         return reader
-
-    if Path(file_path).suffix.lower() in ENVI_EXTENSIONS:
-        tiff = get_tiff_reader()
-        from raster.backend.readers.envi import EnviReader
-
-        return EnviReader(file_path, tiff.MAX_TIFF_PIXELS, _tiff_band)
-
-    with open(file_path, "rb") as source:
-        signature = source.read(4)
-    if signature in TIFF_SIGNATURES:
-        tiff = get_tiff_reader()
-        from raster.backend.readers.geotiff import open_geotiff
-
-        return open_geotiff(
-            file_path, tiff.MAX_TIFF_PIXELS, _tiff_band
-        ) or tiff.TiffReader(file_path)
 
     raise ValueError(
         "No installed scientific product family recognizes this file"
@@ -161,7 +132,7 @@ def reader_session(
 
 
 def complex_metadata(reader: Reader) -> ScientificMetadata:
-    """Return SICD metadata or a CPHD/CRSD matrix adapter without inventing calibration.
+    """Return the provider's interpretation or a generic uncalibrated matrix.
 
     Args:
         reader: Opened source reader; ownership remains with the caller unless stated
@@ -170,34 +141,6 @@ def complex_metadata(reader: Reader) -> ScientificMetadata:
 
     if hasattr(reader, "scientific_metadata"):
         return reader.scientific_metadata()
-
-    if reader.reader_type == ReaderType.UAVSAR:
-        from .uavsar import complex_metadata
-
-        return complex_metadata(reader)
-
-    if reader.reader_type == ReaderType.NATIVE_SLC:
-        from .native_slc import complex_metadata
-
-        return complex_metadata(reader)
-
-    if reader.reader_type == ReaderType.NISAR:
-        from . import nisar
-
-        return nisar.complex_metadata(reader)
-
-    if reader.reader_type == ReaderType.CRSD:
-        from . import crsd
-
-        return crsd.complex_metadata(reader)
-
-    if reader.reader_type == ReaderType.CPHD:
-        from . import cphd
-
-        return cphd.complex_metadata(reader)
-
-    if hasattr(reader, "get_sicds_as_tuple"):
-        return reader.get_sicds_as_tuple()[0]
 
     from types import SimpleNamespace
 
@@ -209,7 +152,7 @@ def complex_metadata(reader: Reader) -> ScientificMetadata:
 
 
 def image_metadata(metadata: ScientificMetadata) -> Metadata:
-    """Describe formed SICD imagery, CPHD phase history, or CRSD receive signals.
+    """Return provider-owned metadata through the shared interpretation contract.
 
     Args:
         metadata: Source metadata or the format adapter used for numerical
@@ -219,32 +162,11 @@ def image_metadata(metadata: ScientificMetadata) -> Metadata:
     if hasattr(metadata, "nova_reader"):
         return metadata.nova_reader.metadata()
 
-    if hasattr(metadata, "uavsar"):
-        return metadata.uavsar.metadata()
-
-    if hasattr(metadata, "native_slc"):
-        return metadata.native_slc.metadata()
-
-    if hasattr(metadata, "nisar"):
-        return metadata.nisar.metadata()
-
-    if hasattr(metadata, "received_signal"):
-        from . import crsd
-
-        return crsd.image_metadata(metadata.received_signal)
-
-    if hasattr(metadata, "phase_history"):
-        from . import cphd
-
-        return cphd.cphd_metadata(metadata.phase_history)
-
-    from . import sicd
-
-    return sicd.image_metadata(metadata)
+    return {}
 
 
 def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
-    """Preserve SICD spatial axes and CPHD/CRSD vector/sample index axes.
+    """Return provider-owned axes through the shared interpretation contract.
 
     Args:
         metadata: Source metadata or the format adapter used for numerical
@@ -258,28 +180,7 @@ def image_axes(metadata: ScientificMetadata) -> ImageAxes | None:
             else None
         )
 
-    if hasattr(metadata, "uavsar"):
-        return metadata.uavsar.axes()
-
-    if hasattr(metadata, "native_slc"):
-        return metadata.native_slc.axes()
-
-    if hasattr(metadata, "nisar"):
-        return metadata.nisar.axes()
-
-    if hasattr(metadata, "received_signal"):
-        from . import crsd
-
-        return crsd.image_axes()
-
-    if hasattr(metadata, "phase_history"):
-        from . import cphd
-
-        return cphd.image_axes()
-
-    from . import sicd
-
-    return sicd.image_axes(metadata)
+    return None
 
 
 def identify_image(file_path: PathInput) -> str:

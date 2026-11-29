@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 from constants import SLICE_MAX_SAMPLES
-from enums import ReaderType, ScalingMode
+from enums import ScalingMode
 from readers import reader_session
 from readers.derived import derived_slice
 from source_context import SourceContext
@@ -40,7 +40,7 @@ def slice_image(
         raise ValueError("Invalid slice orientation")
 
     with reader_session(file_path) as reader:
-        if reader.reader_type in (ReaderType.SIDD, ReaderType.TIFF):
+        if getattr(reader, "sample_kind", None) == "detected":
             return derived_slice(reader, orientation, index, scaling)
 
         source = SourceContext.from_reader(reader)
@@ -70,10 +70,7 @@ def slice_image(
             scaling,
         ).reshape(-1)
 
-        is_signal_matrix = reader.reader_type in (
-            ReaderType.CPHD,
-            ReaderType.CRSD,
-        )
+        is_signal_matrix = getattr(reader, "signal_matrix", False)
         if is_signal_matrix:
             position_label = (
                 "Sample (pixel)" if is_horizontal else "Vector (pixel)"

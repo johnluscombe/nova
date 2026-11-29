@@ -41,4 +41,10 @@ def open_reader(file_path: PathInput, band: int, max_pixels: int) -> Reader:
 
     from readers.nisar import NisarReader
 
-    return NisarReader(file_path, band)
+    from source_adapter import SourceAdapter
+
+    reader = NisarReader(file_path, band)
+    return SourceAdapter(
+        reader,
+        sample_kind="detected" if reader.reader_type == "TIFF" else "complex",
+    )
