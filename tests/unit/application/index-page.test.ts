@@ -18,8 +18,6 @@ const workspace = vi.hoisted(() => ({
     snapshot: vi.fn(() => []),
     toggleMetadata: vi.fn(),
     toggleStatistics: vi.fn(),
-    formSicd: vi.fn(async () => {}),
-    createSidd: vi.fn(async () => {}),
     openColorScale: vi.fn(),
     saveImage: vi.fn(),
     toggleAxes: vi.fn(),
@@ -377,8 +375,7 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
     workspaceComponent.vm.$emit("imageContextChange", {
         available: true,
         scientific: true,
-        tabLabel: "SICD",
-        canCreateSidd: true
+        tabLabel: "SICD"
     });
     await flushPromises();
     expect(

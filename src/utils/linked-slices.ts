@@ -14,7 +14,6 @@ export function supportsLinkedSlice(widget: ImageWindow): boolean {
         !widget.loading &&
         !widget.error &&
         !widget.graph &&
-        (!widget.formationProductId || widget.formationProductId === "final") &&
         widget.image.media?.kind !== "video" &&
         !isStandardImage(widget.image) &&
         !!widget.image.previewDataUrl &&

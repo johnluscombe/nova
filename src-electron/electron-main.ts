@@ -21,8 +21,6 @@ import {
     uavsarExtensions
 } from "./image-save";
 import type { ImageCrop } from "../src/types/crop";
-import type { SiddSettings } from "./electron-assets/scientific/types/sidd.ts";
-import type { FormationSettings } from "./electron-assets/scientific/types/formation.ts";
 import { randomUUID } from "node:crypto";
 import type { PolygonPoint } from "../src/types/region";
 import { prepareImport, readMetadata } from "./image-import";
@@ -568,40 +566,6 @@ async function createWindow() {
             })
     );
     mainWindow.webContents.ipc.handle(
-        "image:form-sicd",
-        (
-            _event,
-            filePath: string,
-            pluginId: string,
-            settings: FormationSettings
-        ) =>
-            documentAction(async () => {
-                if (!scenario.current) {
-                    throw new Error("Open a scenario before forming an image.");
-                }
-
-                const directory = path.join(
-                    app.getPath("userData"),
-                    "formed-images",
-                    randomUUID()
-                );
-
-                await mkdir(directory, { recursive: true });
-
-                const outputPath = path.join(
-                    directory,
-                    `${path.parse(filePath).name}-formed.sicd`
-                );
-
-                return imagePlugins.formSicd(
-                    filePath,
-                    pluginId,
-                    outputPath,
-                    settings
-                );
-            })
-    );
-    mainWindow.webContents.ipc.handle(
         "image:export-numerical",
         async (_event, source: string, options: NumericalExportOptions) => {
             if (numericalExport) {
@@ -1018,35 +982,6 @@ async function createWindow() {
                     directory,
                     selection,
                     band
-                );
-            })
-    );
-    mainWindow.webContents.ipc.handle(
-        "image:create-sidd",
-        (_event, filePath: string, pluginId: string, settings: SiddSettings) =>
-            documentAction(async () => {
-                if (!scenario.current) {
-                    throw new Error("Open a scenario before creating a SIDD.");
-                }
-
-                const directory = path.join(
-                    app.getPath("userData"),
-                    "derived-images",
-                    randomUUID()
-                );
-
-                await mkdir(directory, { recursive: true });
-
-                const outputPath = path.join(
-                    directory,
-                    `${path.parse(filePath).name}-detected.sidd`
-                );
-
-                return imagePlugins.createSidd(
-                    filePath,
-                    pluginId,
-                    outputPath,
-                    settings
                 );
             })
     );

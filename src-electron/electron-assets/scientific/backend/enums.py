@@ -32,13 +32,6 @@ class ScalingMode(StringEnum):
     GAMMA_ZERO_DB = "gamma-zero-db"
 
 
-class FormationWindow(StringEnum):
-    """Frequency and aperture taper choices for CPU backprojection."""
-
-    HANN = "hann"
-    UNIFORM = "uniform"
-
-
 class ReaderType(StringEnum):
     """Reader-family dispatch identifiers, including third-party string values."""
 
@@ -50,21 +43,6 @@ class ReaderType(StringEnum):
     NISAR = "NISAR"
     NATIVE_SLC = "NATIVE_SLC"
     UAVSAR = "UAVSAR"
-
-
-class SiddContrast(StringEnum):
-    """Supported SIDD display remaps, using their JSON protocol values."""
-
-    DENSITY = "density"
-    LINEAR = "linear"
-    LOGARITHMIC = "logarithmic"
-
-
-class SiddInterpolation(StringEnum):
-    """Supported SIDD projection resamplers, using their JSON protocol values."""
-
-    NEAREST = "nearest"
-    BILINEAR = "bilinear"
 
 
 class RasterEncoder(StringEnum):

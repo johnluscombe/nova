@@ -1,7 +1,7 @@
 import { clickRibbon, selectRibbonFor } from "../support/helpers";
 import { test, expect } from "../support/fixtures";
 import { createScenario, chooseFile } from "../support/helpers";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, copyFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -940,15 +940,10 @@ test("cropping a SICD preserves a scientific source product and restores it", as
         );
     }
 
-    await execute(python, [
-        "-c",
-        `import runpy,pathlib,sys
-sys.dont_write_bytecode=True
-fixtures=runpy.run_path(sys.argv[1])
-fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
-        path.resolve("tests/unit/python/sidd-creation.test.py"),
-        profile
-    ]);
+    copyFileSync(
+        path.resolve("examples/data/sicd/point-target.sicd"),
+        path.join(profile, "source.sicd")
+    );
 
     const page = await application.firstWindow();
     const scenario = await createScenario(application, page, profile);
@@ -966,9 +961,9 @@ fixtures['source_fixture'](pathlib.Path(sys.argv[2]))`,
     await clickRibbon(page, "Crop");
 
     const bounds = (await source.locator(".slice-viewport").boundingBox())!;
-    const scale = Math.min(bounds.width / 64, bounds.height / 64);
-    const left = bounds.x + (bounds.width - 64 * scale) / 2;
-    const top = bounds.y + (bounds.height - 64 * scale) / 2;
+    const scale = Math.min(bounds.width / 128, bounds.height / 128);
+    const left = bounds.x + (bounds.width - 128 * scale) / 2;
+    const top = bounds.y + (bounds.height - 128 * scale) / 2;
 
     await page.mouse.move(left + 16.1 * scale, top + 16.1 * scale);
     await page.mouse.down();

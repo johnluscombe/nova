@@ -180,8 +180,7 @@ coordination:
 | `ImageSliceView`                             | Image fitting, source coordinate mapping, slices, and pixel inspection |
 | `ImageCropOverlay`, `ImageRegionOverlay`     | Local selection drafts and pointer/keyboard interactions               |
 
-The workspace delegates pinned product navigation to `useFormationProducts`,
-statistics and stale-response protection to `useImageStatistics`, processing
+The workspace delegates statistics and stale-response protection to `useImageStatistics`, processing
 operations to `useImageProcessing`, and canvas geometry to `useWidgetGestures`.
 Children emit intents instead of owning scenario persistence or mutating window
 state. Selection overlays receive the viewport's source-coordinate mapper so

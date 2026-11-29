@@ -47,8 +47,6 @@ export interface SavedImageWindow {
     /** Per-image scalar clipping and display palette, preserved with the scenario. */
     colorScale?: ColorScale;
 
-    formationProductId?: string;
-
     /** Closed polygon vertices in source pixel-edge coordinates. */
     region?: PolygonPoint[];
 
@@ -147,9 +145,6 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
                 (!Number.isSafeInteger(item.rasterBand) ||
                     item.rasterBand < 1 ||
                     item.rasterBand > 4096)) ||
-            (item.formationProductId !== undefined &&
-                (typeof item.formationProductId !== "string" ||
-                    !/^[a-z][a-z0-9-]{0,40}$/.test(item.formationProductId))) ||
             (item.metadataFiles !== undefined &&
                 (!Array.isArray(item.metadataFiles) ||
                     item.metadataFiles.length > 32 ||
@@ -261,7 +256,7 @@ export interface ImageWorkspaceAPI {
 
     /**
      * Restore saved widget geometry and selections, then initialize
-     * statistics and formation navigation.
+     * statistics and image navigation.
      */
     hydrate(saved: RestoredImageWindow[]): void;
 

@@ -56,29 +56,6 @@
             @close="editorSession = undefined"
             @apply="applyEditor" />
         <div class="workspace-stage">
-            <FormationNavigator
-                v-if="
-                    formationSidebarOpen &&
-                    formationSource?.formationProducts?.length
-                "
-                :products="formationSource.formationProducts"
-                :selected="selectedFormationProduct"
-                :name="formationSource.name"
-                @close="formationSidebarOpen = false"
-                @select="openFormationProduct" />
-            <button
-                v-if="
-                    !formationSidebarOpen &&
-                    formationSource?.formationProducts?.length
-                "
-                class="show-formation-sidebar"
-                type="button"
-                aria-label="Show formation products"
-                title="Show formation products"
-                @click="formationSidebarOpen = true">
-                <q-icon name="chevron_right" size="20px" />
-                <span>Formation products</span>
-            </button>
             <div ref="canvas" class="image-canvas">
                 <div v-if="!windows.length" class="canvas-empty">
                     <q-icon
@@ -98,7 +75,7 @@
                     v-for="widget in windows"
                     :key="widget.id"
                     :widget="widget"
-                    :linkable="!widget.graph && !diagnosticProduct(widget)"
+                    :linkable="!widget.graph"
                     @toggle-link="toggleLink(widget)"
                     :active="activeId === widget.id"
                     :bounds="bounds"
@@ -156,17 +133,6 @@
                             <LineGraph
                                 v-else-if="widget.graph?.data"
                                 :data="widget.graph.data" />
-                            <figure
-                                v-else-if="diagnosticProduct(widget)"
-                                class="diagnostic-slide"
-                                aria-label="Intermediate product preview">
-                                <img
-                                    :src="
-                                        diagnosticProduct(widget)!
-                                            .previewDataUrl
-                                    "
-                                    :alt="diagnosticProduct(widget)!.title" />
-                            </figure>
                             <ImageSliceView
                                 v-else-if="widget.image.previewDataUrl"
                                 :image="widget.image"
@@ -252,8 +218,7 @@
                         <ImageStatisticsPanel
                             v-if="
                                 widget.statisticsOpen &&
-                                !isStandardImage(widget.image) &&
-                                !diagnosticProduct(widget)
+                                !isStandardImage(widget.image)
                             "
                             :widget="widget"
                             :statistics="displayStatistics(widget)"
@@ -262,7 +227,7 @@
                             @close="widget.statisticsOpen = false" />
                     </div>
                     <ImageMetadataPanel
-                        v-if="widget.metadataOpen && !diagnosticProduct(widget)"
+                        v-if="widget.metadataOpen"
                         :widget="widget"
                         @close="widget.metadataOpen = false"
                         @select-axes="selectMetadataAxes(widget, $event)"
@@ -345,7 +310,6 @@ import ImageMetadataPanel from "@/components/panels/ImageMetadataPanel.vue";
 import ImageStatisticsPanel from "@/components/panels/ImageStatisticsPanel.vue";
 import type { ImageWindow } from "@/types/image-window";
 import type { MetadataAttachment } from "@/types/metadata";
-import { useFormationProducts } from "@/composables/useFormationProducts";
 import { previewRegionStatistics } from "@/utils/region-statistics";
 import { useImageProcessing } from "@/composables/useImageProcessing";
 import { useImageStatistics } from "@/composables/useImageStatistics";
@@ -355,7 +319,6 @@ import { rasterizeSvg } from "@/utils/image-export";
 import ColorScaleDialog from "@/components/image/ColorScaleDialog.vue";
 import { useColorScale } from "@/composables/useColorScale";
 import { useWidgetGestures } from "@/composables/useWidgetGestures";
-import FormationNavigator from "@/components/workspace/FormationNavigator.vue";
 import ImageSliceView from "@/components/image/ImageSliceView.vue";
 import LineGraph from "@/components/charts/LineGraph.vue";
 import { sliceAxes, slicePosition } from "@/utils/slice-axes";
@@ -425,7 +388,6 @@ const comparisonImages = computed(() =>
             !widget.loading &&
             !widget.error &&
             !widget.graph &&
-            !diagnosticProduct(widget) &&
             widget.image.media?.kind !== "video" &&
             !!widget.image.previewDataUrl
     )
@@ -471,16 +433,6 @@ const { colorScaleTarget, openColorScale, cancelColorScale, applyColorScale } =
     useColorScale(windows, activeWidget, message =>
         emit("scalingError", message)
     );
-
-const {
-    formationSidebarOpen,
-    formationSource,
-    selectedFormationProduct,
-    pinFormationSource,
-    openFormationProduct,
-    productWindowImage,
-    diagnosticProduct
-} = useFormationProducts(windows, activeWidget, add, restore);
 
 const {
     statisticsLabel,
@@ -569,7 +521,6 @@ const { cropImage, createSliceGraph, setScaling } = useImageProcessing({
     fail,
     refreshMetadataAxes,
     refreshRegion,
-    diagnosticProduct,
     onError: message => emit("scalingError", message)
 });
 
@@ -740,7 +691,6 @@ async function saveImage() {
         widget.graph ||
         widget.loading ||
         widget.error ||
-        diagnosticProduct(widget) ||
         !widget.image.path ||
         savingImage.value ||
         !window.images
@@ -1002,7 +952,6 @@ const canSlice = computed(
         !!activeWidget.value &&
         !activeWidget.value.loading &&
         !activeWidget.value.graph &&
-        !diagnosticProduct(activeWidget.value) &&
         !!activeWidget.value.image.previewDataUrl
 );
 
@@ -1396,8 +1345,7 @@ let sequence = 0;
 let zIndex = 0;
 
 /**
- * Bring a window to the front without changing the pinned formation
- * navigator.
+ * Bring a window to the front.
  */
 function activate(widget: ImageWindow) {
     if (activeId.value !== widget.id) {
@@ -1450,25 +1398,13 @@ function complete(id: number, image: ImageInfo) {
         return;
     }
 
-    widget.image = productWindowImage(
-        applyAxisSelection(
-            resolveMetadataAxes(image, widget.metadataAxesSource),
-            widget.image.axisSelection
-        ),
-        widget.formationProductId
+    widget.image = applyAxisSelection(
+        resolveMetadataAxes(image, widget.metadataAxesSource),
+        widget.image.axisSelection
     );
 
     if (widget.displayName) {
         widget.image.name = widget.displayName;
-    }
-
-    if (!formationSource.value || widget.id === activeId.value) {
-        pinFormationSource(image);
-
-        if (widget.id === activeId.value && image.formationProducts?.length) {
-            selectedFormationProduct.value =
-                widget.formationProductId ?? "final";
-        }
     }
 
     widget.loading = false;
@@ -1523,9 +1459,6 @@ function snapshot(): SavedImageWindow[] {
             ...(widget.image.rasterBand !== undefined
                 ? { rasterBand: widget.image.rasterBand }
                 : {}),
-            ...(widget.formationProductId
-                ? { formationProductId: widget.formationProductId }
-                : {}),
             ...(widget.region
                 ? { region: widget.region.map(point => ({ ...point })) }
                 : {}),
@@ -1570,14 +1503,13 @@ function snapshot(): SavedImageWindow[] {
 
 /**
  * Restore saved widget geometry and selections, then initialize statistics
- * and formation navigation.
+ * and image analysis.
  */
 function hydrate(saved: RestoredImageWindow[]) {
     loadingPercent.value = {};
     windowLayout.clear();
     editHistory.clear();
     videoHistory.clear();
-    formationSource.value = undefined;
     windows.value = saved.map(widget => ({
         id: widget.id,
         ...(widget.placement ? { placement: { ...widget.placement } } : {}),
@@ -1591,21 +1523,15 @@ function hydrate(saved: RestoredImageWindow[]) {
         ...(widget.linked ? { linked: true } : {}),
         ...(widget.navigation ? { navigation: { ...widget.navigation } } : {}),
         ...(widget.colorScale ? { colorScale: widget.colorScale } : {}),
-        image: productWindowImage(
-            applyAxisSelection(
-                resolveMetadataAxes(
-                    widget.displayName
-                        ? { ...widget.image, name: widget.displayName }
-                        : widget.image,
-                    widget.metadataAxesSource
-                ),
-                widget.axisSelection
+        image: applyAxisSelection(
+            resolveMetadataAxes(
+                widget.displayName
+                    ? { ...widget.image, name: widget.displayName }
+                    : widget.image,
+                widget.metadataAxesSource
             ),
-            widget.formationProductId
+            widget.axisSelection
         ),
-        ...(widget.formationProductId
-            ? { formationProductId: widget.formationProductId }
-            : {}),
         ...(widget.metadataAxesSource !== undefined
             ? { metadataAxesSource: widget.metadataAxesSource }
             : {}),
@@ -1638,16 +1564,6 @@ function hydrate(saved: RestoredImageWindow[]) {
     sequence = Math.max(0, ...saved.map(widget => widget.id));
     zIndex = Math.max(0, ...saved.map(widget => widget.z));
     activeId.value = windows.value.find(widget => widget.z === zIndex)?.id;
-
-    const restoredFormation = [...windows.value]
-        .reverse()
-        .find(widget => widget.image.formationProducts?.length);
-
-    if (restoredFormation) {
-        pinFormationSource(restoredFormation.image);
-        selectedFormationProduct.value =
-            restoredFormation.formationProductId ?? "final";
-    }
 
     for (const widget of windows.value) {
         void initializePreviewStatistics(widget);
@@ -1722,7 +1638,6 @@ watch(
                 !widget.loading &&
                 !widget.graph &&
                 !widget.error &&
-                !diagnosticProduct(widget) &&
                 !!source?.supportsNumericalExport &&
                 !exportingNumerical.value,
             exportingNumerical: exportingNumerical.value,
@@ -1731,7 +1646,6 @@ watch(
                 !widget.graph &&
                 !widget.loading &&
                 !widget.error &&
-                !diagnosticProduct(widget) &&
                 !!widget.image.path &&
                 !savingImage.value,
             available: !!widget,
@@ -1754,10 +1668,7 @@ watch(
 watch(
     () =>
         ({
-            options:
-                activeWidget.value && diagnosticProduct(activeWidget.value)
-                    ? []
-                    : (activeWidget.value?.image.scalingOptions ?? []),
+            options: activeWidget.value?.image.scalingOptions ?? [],
             value: activeWidget.value?.image.scaling ?? "amplitude",
             loading: !!activeWidget.value?.loading
         }) as ScalingState,
@@ -1790,7 +1701,6 @@ const hasStatistics = computed(() => {
         !!widget &&
         !widget.graph &&
         !widget.loading &&
-        !diagnosticProduct(widget) &&
         (!!widget.region ||
             !!widget.wholeStatisticsBusy ||
             !!widget.previewStatisticsError ||
@@ -1803,10 +1713,7 @@ watch(hasStatistics, available => emit("statisticsChange", available), {
     immediate: true
 });
 watch(
-    () =>
-        !!activeWidget.value &&
-        !activeWidget.value.graph &&
-        !diagnosticProduct(activeWidget.value),
+    () => !!activeWidget.value && !activeWidget.value.graph,
     available => emit("activeChange", available),
     {
         immediate: true
@@ -1873,7 +1780,6 @@ function restore(widget: ImageWindow) {
 
 /**
  * Remove a widget and reactivate the most recently used visible window.
- * Independently pinned formation products remain available.
  */
 function close(widget: ImageWindow) {
     windows.value = windows.value.filter(item => item.id !== widget.id);
@@ -1932,53 +1838,11 @@ function close(widget: ImageWindow) {
     box-shadow: 0 3px 12px #0003;
 }
 
-.show-formation-sidebar {
-    flex: 0 0 30px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 4px;
-    writing-mode: vertical-rl;
-    background: var(--nova-panel);
-    color: var(--nova-text);
-    border: 0;
-    border-right: 1px solid var(--nova-border);
-    cursor: pointer;
-    font: inherit;
-    font-size: 12px;
-}
-
-.show-formation-sidebar:hover {
-    background: var(--nova-selected);
-}
-
-.show-formation-sidebar:focus-visible {
-    outline: 2px solid #1976d2;
-    outline-offset: -2px;
-}
-
 .workspace-stage {
     display: flex;
     flex: 1;
     min-height: 0;
     min-width: 0;
-}
-
-.diagnostic-slide {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 10px;
-    color: #e2e8f0;
-}
-
-.diagnostic-slide img {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    object-fit: contain;
 }
 
 .image-canvas {

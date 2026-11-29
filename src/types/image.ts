@@ -2,7 +2,6 @@ import type { NumericalExportOptions } from "./numerical-export";
 import type { ColorScale } from "./color-scale";
 import type { ImageSaveOptions } from "./image-export";
 import type { ImageCrop } from "./crop";
-import type { FormationProduct } from "./formation";
 import type { PolygonPoint, RegionStatistics } from "./region";
 import type { ImageImportUpdate, ImageImportResult } from "./image-import";
 import type { MetadataImageContext, MetadataAttachment } from "./metadata";
@@ -99,8 +98,6 @@ export interface ImagePluginResult {
 
     /** Set false when this image requires preview-based polygon statistics. */
     supportsSourceRegions?: boolean;
-
-    formationProducts?: FormationProduct[];
 
     /** Physical or pixel coordinate mappings for the source grid. */
     axes?: ImageAxes;

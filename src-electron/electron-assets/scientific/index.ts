@@ -1,9 +1,6 @@
 import { abortableProcess } from "./abortable-process.ts";
 import type { ColorScale } from "../../../src/types/color-scale.ts";
 import type { ImageCrop } from "../../../src/types/crop.ts";
-import type { SiddSettings } from "./types/sidd.ts";
-import { readFile, stat } from "node:fs/promises";
-import type { FormationSettings } from "./types/formation.ts";
 import type {
     PolygonPoint,
     RegionStatistics
@@ -33,15 +30,8 @@ const WORKER_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 
 const WORKER_DIAGNOSTIC_MAX_CHARACTERS = 2000;
 
-const FORMATION_MAX_PREVIEW_BYTES = 4 * 1024 * 1024;
-
 /** Worker module resolved relative to the installed Scientific Imagery plugin. */
 const WORKER_SCRIPT_PATH = "./backend/reader.py";
-
-/** Persisted provenance marker and diagnostic sidecar suffix. */
-const FORMATION_APPLICATION = "Nova CPU backprojection";
-
-const FORMATION_PREVIEW_SUFFIX = ".formation.json";
 
 /** Default numerical interpretation when a request does not specify scaling. */
 const DEFAULT_SCALING = "amplitude";
@@ -57,9 +47,7 @@ const WORKER_ARGUMENTS = {
     region: "--region",
     crop: "--crop",
     export: "--export",
-    probeVendor: "--probe-vendor",
-    createSidd: "--create-sidd",
-    formSicd: "--form-sicd"
+    probeVendor: "--probe-vendor"
 } as const;
 
 const execute = promisify(execFile);
@@ -208,8 +196,7 @@ async function executeReader(
 }
 
 /**
- * Read and validate a scientific preview, then load any retained formation
- * diagnostic previews.
+ * Read and validate a scientific preview.
  */
 export async function openScientificImage(
     filePath: string,
@@ -252,36 +239,6 @@ export async function openScientificImage(
         throw new Error(
             "Scientific Imagery reader returned an invalid preview."
         );
-    }
-
-    if (
-        result.metadata?.["Image formation application"] ===
-        FORMATION_APPLICATION
-    ) {
-        try {
-            const sidecar = `${filePath}${FORMATION_PREVIEW_SUFFIX}`;
-
-            if ((await stat(sidecar)).size > FORMATION_MAX_PREVIEW_BYTES) {
-                throw new Error("Formation previews exceed the size limit.");
-            }
-
-            const data = JSON.parse(await readFile(sidecar, "utf8"));
-
-            if (data.version !== 1) {
-                throw new Error("Unsupported formation preview version.");
-            }
-
-            if (!Array.isArray(data.products) || data.products.length > 12) {
-                throw new Error("Invalid formation products.");
-            }
-
-            result.formationProducts = data.products;
-        } catch (cause) {
-            if ((cause as NodeJS.ErrnoException).code !== "ENOENT") {
-                result.metadata["Formation previews"] =
-                    "Unavailable: the diagnostic preview file could not be read.";
-            }
-        }
     }
 
     return { ...result, supportsSourceColorScale: true };
@@ -347,46 +304,6 @@ export async function readImageRegion(
         scaling,
         String(peakPower)
     ])) as RegionStatistics;
-}
-
-/**
- * Ask the Python worker to form a new SICD with the supplied
- * backprojection settings.
- */
-export async function formSicd(
-    filePath: string,
-    outputPath: string,
-    settings: FormationSettings,
-    parameters: PluginParameters = {},
-    run: Runner = execute
-): Promise<void> {
-    await executeReader(
-        filePath,
-        parameters,
-        run,
-        [WORKER_ARGUMENTS.formSicd, outputPath, JSON.stringify(settings)],
-        PROCESSING_TIMEOUT_MS
-    );
-}
-
-/**
- * Ask the Python worker to create a detected SIDD using the supplied
- * display and projection settings.
- */
-export async function createSidd(
-    filePath: string,
-    outputPath: string,
-    settings: SiddSettings,
-    parameters: PluginParameters = {},
-    run: Runner = execute
-): Promise<void> {
-    await executeReader(
-        filePath,
-        parameters,
-        run,
-        [WORKER_ARGUMENTS.createSidd, outputPath, JSON.stringify(settings)],
-        PROCESSING_TIMEOUT_MS
-    );
 }
 
 /**
@@ -465,10 +382,6 @@ export default {
     },
     crop: (filePath, directory, selection, parameters) =>
         cropImage(filePath, directory, selection, parameters),
-    createSidd: (filePath, outputPath, settings, parameters) =>
-        createSidd(filePath, outputPath, settings, parameters),
-    formSicd: (filePath, outputPath, settings, parameters) =>
-        formSicd(filePath, outputPath, settings, parameters),
     readRegion: (filePath, polygon, parameters, scaling, peakPower) =>
         readImageRegion(
             filePath,

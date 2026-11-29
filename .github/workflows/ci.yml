@@ -72,8 +72,6 @@ jobs:
                   python tests/unit/python/cphd-reader.test.py
                   python tests/unit/python/crsd-reader.test.py
                   python tests/unit/python/product-variations.test.py
-                  python tests/unit/python/formation.test.py
-                  python tests/unit/python/sidd-creation.test.py
                   python tests/unit/python/crop.test.py
                   python tests/unit/python/export.test.py
                   python tests/unit/python/color-scale.test.py

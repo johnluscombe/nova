@@ -25,6 +25,5 @@ export default {
     crop: (...args) => implementation.crop!(...args),
     readPixel: (...args) => implementation.readPixel!(...args),
     readSlice: (...args) => implementation.readSlice!(...args),
-    readRegion: (...args) => implementation.readRegion!(...args),
-    createSidd: (...args) => implementation.createSidd!(...args)
+    readRegion: (...args) => implementation.readRegion!(...args)
 } satisfies ImagePlugin;

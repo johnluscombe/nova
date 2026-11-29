@@ -2,7 +2,6 @@ import { validateColorScale } from "@/types/color-scale";
 import type { Ref, ComputedRef } from "vue";
 import type { ImageInfo } from "@/types/image";
 import type { ImageWindow } from "@/types/image-window";
-import type { FormationProduct } from "@/types/formation";
 import type { ImageCrop } from "@/types/crop";
 import type { SliceSelection } from "@/types/slice";
 import type { Scaling } from "@/types/scaling";
@@ -33,8 +32,6 @@ interface ProcessingContext {
     refreshMetadataAxes: (widget: ImageWindow) => void;
 
     refreshRegion: (widget: ImageWindow) => Promise<void>;
-
-    diagnosticProduct: (widget: ImageWindow) => FormationProduct | undefined;
 
     onError: (message: string) => void;
 }

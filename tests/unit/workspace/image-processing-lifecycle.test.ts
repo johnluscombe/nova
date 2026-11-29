@@ -1,5 +1,3 @@
-import { useProductCreation } from "../../../src-electron/electron-assets/scientific/composables/useProductCreation";
-import type { ProductCreationCapabilities } from "../../../src-electron/electron-assets/scientific/types/processing";
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
 import { computed, effectScope, nextTick, ref, type EffectScope } from "vue";
@@ -24,7 +22,7 @@ const data: SliceData = {
     positionLabel: "Column",
     valueLabel: "Amplitude"
 };
-const base: ImageInfo & ProductCreationCapabilities = {
+const base: ImageInfo = {
     name: "source.sicd",
     path: "/source.sicd",
     pluginId: "nova.sicd",
@@ -32,7 +30,6 @@ const base: ImageInfo & ProductCreationCapabilities = {
     previewDataUrl: "original",
     scaling: "amplitude",
     scalingOptions: ["amplitude", "real"],
-    supportsCreateSidd: true,
     metadata: { Format: "SICD / NITF" }
 };
 
@@ -76,8 +73,6 @@ function setup() {
     });
     const api = {
         crop: vi.fn(async () => ({ ...base, name: "crop.sicd" })),
-        formSicd: vi.fn(async () => ({ ...base })),
-        createSidd: vi.fn(async () => ({ ...base })),
         slice: vi.fn(async () => data),
         rescale: vi.fn(async () => ({ ...base, scaling: "real" as const })),
         colorScale: vi.fn(async (): Promise<ImageInfo> => ({
@@ -94,7 +89,6 @@ function setup() {
         onError = vi.fn();
     const refreshMetadataAxes = vi.fn(),
         refreshRegion = vi.fn(async () => {});
-    const diagnosticProduct = vi.fn(() => undefined);
     const context = {
         windows,
         activeWidget: active,
@@ -103,12 +97,10 @@ function setup() {
         fail,
         onError,
         refreshMetadataAxes,
-        refreshRegion,
-        diagnosticProduct
+        refreshRegion
     };
     const processing = {
-        ...useImageProcessing(context),
-        ...useProductCreation(context)
+        ...useImageProcessing(context)
     };
     const scope = effectScope();
     scopes.push(scope);
@@ -125,8 +117,7 @@ function setup() {
         fail,
         onError,
         refreshMetadataAxes,
-        refreshRegion,
-        diagnosticProduct
+        refreshRegion
     };
 }
 
@@ -135,36 +126,6 @@ afterEach(() => {
         scope.stop();
     }
     delete window.images;
-});
-
-test("derived-product failures keep their placeholders and report the actual worker error", async () => {
-    const s = setup();
-    s.api.crop.mockRejectedValueOnce("crop failed");
-    await s.processing.cropImage(s.widget, {
-        left: 0,
-        top: 0,
-        width: 1,
-        height: 1,
-        sourceWidth: 2,
-        sourceHeight: 2
-    });
-    expect(s.fail).toHaveBeenLastCalledWith(2, "crop failed");
-    expect(s.widget.cropping).toBe(false);
-    s.api.createSidd.mockRejectedValueOnce(new Error("invalid geometry"));
-    await s.processing.createSidd();
-    expect(s.onError).toHaveBeenLastCalledWith("invalid geometry");
-    s.widget.image.metadata = { Format: "CPHD" };
-    (
-        s.widget.image as ImageInfo & ProductCreationCapabilities
-    ).supportsFormSicd = true;
-    s.api.formSicd.mockRejectedValueOnce("formation failed");
-    await s.processing.formSicd();
-    expect(s.fail).toHaveBeenLastCalledWith(4, "formation failed");
-    await s.processing.formSicd();
-    expect(s.complete).toHaveBeenCalledWith(
-        5,
-        expect.objectContaining({ name: "source.sicd" })
-    );
 });
 
 test("preview color errors are visible while canceled or busy editors cannot apply changes", async () => {
@@ -188,35 +149,6 @@ test("preview color errors are visible while canceled or busy editors cannot app
     expect(s.onError).toHaveBeenLastCalledWith("decode failed");
 });
 
-test("processing guards ignore loading, non-scientific, graph, and closed widgets", async () => {
-    const s = setup();
-    await s.processing.setScaling("amplitude");
-    s.widget.loading = true;
-    await s.processing.setScaling("real");
-    s.widget.loading = false;
-    s.activeId.value = 100;
-    await s.processing.setScaling("real");
-    s.activeId.value = 1;
-    expect(s.api.rescale).not.toHaveBeenCalled();
-    for (const operation of [s.processing.createSidd, s.processing.formSicd]) {
-        s.widget.loading = true;
-        await operation();
-        s.widget.loading = false;
-        s.widget.image.metadata = {};
-        (
-            s.widget.image as ImageInfo & ProductCreationCapabilities
-        ).supportsCreateSidd = false;
-        (
-            s.widget.image as ImageInfo & ProductCreationCapabilities
-        ).supportsFormSicd = false;
-        await operation();
-        s.activeId.value = 100;
-        await operation();
-        s.activeId.value = 1;
-    }
-    expect(s.add).not.toHaveBeenCalled();
-});
-
 test("slice graphs use preview fallback and ignore results after the graph closes", async () => {
     const s = setup();
     await s.processing.createSliceGraph(s.widget.image, {
@@ -226,9 +158,7 @@ test("slice graphs use preview fallback and ignore results after the graph close
     expect(preview.slice).toHaveBeenCalled();
     expect(s.windows.value[1]!.graph!.data).toEqual(data);
     const pending = deferred<SliceData>();
-    (
-        s.widget.image as ImageInfo & ProductCreationCapabilities
-    ).supportsSourceSlices = true;
+    (s.widget.image as ImageInfo).supportsSourceSlices = true;
     s.api.slice.mockReturnValueOnce(pending.promise);
     const request = s.processing.createSliceGraph(s.widget.image, {
         orientation: "horizontal",
@@ -297,9 +227,7 @@ test("color controls reject invalid preview ranges and recover after reader fail
         expect.stringContaining("below")
     );
     expect(s.widget.colorScale).toBeUndefined();
-    (
-        s.widget.image as ImageInfo & ProductCreationCapabilities
-    ).supportsSourceColorScale = true;
+    (s.widget.image as ImageInfo).supportsSourceColorScale = true;
     s.color.openColorScale();
     s.api.colorScale.mockResolvedValueOnce({ ...base, previewDataUrl: "" });
     await s.color.applyColorScale(scale);
@@ -352,9 +280,7 @@ test("local color previews discard superseded work and closed-window failures", 
 
 test("color processing ignores a source that closes while its reader is running", async () => {
     const s = setup();
-    (
-        s.widget.image as ImageInfo & ProductCreationCapabilities
-    ).supportsSourceColorScale = true;
+    (s.widget.image as ImageInfo).supportsSourceColorScale = true;
     s.color.openColorScale();
     const pending = deferred<ImageInfo>();
     s.api.colorScale.mockReturnValueOnce(pending.promise);

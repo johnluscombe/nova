@@ -5,7 +5,7 @@ import sys
 sys.dont_write_bytecode = True
 import importlib.util
 import pathlib
-import runpy
+import shutil
 import tempfile
 import unittest
 import numpy as np
@@ -13,7 +13,7 @@ from PIL import Image
 from PIL.TiffImagePlugin import ImageFileDirectory_v2
 
 folder = pathlib.Path(__file__).parent
-fixtures = runpy.run_path(str(folder / "sidd-creation.test.py"))
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 plugin = (
     pathlib.Path(__file__).resolve().parents[3]
     / "src-electron/electron-assets/scientific/backend"
@@ -66,8 +66,11 @@ class CropTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            source = fixtures["source_fixture"](root)
-            output = execute(source, root, selection(4, 7, 16, 12, 64, 64))
+            source = root / "source.sicd"
+            shutil.copyfile(
+                ROOT / "examples/data/sicd/point-target.sicd", source
+            )
+            output = execute(source, root, selection(4, 7, 16, 12, 128, 128))
 
             with (
                 SICDReader(str(source)) as original,
@@ -95,10 +98,9 @@ class CropTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            source = fixtures["source_fixture"](root)
             detected = root / "source.sidd"
-            fixtures["creation"].create_sidd(
-                str(source), str(detected), fixtures["DEFAULT"]
+            shutil.copyfile(
+                ROOT / "examples/data/sidd/point-target.sidd", detected
             )
 
             with SIDDReader(str(detected)) as original:

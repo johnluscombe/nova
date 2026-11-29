@@ -8,8 +8,6 @@ vi.mock("node:child_process", () => ({
     })
 }));
 import scientific from "../../../src-electron/electron-assets/scientific/index.ts";
-import { defaultFormationSettings } from "../../../src-electron/electron-assets/scientific/types/formation.ts";
-import { defaultSiddSettings } from "../../../src-electron/electron-assets/scientific/types/sidd.ts";
 
 afterEach(() => processMock.mockReset());
 
@@ -30,18 +28,6 @@ test("plugin operations preserve shell-free worker arguments and processing time
     });
     expect(await scientific.crop(file, "/output", selection, parameters)).toBe(
         "/crop.sicd"
-    );
-    await scientific.formSicd(
-        file,
-        "/output.sicd",
-        defaultFormationSettings,
-        parameters
-    );
-    await scientific.createSidd(
-        file,
-        "/output.sidd",
-        defaultSiddSettings,
-        parameters
     );
     await scientific.exportImage(
         file,
@@ -68,13 +54,13 @@ test("plugin operations preserve shell-free worker arguments and processing time
         "/output",
         JSON.stringify(selection)
     ]);
-    expect(processMock.mock.calls[3]![1].slice(2)).toEqual([
+    expect(processMock.mock.calls[1]![1].slice(2)).toEqual([
         "--export",
         "/output.png",
         "real",
         JSON.stringify(scale)
     ]);
-    expect(processMock.mock.calls[4]![1].slice(2)).toEqual([
+    expect(processMock.mock.calls[2]![1].slice(2)).toEqual([
         "--export",
         "/output.png",
         "amplitude"

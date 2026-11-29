@@ -33,8 +33,6 @@ ARG_REGION: Final = "--region"
 ARG_CROP: Final = "--crop"
 ARG_EXPORT: Final = "--export"
 ARG_PROBE_VENDOR: Final = "--probe-vendor"
-ARG_CREATE_SIDD: Final = "--create-sidd"
-ARG_FORM_SICD: Final = "--form-sicd"
 
 
 def worker_arguments(argv: list[str]) -> list[str]:
@@ -109,14 +107,6 @@ def dispatch(argv: list[str]) -> JsonValue:
             open_image_reader,
             tiff_decode_guard,
         )
-    elif len(argv) == 5 and argv[2] == ARG_CREATE_SIDD:
-        from ribbon.data.create_sidd import create_sidd
-
-        result = create_sidd(argv[1], argv[3], json.loads(argv[4]))
-    elif len(argv) == 5 and argv[2] == ARG_FORM_SICD:
-        from ribbon.data.form_sicd import form_sicd
-
-        result = form_sicd(argv[1], argv[3], json.loads(argv[4]))
     elif len(argv) == 6 and argv[2] == ARG_REGION:
         result = region_image(
             argv[1], json.loads(argv[3]), argv[4], float(argv[5])

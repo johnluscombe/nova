@@ -1,4 +1,3 @@
-import type { ProductCreationCapabilities } from "./electron-assets/scientific/types/processing";
 import type {
     MetadataAttachment,
     MetadataImageContext,
@@ -12,15 +11,6 @@ import { isStandardImage, standardImageFormat } from "../src/types/image-edit";
 import { PluginPythonService, type ImagePluginContext } from "./plugin-python";
 import { validateColorScale, type ColorScale } from "../src/types/color-scale";
 import { validateCrop, type ImageCrop } from "../src/types/crop";
-import {
-    validateSiddSettings,
-    type SiddSettings
-} from "./electron-assets/scientific/types/sidd.ts";
-import { validateFormationProducts } from "../src/types/formation";
-import {
-    validateFormationSettings,
-    type FormationSettings
-} from "./electron-assets/scientific/types/formation.ts";
 import {
     validatePolygon,
     type PolygonPoint,
@@ -50,8 +40,8 @@ import type {
     ImagePluginResult as ViewerImagePluginResult
 } from "../src/types/image";
 
-type ImageInfo = ViewerImageInfo & ProductCreationCapabilities;
-type ImagePluginResult = ViewerImagePluginResult & ProductCreationCapabilities;
+type ImageInfo = ViewerImageInfo;
+type ImagePluginResult = ViewerImagePluginResult;
 
 /**
  * Decoder implementation contract loaded by the main-process host. Optional
@@ -107,28 +97,6 @@ export interface ImagePlugin {
         selection: ImageCrop,
         parameters: PluginParameters
     ): Promise<string>;
-
-    /**
-     * Write a detected SIDD to a new output path using validated display
-     * and projection settings.
-     */
-    createSidd?(
-        filePath: string,
-        outputPath: string,
-        settings: SiddSettings,
-        parameters: PluginParameters
-    ): Promise<void>;
-
-    /**
-     * Form a SICD from supported phase history and write it to the
-     * assigned new output path.
-     */
-    formSicd?(
-        filePath: string,
-        outputPath: string,
-        settings: FormationSettings,
-        parameters: PluginParameters
-    ): Promise<void>;
 
     /**
      * Compute statistics inside a validated source-pixel polygon.
@@ -307,10 +275,6 @@ export class ImagePlugins {
             rasterBandCount?: number;
 
             supportsCrop?: boolean;
-
-            supportsFormSicd?: boolean;
-
-            supportsCreateSidd?: boolean;
         }
     >();
     private plugins: LoadedPlugin[] = [];
@@ -527,10 +491,6 @@ export class ImagePlugins {
                             "function") ||
                     (module.default.crop !== undefined &&
                         typeof module.default.crop !== "function") ||
-                    (module.default.createSidd !== undefined &&
-                        typeof module.default.createSidd !== "function") ||
-                    (module.default.formSicd !== undefined &&
-                        typeof module.default.formSicd !== "function") ||
                     (module.default.exportNumerical !== undefined &&
                         typeof module.default.exportNumerical !== "function") ||
                     (module.default.readRegion !== undefined &&
@@ -1046,40 +1006,6 @@ export class ImagePlugins {
     }
 
     /**
-     * Require an opened phase-history source, validate formation settings,
-     * and open the generated SICD.
-     */
-    async formSicd(
-        filePath: string,
-        pluginId: string,
-        outputPath: string,
-        settings: FormationSettings
-    ): Promise<ImageInfo> {
-        const plugin = this.plugins.find(item => item.manifest.id === pluginId);
-
-        if (
-            !this.openedImages.get(JSON.stringify([filePath, pluginId]))
-                ?.supportsFormSicd ||
-            !plugin?.implementation.formSicd
-        ) {
-            throw new Error(
-                "Open a CPHD image with image formation support first."
-            );
-        }
-
-        const options = validateFormationSettings(settings);
-
-        await plugin.implementation.formSicd(
-            filePath,
-            outputPath,
-            options,
-            plugin.manifest.parameters ?? {}
-        );
-
-        return this.open(outputPath);
-    }
-
-    /**
      * Validate source bounds and output location before opening a crop
      * produced by the owning plugin.
      */
@@ -1116,40 +1042,6 @@ export class ImagePlugins {
         }
 
         return this.open(output, pluginId, undefined, undefined, band);
-    }
-
-    /**
-     * Require an opened source, validate SIDD preferences, and open the
-     * completed detected product.
-     */
-    async createSidd(
-        filePath: string,
-        pluginId: string,
-        outputPath: string,
-        settings: SiddSettings
-    ): Promise<ImageInfo> {
-        const plugin = this.plugins.find(item => item.manifest.id === pluginId);
-
-        if (
-            !this.openedImages.get(JSON.stringify([filePath, pluginId]))
-                ?.supportsCreateSidd ||
-            !plugin?.implementation.createSidd
-        ) {
-            throw new Error(
-                "Open a SICD image with SIDD creation support first."
-            );
-        }
-
-        const options = validateSiddSettings(settings);
-
-        await plugin.implementation.createSidd(
-            filePath,
-            outputPath,
-            options,
-            plugin.manifest.parameters ?? {}
-        );
-
-        return this.open(outputPath);
     }
 
     /** Ask installed readers to interpret sidecar schemas, retaining per-file errors. */
@@ -1458,9 +1350,7 @@ export class ImagePlugins {
                     "supportsSourceRegions",
                     "supportsPreviewStatistics",
                     "rasterizePreviewOnSave",
-                    "supportsSourceColorScale",
-                    "supportsFormSicd",
-                    "supportsCreateSidd"
+                    "supportsSourceColorScale"
                 ] as const) {
                     if (
                         result[capability] !== undefined &&
@@ -1569,22 +1459,6 @@ export class ImagePlugins {
                     }
                 }
 
-                let formationProducts;
-
-                if (result.formationProducts !== undefined) {
-                    try {
-                        formationProducts = validateFormationProducts(
-                            result.formationProducts
-                        );
-                    } catch {
-                        result.metadata = {
-                            ...result.metadata,
-                            "Formation previews":
-                                "Unavailable: invalid diagnostic preview data."
-                        };
-                    }
-                }
-
                 const info: ImageInfo = {
                     ...(result.media
                         ? {
@@ -1600,14 +1474,6 @@ export class ImagePlugins {
                         : {}),
                     ...(manifest.imageTab
                         ? { imageTab: manifest.imageTab }
-                        : {}),
-                    ...(typeof implementation.formSicd === "function" &&
-                    result.supportsFormSicd === true
-                        ? { supportsFormSicd: true }
-                        : {}),
-                    ...(typeof implementation.createSidd === "function" &&
-                    result.supportsCreateSidd === true
-                        ? { supportsCreateSidd: true }
                         : {}),
                     ...(result.supportsPreviewStatistics
                         ? { supportsPreviewStatistics: true }
@@ -1635,7 +1501,6 @@ export class ImagePlugins {
                     !["CPHD", "CRSD"].includes(String(result.metadata?.Format))
                         ? { supportsCrop: true }
                         : {}),
-                    ...(formationProducts ? { formationProducts } : {}),
                     ...(implementation.exportNumerical &&
                     result.supportsNumericalExport !== false
                         ? { supportsNumericalExport: true }
@@ -1722,8 +1587,6 @@ export class ImagePlugins {
                     ...(result.peakPower !== undefined
                         ? { peakPower: result.peakPower }
                         : {}),
-                    supportsFormSicd: !!info.supportsFormSicd,
-                    supportsCreateSidd: !!info.supportsCreateSidd,
                     supportsSourcePixels: !!info.supportsSourcePixels,
                     supportsCrop: !!info.supportsCrop,
                     supportsSourceSlices: !!info.supportsSourceSlices,

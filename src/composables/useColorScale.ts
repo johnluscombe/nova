@@ -90,8 +90,6 @@ export function useColorScale(
             widget &&
             !widget.loading &&
             !widget.graph &&
-            (!widget.formationProductId ||
-                widget.formationProductId === "final") &&
             widget.image.previewDataUrl
         ) {
             targetId.value = widget.id;

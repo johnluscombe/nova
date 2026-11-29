@@ -49,12 +49,7 @@ export function createScientificPlugin(
             return {
                 ...image,
                 ...(sourceSelectorLabel ? { sourceSelectorLabel } : {}),
-                supportsCrop: image.supportsCrop ?? family === "sicd",
-                supportsFormSicd:
-                    family === "cphd" && image.metadata?.Format === "CPHD",
-                supportsCreateSidd:
-                    family === "sicd" &&
-                    image.metadata?.Format === "SICD / NITF"
+                supportsCrop: image.supportsCrop ?? family === "sicd"
             };
         },
         exportNumerical: (file, output, options, parameters) =>
@@ -98,28 +93,6 @@ export function createScientificPlugin(
                 parametersFor(parameters),
                 scaling,
                 peak
-            ),
-        ...(family === "cphd"
-            ? {
-                  formSicd: (file, output, settings, parameters) =>
-                      shared.formSicd(
-                          file,
-                          output,
-                          settings,
-                          parametersFor(parameters)
-                      )
-              }
-            : {}),
-        ...(family === "sicd"
-            ? {
-                  createSidd: (file, output, settings, parameters) =>
-                      shared.createSidd(
-                          file,
-                          output,
-                          settings,
-                          parametersFor(parameters)
-                      )
-              }
-            : {})
+            )
     };
 }

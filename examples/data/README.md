@@ -10,7 +10,7 @@ into Nova. Keep paired files and annotation-owned directories intact.
 | `uavsar/`   | `synthetic-polsar.ann`                                          | Four complex SLC channels and six MLC/GRD covariance terms each                    |
 | `capella/`  | `synthetic-capella-{slc,gec,geo}.tif`                           | Native complex and detected/geocoded TIFFs with embedded metadata                  |
 | `cphd/`     | `point-target.cphd`, `synthetic-{multichannel,compressed}.cphd` | Complex phase history, independent channel grids, and lossless gzip signals        |
-| `sicd/`     | `point-target.sicd`                                             | Formed point target, complex scaling, meter axes, crop, Create SIDD                |
+| `sicd/`     | `point-target.sicd`                                             | Complex point-target samples, meter axes, and cropping                             |
 | `sidd/`     | `point-target.sidd`                                             | Detected NITF product generated from the SICD                                      |
 | `crsd/`     | `synthetic.crsd`                                                | Synthetic receive signals; complex values and vector/sample axes                   |
 | `nisar/`    | Any `.h5`                                                       | RSLC/GSLC, GCOV, interferometric science layers, and ROFF/GOFF multi-layer offsets |
@@ -21,15 +21,14 @@ into Nova. Keep paired files and annotation-owned directories intact.
 | `vector/`   | `pattern.svg`                                                   | Vector rendering                                                                   |
 | `metadata/` | Attach `color-pattern.json` to a color-pattern image            | External JSON metadata                                                             |
 
-Regenerate all binary examples from the repository root with the configured
+Regenerate the variation and family examples from the repository root with the configured
 Scientific Imagery Python environment and both plugins’ requirements installed:
 
 ```sh
 python examples/data/generate.py
 ```
 
-The generators run locally without downloads. The CPHD → SICD → SIDD chain uses
-Nova’s formation code and the tested synthetic point-target fixture. CRSD reuses
+The generators run locally without downloads. CRSD reuses
 the test fixture and its attributed SARkit XML template under `tests/fixtures/crsd/`.
 Generators therefore require a complete repository checkout. NISAR examples are minimal reader demonstrations, not certified mission products.
 
@@ -37,12 +36,14 @@ To exercise ZIP import, ZIP a complete ENVI pair or UAVSAR annotation and its
 referenced rasters. Scenario files are workspace databases,
 not image formats: create one locally so its source paths match your checkout.
 
-## Synthetic radar product chain
+## Retained synthetic radar products
 
 `cphd/point-target.cphd` contains a deterministic point target. Its derived
 `sicd/point-target.sicd` is 128 × 128 at 0.5-meter spacing; the SIDD is a detected
-projection of that image. These demonstrate formation, not calibrated real-world
-RCS. Regenerate with `python examples/data/generate-products.py`.
+projection of that image. These are retained binary reader fixtures, not calibrated
+real-world RCS data. Their original processing generator has been removed; the
+regeneration command above leaves these three files unchanged. The variation
+fixtures below remain reproducible without image formation.
 
 ## Multi-channel and compressed CPHD
 

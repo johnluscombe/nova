@@ -100,11 +100,6 @@ export interface ImageWindow {
 
     previewStatisticsError?: string;
 
-    /**
-     * Diagnostic slide identifier when this window shows a formation product.
-     */
-    formationProductId?: string;
-
     /** Selected embedded or attached axis source. */
     metadataAxesSource?: string;
 

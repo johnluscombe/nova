@@ -1,4 +1,3 @@
-import type { ProductCreationAPI } from "./electron-assets/scientific/types/processing";
 import type { ImageImportUpdate } from "../src/types/image-import";
 import type { HelpAPI } from "../src/types/help";
 import type { RestoredImageUpdate } from "../src/types/scenario";
@@ -170,10 +169,6 @@ contextBridge.exposeInMainWorld("images", {
         ),
     crop: (filePath, pluginId, selection, band) =>
         ipcRenderer.invoke("image:crop", filePath, pluginId, selection, band),
-    createSidd: (filePath, pluginId, settings) =>
-        ipcRenderer.invoke("image:create-sidd", filePath, pluginId, settings),
-    formSicd: (filePath, pluginId, settings) =>
-        ipcRenderer.invoke("image:form-sicd", filePath, pluginId, settings),
     rescale: (filePath, pluginId, scaling, colorScale, band) =>
         ipcRenderer.invoke(
             "image:scaling",
@@ -214,7 +209,7 @@ contextBridge.exposeInMainWorld("images", {
     plugins: () => ipcRenderer.invoke("image:plugins"),
     executeRibbonAction: (pluginId: string, actionId: string) =>
         ipcRenderer.invoke("plugin:ribbon-action", pluginId, actionId)
-} satisfies ImageAPI & ProductCreationAPI);
+} satisfies ImageAPI);
 
 contextBridge.exposeInMainWorld("windowControls", {
     platform: process.platform,

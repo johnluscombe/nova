@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { homedir, tmpdir } from "node:os";
+import { homedir } from "node:os";
 import path from "node:path";
 import { openScientificImage } from "../../../src-electron/electron-assets/scientific/index.ts";
 
@@ -312,109 +312,6 @@ test("Scientific Imagery forwards polygon coordinates and scaling to the worker"
     );
 });
 
-test("image formation forwards explicit output and settings with a longer timeout", async () => {
-    const { formSicd } =
-        await import("../../../src-electron/electron-assets/scientific/index.ts");
-    const { defaultFormationSettings } =
-        await import("../../../src-electron/electron-assets/scientific/types/formation.ts");
-
-    await formSicd(
-        "input.cphd",
-        "output.sicd",
-        defaultFormationSettings,
-        { python: "python-test" },
-        async (python, args, options) => {
-            assert.equal(python, "python-test");
-            assert.deepEqual(args.slice(1), [
-                "input.cphd",
-                "--form-sicd",
-                "output.sicd",
-                JSON.stringify(defaultFormationSettings)
-            ]);
-            assert.equal(options.timeout, 600_000);
-
-            return { stdout: '{"path":"output.sicd"}' };
-        }
-    );
-});
-
-test("formed SICDs load durable diagnostic previews and tolerate damaged sidecars", async () => {
-    const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
-    const { tmpdir } = await import("node:os");
-    const directory = await mkdtemp(
-        path.join(tmpdir(), "nova-formation-preview-")
-    );
-
-    try {
-        const file = path.join(directory, "formed.sicd");
-        const products = [
-            {
-                id: "final",
-                title: "Final",
-                description: "Uncalibrated",
-                previewDataUrl: "data:image/png;base64,eA=="
-            }
-        ];
-        const run = async () => ({
-            stdout: JSON.stringify({
-                width: 64,
-                height: 64,
-                previewDataUrl: "data:image/png;base64,eA==",
-                metadata: {
-                    "Image formation application": "Nova CPU backprojection"
-                }
-            })
-        });
-
-        await writeFile(
-            `${file}.formation.json`,
-            JSON.stringify({ version: 1, products })
-        );
-        assert.deepEqual(
-            (await openScientificImage(file, {}, run)).formationProducts,
-            products
-        );
-        await writeFile(`${file}.formation.json`, "invalid json");
-
-        const image = await openScientificImage(file, {}, run);
-
-        assert.equal(image.width, 64);
-        assert.equal(image.formationProducts, undefined);
-        assert.match(
-            String(image.metadata?.["Formation previews"]),
-            /Unavailable/
-        );
-    } finally {
-        await rm(directory, { recursive: true, force: true });
-    }
-});
-
-test("SIDD creation forwards the source, destination, and settings to the worker", async () => {
-    const { createSidd } =
-        await import("../../../src-electron/electron-assets/scientific/index.ts");
-    const { defaultSiddSettings } =
-        await import("../../../src-electron/electron-assets/scientific/types/sidd");
-
-    await createSidd(
-        "input.sicd",
-        "output.sidd",
-        defaultSiddSettings,
-        { python: "python-test" },
-        async (python, args, options) => {
-            assert.equal(python, "python-test");
-            assert.deepEqual(args.slice(1), [
-                "input.sicd",
-                "--create-sidd",
-                "output.sidd",
-                JSON.stringify(defaultSiddSettings)
-            ]);
-            assert.equal(options.timeout, 600_000);
-
-            return { stdout: '{"path":"output.sidd"}' };
-        }
-    );
-});
-
 test("reader failures show the actual diagnostic without font-cache chatter", async () => {
     await assert.rejects(
         openScientificImage("image.sicd", {}, async () => {
@@ -430,40 +327,4 @@ test("reader failures show the actual diagnostic without font-cache chatter", as
             return true;
         }
     );
-});
-
-test("untrusted formation sidecars cannot bypass version, count, or size limits", async () => {
-    const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
-    const directory = await mkdtemp(
-        path.join(tmpdir(), "nova-sidecar-limits-")
-    );
-    const file = path.join(directory, "formed.sicd");
-    const run = async () => ({
-        stdout: JSON.stringify({
-            width: 2,
-            height: 2,
-            previewDataUrl: "data:image/png;base64,eA==",
-            metadata: {
-                "Image formation application": "Nova CPU backprojection"
-            }
-        })
-    });
-
-    try {
-        for (const invalid of [
-            JSON.stringify({ version: 2, products: [] }),
-            JSON.stringify({ version: 1, products: Array(13).fill({}) }),
-            " ".repeat(4 * 1024 * 1024 + 1)
-        ]) {
-            await writeFile(`${file}.formation.json`, invalid);
-            const result = await openScientificImage(file, {}, run);
-            assert.equal(result.formationProducts, undefined);
-            assert.match(
-                String(result.metadata?.["Formation previews"]),
-                /Unavailable/
-            );
-        }
-    } finally {
-        await rm(directory, { recursive: true, force: true });
-    }
 });

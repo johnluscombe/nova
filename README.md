@@ -169,10 +169,7 @@ embedded axes. See [metadata and axis sources](docs/metadata.md).
 
 Every active image uses the shared **Image** tab for **View** (Metadata, Axes,
 Pixel Values, Statistics), **Edit** (Scaling, Crop), **Data** (Attach Metadata),
-and **Analysis** (Polygon, Clear Region, Slice). Family-specific operations have
-an additional tab: **CPHD → Processing → Form SICD** and
-**SICD → Processing → Create SIDD**. These tabs appear only for supported active
-sources. Image tools remain available for slice graphs where applicable.
+and **Analysis** (Polygon, Clear Region, Slice). Image tools remain available for slice graphs where applicable.
 
 Use **Analysis → Polygon** to select an image region. Closing it updates Statistics
 with regional percentiles; **Clear Region** restores whole-image statistics.

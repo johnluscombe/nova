@@ -1,4 +1,4 @@
-"""Regenerate every bundled synthetic example using the Scientific Imagery environment."""
+"""Regenerate the generated variation and family examples using the Scientific Imagery environment."""
 
 from pathlib import Path
 import subprocess
@@ -10,7 +10,6 @@ def main():
 
     root = Path(__file__).resolve().parent
     generators = [
-        root / "generate-products.py",
         root / "generate-variations.py",
         root.parents[1] / "scripts/generate-crsd-sample.py",
         *sorted(root.glob("*/generate-*.py")),

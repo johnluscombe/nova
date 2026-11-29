@@ -363,11 +363,10 @@ Explore holds Slice and Measure. Zoom is available on both tabs. Controls are
 enabled according to the active source's capabilities. Standard images and
 videos retain their existing editor and video controls without an Analysis tab.
 
-The built-in Form SICD and Create SIDD controls and their creation settings are
-currently unavailable. Readers still expose existing products through Image and
+Image-formation and derived-product creation controls and settings are not included. Readers still expose existing products through Image and
 Analysis. Decoder `imageTab` labels alone do not create tabs. Plugin-contributed
 tabs appear only when they contain at least one button; empty groups are omitted.
-The processing backend is retained for future packaging as a separate plugin.
+Product-creation handlers and their backend are not included.
 
 Plugins can implement `readRegion` to compute polygon percentiles from source
 samples. Otherwise Nova uses preview luminance. See the
@@ -380,25 +379,6 @@ and are repeated on scenario restoration. Statistics can be opened while this
 initial calculation is pending; its pane shows a loading indicator. A closed
 polygon replaces these with regional percentiles, and clearing it restores the
 cached whole-preview values. Reader-provided source statistics remain preferred.
-
-### Image formation
-
-The CPHD plugin implements the optional handler
-`formSicd(filePath, outputPath, settings, parameters): Promise<void>`. Nova passes a
-validated `FormationSettings` object (see `src/types/formation.ts`) and a new output
-path owned by the application. The plugin writes a complete SICD there or rejects
-with an error; the host selects the output SICD decoder independently. Formation requires an already opened source. The built-in Form SICD
-control is available for an active CPHD widget, and settings
-are configured globally in the Settings dialog.
-
-### SIDD creation
-
-Plugins may implement
-`createSidd(filePath, outputPath, settings, parameters): Promise<void>`, with
-`SiddSettings` defined in `src/types/sidd.ts`. The host validates the settings,
-requires an opened source, assigns a new output path, and opens the completed
-product through its SIDD decoder. The SICD plugin exposes Create SIDD
-for active SICD image windows. Configuration is global through Settings.
 
 ### Cropping
 
@@ -572,9 +552,7 @@ uncalibrated complex scaling. Advanced readers can implement
 Never imply calibration or physical coordinates that the source cannot supply.
 
 The shared factory retains per-image flags for source colors, pixels, slices,
-regions and safe cropping. Additional processing requires a handler plus
-`supportsFormSicd` or `supportsCreateSidd` in the source result; the host checks
-both before enabling the corresponding UI control. Basic display/analysis tools
+regions and safe cropping. Basic display/analysis tools
 continue to follow the source's returned axes, statistics and scaling options.
 
 Bundled dependencies are available through `parameters.python: "auto"`. A reader

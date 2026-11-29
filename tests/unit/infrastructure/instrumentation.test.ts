@@ -63,7 +63,7 @@ test("renderer instrumentation includes plugin-owned Vue panels but excludes nat
     ) => { code: string } | undefined;
     const file = normalizePath(
         path.resolve(
-            "src-electron/electron-assets/scientific/components/SettingsPanel.vue"
+            "src-electron/electron-assets/scientific/components/FixturePanel.vue"
         )
     );
     const context = {

@@ -6,8 +6,7 @@ also ship. NISAR loads directly with the application; no additional plugin
 installation is required.
 
 Each family has a unique `nova.<family>` ID and an `imageTab` label. Selecting any image displays the shared Image tab, with View, Edit, Data
-and Analysis groups. Family-specific processing appears separately under CPHD
-(Form SICD) or SICD (Create SIDD), when supported by the active source. Capabilities follow the actual opened image or selected
+and Analysis groups. Capabilities follow the actual opened image or selected
 layer: detected products do not advertise complex scaling, coordinate axes require
 valid source geometry, and unsafe native crops remain unavailable.
 
@@ -29,7 +28,6 @@ electron-assets/
       readers/registry.py        # Installed provider discovery
       contracts.py               # Shared source/data contracts
       ribbon/                    # Shared processing workflows
-    components/SettingsPanel.vue # Common formation and SIDD settings
   plugins/
     sicd/
       plugin.json                # nova.sicd, processing label SICD, filename claims
@@ -46,9 +44,7 @@ modules load through the common `readers` package to reuse bounded XML/HDF5
 helpers and metadata adapters. Related vendor families can share implementation
 helpers without sharing plugin identity.
 
-SICD advertises SIDD creation for supported source images. CPHD advertises SICD
-formation for supported sources. The host opens their outputs through the output
-family's plugin: CPHD → SICD → SIDD. Source widgets remain independent.
+SICD, SIDD, and CPHD plugins read existing products; product creation is not included.
 
 Metadata, axes, scaling options and source-operation availability come from the
 selected source. A plugin's processing method alone is insufficient to enable a
@@ -218,107 +214,6 @@ RCS and other image radiometric calibrations are unavailable for CPHD. SarPy's
 formatted complex samples include its supported per-vector amplitude scaling.
 Previews and statistics use the same bounded sampling as SICD previews. CPHD uses
 the existing Python interpreter and SarPy installation; no extra dependency is needed.
-
-## Forming a SICD from CPHD
-
-Open a CPHD, select its image window, then choose **CPHD → Processing →
-Form SICD**. A new widget opens immediately while CPU backprojection runs. The
-source phase history stays open. Completed products are stored under Nova's
-application-data `formed-images` directory and reopen with the saved scenario.
-The source and existing products are never overwritten.
-
-Configure **Home → Settings → Scientific Imagery → CPHD image formation** before starting:
-
-- **Algorithm:** CPU backprojection, the initially supported algorithm.
-- **Output size:** 64, 128, 256, or 512 pixels per side.
-- **Pixel spacing:** meters, or zero to choose spacing from the selected aperture's
-  sampled spatial bandwidth. Coarse spacing that would alias that bandwidth is rejected.
-- **Maximum aperture vectors:** 8–4096 contiguous vectors centered on the first
-  channel. A longer aperture can improve cross-range resolution but increases runtime.
-- **Window:** Hann reduces sidelobes; uniform preserves the unapodized response.
-
-The first implementation supports uncompressed, monostatic **FX-domain CPHD 1.x**
-with finite sample coordinates, frequency support, antenna positions, scene
-reference positions, and increasing pulse times. It forms a square image on the
-local WGS-84 tangent plane at the IARP. It uses each vector's frequency grid and
-reference point, respects frequency support and phase sign, and reads one signal
-vector at a time. Output must fit the unambiguous delay interval. Formation has a
-ten-minute timeout; reduce aperture length or image size if needed.
-
-The result retains complex values in `RE32F_IM32F` SICD/NITF with physical grid
-spacing, scene corners, a fitted monostatic trajectory, source classification,
-and processing provenance. Metadata is checked against the SICD XML schema before
-writing. Backprojection is represented as `ImageFormAlgo=OTHER`; some tools,
-including SarPy's detailed consistency checker, flag all OTHER algorithms because
-they cannot validate their image-formation model.
-
-This is an experimental image former with synthetic point-target validation.
-Output is **uncalibrated** and does not perform autofocus or terrain correction.
-SIDD creation is a separate action on the resulting SICD. Source amplitude scaling is applied by SarPy, but no RCS or
-sigma-zero calibration is inferred. Validate results against a trusted image
-former before quantitative use. TOA-domain and bistatic collections are rejected.
-
-Image formation additionally requires `lxml`; reinstall this plugin's
-`backend/requirements.txt` in the configured Python environment if it is missing.
-
-### Formation product slides
-
-Selecting a newly formed SICD opens a slide navigator on the left of the workspace.
-It remains available when other windows are active and includes:
-
-1. Input phase history from the selected aperture.
-2. Windowed phase history with frequency support and aperture weights applied.
-3. Range-compressed profiles on a shared relative-delay grid.
-4. Partial coherent images after 25%, 50%, and 75% of the aperture.
-5. The final uncalibrated SICD.
-
-Click a thumbnail, or use arrow keys and Home/End, to open a product in its own
-window. Selecting an already open product brings that window forward; the final
-SICD remains unchanged. Activating another formation set updates the navigator. Close the
-navigator with its × control; the current image stays open. Use the Formation
-products tab on the left edge to reopen it with the same selected slide. Diagnostic
-windows display their product image without captions. They are bounded,
-display-only log-amplitude previews with independent contrast stretching; they
-are not calibrated data products. Image analysis controls apply to the final SICD
-and are disabled while an intermediate slide is displayed.
-
-Previews are stored in `<image>.sicd.formation.json` alongside the generated SICD.
-Keep that file with the image when moving it. Open product windows are saved in the
-scenario. Existing SICDs without a preview file continue to open normally;
-regenerate a product to obtain its intermediate slides. A missing or corrupt
-preview file does not prevent the final image from opening.
-
-## Creating a SIDD from a SICD
-
-Select a SICD image window and choose **SICD → Processing → Create SIDD**.
-A loading widget opens immediately, then displays the detected product. The source
-SICD stays open. Generated files are saved under Nova's application-data
-`derived-images` directory and persist with the scenario. The action is disabled
-for CPHD, SIDD, and intermediate diagnostic previews.
-
-Configure **Home → Settings → Scientific Imagery → SICD to SIDD** before creating a product:
-
-- **SIDD version:** 2 or 3 (default 3).
-- **Bit depth:** 8 or 16, producing MONO8I or MONO16I grayscale data.
-- **Contrast:** SAR density, linear amplitude, or logarithmic amplitude. Global
-  display parameters are estimated from a bounded sampling of source magnitudes
-  and held constant across all processing blocks.
-- **Interpolation:** nearest neighbor or bilinear, applied to detected amplitude.
-- **Pixel spacing:** ground-plane spacing in meters; zero starts from source resolution and
-  automatically increases spacing as needed to fit the full scene. Explicit
-  spacing is preserved; oversized output reports a suggested coarser spacing. Output is limited to
-  16 megapixels and 16,384 pixels per side.
-
-Creation uses SarPy's planar detected-image pipeline, embeds the source SICD
-metadata, and checks the resulting metadata against the requested SIDD XML schema.
-Complete products are published without overwriting existing files. Source image
-projection, trajectory, and scene geometry must be available. Processing has a
-ten-minute timeout.
-
-These are display-mapped detected intensities, not complex samples or calibrated
-backscatter values. Creating a SIDD does not calibrate an uncalibrated SICD and
-does not apply a terrain model. The SICD's current preview scaling selection does
-not affect conversion: the operation always reads the original complex samples.
 
 ## Cropping images
 

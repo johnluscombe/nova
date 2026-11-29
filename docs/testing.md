@@ -158,6 +158,10 @@ For example, run `npx vitest run tests/unit/plugins/` or
 
 ### Radar product variations
 
+See the [CPHD support audit](cphd-support-audit.md) for the distinction between
+decoding regressions, untested layouts, unavailable capabilities, and conformance
+evidence. The audit includes known fixture limitations and prioritized follow-up.
+
 `tests/unit/python/product-variations.test.py` uses actual SarPy/SARkit containers
 to verify SICD 1.x XML versions and segmentation, nonlinear amplitude/phase
 samples, SIDD 1–3 monochrome/RGB encodings, associated SICD metadata and multiple

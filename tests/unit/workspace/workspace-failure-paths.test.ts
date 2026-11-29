@@ -139,30 +139,14 @@ test("metadata attachment limits and worker errors preserve the image's prior si
     }
 });
 
-test("restored polygons recalculate statistics after loading and formation products remain selected", async () => {
+test("restored polygons recalculate statistics after loading", async () => {
     const { api, wrapper } = setup();
     const region = [
         { row: 0, column: 0 },
         { row: 4, column: 0 },
         { row: 4, column: 4 }
     ];
-    const source = {
-        ...image,
-        formationProducts: [
-            {
-                id: "final",
-                title: "Final",
-                description: "Final output",
-                previewDataUrl: "final"
-            },
-            {
-                id: "input",
-                title: "Input",
-                description: "Input samples",
-                previewDataUrl: "input"
-            }
-        ]
-    };
+    const source = image;
     const saved = {
         id: 1,
         image: source,
@@ -172,8 +156,7 @@ test("restored polygons recalculate statistics after loading and formation produ
         rect: { x: 0, y: 0, width: 520, height: 360 },
         minimized: false,
         maximized: false,
-        z: 1,
-        formationProductId: "input"
+        z: 1
     };
     preview.mockResolvedValue({
         statistics: { Mean: 5 },
@@ -187,7 +170,6 @@ test("restored polygons recalculate statistics after loading and formation produ
         expect(preview).toHaveBeenCalled();
         expect(api.snapshot()[0]?.region).toEqual(region);
         expect(api.snapshot()[0]?.region).not.toBe(region);
-        expect(api.snapshot()[0]?.formationProductId).toBe("input");
         preview.mockClear();
         api.hydrate([{ ...saved, loading: true }]);
         await flushPromises();
@@ -196,7 +178,6 @@ test("restored polygons recalculate statistics after loading and formation produ
         api.complete(1, source);
         await flushPromises();
         expect(preview).toHaveBeenCalled();
-        expect(wrapper.text()).toContain("Input");
     } finally {
         wrapper.unmount();
     }
