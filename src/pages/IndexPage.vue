@@ -48,6 +48,10 @@
             @scaling="workspace?.setScaling($event)" />
         <SettingsDialog v-model="settingsOpen" :plugin-status="pluginStatus" />
         <AboutDialog v-model="aboutOpen" />
+        <PluginProgressDialog
+            :progress="pluginProgress"
+            :cancelling="pluginCancelling"
+            @cancel="cancelPluginAction" />
         <q-dialog
             :model-value="!!actionMessage"
             @update:model-value="actionMessage = ''">
@@ -119,6 +123,13 @@
                     </template>
                 </q-banner>
             </div>
+            <ProcessingChain
+                v-if="processingChain && processingChainOpen"
+                :products="processingChain.products"
+                :selected="selectedProcessingProduct"
+                :name="processingChain.title"
+                @close="processingChainOpen = false"
+                @select="openProcessingProduct" />
             <ImageWorkspace
                 @active-change="hasActiveWidget = $event"
                 @image-context-change="imageContext = $event"
@@ -146,6 +157,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import ScenarioRibbon from "@/components/application/ScenarioRibbon.vue";
 import SettingsDialog from "@/components/application/SettingsDialog.vue";
+import PluginProgressDialog from "@/components/application/PluginProgressDialog.vue";
+import ProcessingChain from "@/components/workspace/ProcessingChain.vue";
+import type { PluginProcessingChain } from "@nova/plugin-sdk";
+import type { PluginActionProgress } from "@nova/plugin-sdk";
 import AboutDialog from "@/components/application/AboutDialog.vue";
 import ImageWorkspace from "@/components/workspace/ImageWorkspace.vue";
 import type { ImagePluginStatus } from "../types/image";
@@ -165,6 +180,49 @@ const scalingState = ref<ScalingState>({
     value: "amplitude",
     loading: false
 });
+const processingChain = ref<PluginProcessingChain | null>(null);
+const processingChainOpen = ref(false);
+const selectedProcessingProduct = ref("");
+
+/** Open a stage independently while leaving the navigator pinned. */
+async function openProcessingProduct(id: string) {
+    const product = processingChain.value?.products.find(
+        product => product.id === id
+    );
+    if (!product || busy.value) {
+        return;
+    }
+    selectedProcessingProduct.value = id;
+    if (!workspace.value?.focusImage(product.path)) {
+        await openImage(product.path);
+    }
+}
+
+const pluginProgress = ref<(PluginActionProgress & { title: string }) | null>(
+    null
+);
+const pluginCancelling = ref(false);
+let pluginInvocationStarted = false;
+
+/** Cancel the running operation without queuing behind document processing. */
+async function cancelPluginAction() {
+    pluginCancelling.value = true;
+    if (!pluginInvocationStarted) {
+        return;
+    }
+    try {
+        if (!(await window.images!.cancelRibbonAction())) {
+            pluginCancelling.value = false;
+        }
+    } catch (cause) {
+        pluginCancelling.value = false;
+        error.value =
+            cause instanceof Error
+                ? cause.message
+                : "Unable to cancel processing.";
+    }
+}
+
 const actionMessage = ref("");
 const settingsOpen = ref(false);
 const aboutOpen = ref(false);
@@ -225,21 +283,62 @@ async function runPluginAction(pluginId: string, actionId: string) {
         return;
     }
 
+    const button = pluginStatus.value?.plugins
+        .find(plugin => plugin.id === pluginId)
+        ?.ribbon?.tabs.flatMap(tab =>
+            tab.groups.flatMap(group => group.buttons)
+        )
+        .find(button => button.id === actionId);
+    pluginCancelling.value = false;
+    pluginInvocationStarted = false;
+    pluginProgress.value = button?.progress
+        ? { title: button.label, percent: 0, message: "Preparing processing…" }
+        : null;
     busy.value = true;
     error.value = "";
 
     try {
+        await nextTick();
         await flushLayout();
+        if (pluginCancelling.value) {
+            return;
+        }
+        pluginInvocationStarted = true;
 
+        // Electron IPC needs a plain snapshot rather than Vue's reactive proxy.
+        const activeImage = imageContext.value.activeImage;
         const result = await window.images.executeRibbonAction(
             pluginId,
-            actionId
+            actionId,
+            activeImage ? { ...activeImage } : null,
+            progress => {
+                if (pluginProgress.value) {
+                    pluginProgress.value = {
+                        ...pluginProgress.value,
+                        ...progress
+                    };
+                }
+            }
         );
+
+        if (result.cancelled) {
+            return;
+        }
 
         if (result.message) {
             actionMessage.value = result.message;
         }
 
+        if (result.processingChain) {
+            processingChain.value = result.processingChain;
+            processingChainOpen.value = true;
+            selectedProcessingProduct.value =
+                result.processingChain.products.find(
+                    product => product.path === activeImage?.path
+                )?.id ??
+                result.processingChain.products.at(-1)?.id ??
+                "";
+        }
         if (result.outputFiles?.length) {
             busy.value = false;
             await openImage(result.outputFiles);
@@ -248,6 +347,9 @@ async function runPluginAction(pluginId: string, actionId: string) {
         error.value =
             cause instanceof Error ? cause.message : "Plugin action failed.";
     } finally {
+        pluginProgress.value = null;
+        pluginCancelling.value = false;
+        pluginInvocationStarted = false;
         busy.value = false;
     }
 }
@@ -495,6 +597,8 @@ async function openImage(paths?: string | string[]) {
  * restoration.
  */
 async function showScenario(opened: ScenarioInfo) {
+    processingChain.value = null;
+    processingChainOpen.value = false;
     workspaceSession.value++;
     scenario.value = opened;
     await nextTick();
@@ -582,6 +686,8 @@ async function closeScenario() {
         await flushLayout();
         await window.scenario.close();
         scenario.value = null;
+        processingChain.value = null;
+        processingChainOpen.value = false;
         workspaceSession.value++;
         error.value = "";
     } catch (cause) {
@@ -608,7 +714,7 @@ async function closeScenario() {
     position: relative;
     isolation: isolate;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     flex: 1;
     min-height: 0;
     overflow: hidden;

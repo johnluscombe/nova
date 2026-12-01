@@ -66,8 +66,21 @@ export function validateRibbon(value: unknown): PluginRibbon {
                     (button.icon !== undefined &&
                         (typeof button.icon !== "string" ||
                             !/^[a-z0-9_]+$/.test(button.icon))) ||
+                    (button.requiresProcessingChain !== undefined &&
+                        typeof button.requiresProcessingChain !== "boolean") ||
+                    (button.progress !== undefined &&
+                        typeof button.progress !== "boolean") ||
                     (button.requiresScenario !== undefined &&
-                        typeof button.requiresScenario !== "boolean")
+                        typeof button.requiresScenario !== "boolean") ||
+                    (button.sourcePlugins !== undefined &&
+                        (!Array.isArray(button.sourcePlugins) ||
+                            !button.sourcePlugins.length ||
+                            button.sourcePlugins.length > 30 ||
+                            button.sourcePlugins.some(
+                                id =>
+                                    typeof id !== "string" ||
+                                    !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id)
+                            )))
                 ) {
                     throw new Error("Invalid or duplicate ribbon button.");
                 }

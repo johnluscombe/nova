@@ -1452,3 +1452,69 @@ test("ribbon workflows receive desktop services and return validated product pat
             /Invalid plugin action result/
         );
     }));
+
+test("ribbon processing validates opened source identity and selected band", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "source",
+            `export default {open() {return {width: 2, height: 2, rasterBand: 1, rasterBandCount: 2};}};`
+        );
+        await plugin(
+            directory,
+            "processor",
+            `export default {executeRibbonAction(id, context) {return {message: JSON.stringify(context.activeImage)};}};`,
+            {
+                extensions: [],
+                ribbon: {
+                    tabs: [
+                        {
+                            id: "process",
+                            label: "Process",
+                            groups: [
+                                {
+                                    id: "products",
+                                    label: "Products",
+                                    buttons: [
+                                        {
+                                            id: "run",
+                                            label: "Run",
+                                            sourcePlugins: ["source"]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        );
+        await host.reload();
+        const file = path.join(directory, "source.test");
+        await writeFile(file, "source");
+        await host.open(file);
+        const execute = (
+            activeImage: import("@nova/plugin-sdk").RibbonActionImage | null
+        ) =>
+            host.executeRibbonAction("processor", "run", {
+                scenarioPath: null,
+                activeImage
+            });
+        await assert.rejects(execute(null), /compatible image window/);
+        await assert.rejects(
+            execute({
+                path: path.join(directory, "unopened.test"),
+                pluginId: "source"
+            }),
+            /must be opened/
+        );
+        await assert.rejects(
+            execute({ path: file, pluginId: "source", band: 3 }),
+            /Invalid active product selection/
+        );
+        const selected = { path: file, pluginId: "source", band: 2 };
+        assert.equal(
+            (await execute(selected)).message,
+            JSON.stringify(selected)
+        );
+    }));

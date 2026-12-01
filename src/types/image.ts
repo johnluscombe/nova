@@ -1,4 +1,5 @@
 import type {
+    PluginProcessingChain,
     ImagePluginManifest,
     ImagePluginResult,
     NumericalExportOptions,
@@ -14,6 +15,8 @@ import type {
     Scaling,
     SliceData,
     SliceOrientation,
+    PluginActionProgress,
+    RibbonActionImage,
     RibbonActionResult
 } from "@nova/plugin-sdk";
 import type { ImageSaveOptions } from "./image-export";
@@ -24,6 +27,9 @@ import type { ImageImportUpdate, ImageImportResult } from "./image-import";
  * attachments, axis selection, and source-operation capabilities.
  */
 export interface ImageInfo extends ImagePluginResult {
+    /** Persisted generic processing history associated with this product. */
+    processingChain?: PluginProcessingChain;
+
     /** Coordinate source before applying per-window display choices; never persisted. */
     axisBase?: ImageAxes;
 
@@ -275,9 +281,13 @@ export interface ImageAPI {
      * Invoke a declared plugin ribbon action through the main-process
      * host.
      */
+    cancelRibbonAction(): Promise<boolean>;
+
     executeRibbonAction(
         pluginId: string,
-        actionId: string
+        actionId: string,
+        activeImage?: RibbonActionImage | null,
+        onProgress?: (progress: PluginActionProgress) => void
     ): Promise<RibbonActionResult>;
 }
 

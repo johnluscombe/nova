@@ -25,7 +25,7 @@ provider contract and is not a runtime Python dependency. The scientific factory
 is still tied to the Nova host release; independent toolkit version negotiation
 is not implemented in this extraction.
 
-Until the SDK is published, Nova and the external example pin
+Until the SDK is published, Nova, the external example, and SAR Processing pin
 `vendor/nova-plugin-sdk-0.1.0.tgz` as a development dependency. Their lockfiles
 record its integrity. A normal `npm ci` therefore needs no sibling checkout and
 no unpublished registry package. Compiled plugin entries contain no SDK runtime
@@ -36,15 +36,19 @@ release and retain package-isolation tests.
 
 In `nova-plugin-sdk`, run `npm ci`, `npm run build`, and `npm test`. The latter
 checks valid plugin implementations and rejects invalid manifests/metadata with
-TypeScript negative tests. Review public contracts before changing them and bump
-the SDK version for changed packages. Manifest `apiVersion: 1` and SDK semantic
+TypeScript negative tests. Review public contracts before changing them. Until
+the first GitHub release, keep the SDK at `0.1.0` and replace its vendored archive
+when contracts change. Manifest `apiVersion: 1` and SDK semantic
 versions serve different purposes; sharing an API number alone is not a blanket
 compatibility guarantee.
 
 From Nova, run `npm run sdk:refresh` to test/build/pack the adjacent SDK and update
-Nova's archive dependency/lockfile. An alternate SDK checkout can be passed as an
-argument. This runs code in that trusted SDK checkout and writes its build output.
-Retain old archive versions only while they are still referenced.
+the archive dependencies/lockfiles in Nova, the plugin example, and SAR
+Processing when those sibling checkouts are present. An alternate SDK checkout
+can be passed as an argument. This runs code in that trusted SDK checkout and writes its build output.
+The refresh removes superseded SDK archives. Commit each replaced archive and
+its lockfile together; consumers must reinstall to pick up changed declarations.
+Begin incrementing SDK versions when publishing actual releases.
 
 For temporary direct source development, run
 `npm install --no-save --package-lock=false ../nova-plugin-sdk` in Nova or a plugin

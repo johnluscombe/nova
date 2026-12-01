@@ -1354,6 +1354,18 @@ function activate(widget: ImageWindow) {
     }
 }
 
+/** Restore an existing product window instead of opening a duplicate. */
+function focusImage(path: string): boolean {
+    const existing = windows.value.find(
+        widget => !widget.graph && widget.image.path === path
+    );
+    if (!existing) {
+        return false;
+    }
+    restore(existing);
+    return true;
+}
+
 /**
  * Create and activate an image widget; return its session-local window
  * identifier.
@@ -1633,6 +1645,24 @@ watch(
         const source = widget?.graph?.source ?? widget?.image;
 
         return {
+            processingChain:
+                widget && !widget.graph && !widget.loading && !widget.error
+                    ? (source?.processingChain ?? null)
+                    : null,
+            activeImage:
+                widget &&
+                !widget.graph &&
+                !widget.loading &&
+                !widget.error &&
+                source?.path
+                    ? {
+                          path: source.path,
+                          pluginId: source.pluginId,
+                          ...(source.rasterBand === undefined
+                              ? {}
+                              : { band: source.rasterBand })
+                      }
+                    : null,
             canExportNumerical:
                 !!widget &&
                 !widget.loading &&
@@ -1729,6 +1759,7 @@ watch(
     { deep: true }
 );
 defineExpose({
+    focusImage,
     measure,
     add,
     complete,

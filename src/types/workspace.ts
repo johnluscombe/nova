@@ -1,5 +1,7 @@
 import { isAxisSelection } from "./axes";
 import type {
+    PluginProcessingChain,
+    RibbonActionImage,
     AxisSelection,
     ColorScale,
     PolygonPoint,
@@ -230,6 +232,9 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
  * active-image actions.
  */
 export interface ImageWorkspaceAPI {
+    /** Focus an existing source window, restoring it if minimized. */
+    focusImage(path: string): boolean;
+
     /** Edit display clipping limits and palette for the active image. */
     openColorScale(): void;
 
@@ -368,6 +373,12 @@ export interface ImageWorkspaceAPI {
  * enable product creation.
  */
 export interface ImageContext {
+    /** Processing history of the active ready source, if available. */
+    processingChain?: PluginProcessingChain | null;
+
+    /** Ready source in the active image window for generic plugin actions. */
+    activeImage?: RibbonActionImage | null;
+
     /** Native numerical export availability and current operation state. */
     canExportNumerical?: boolean;
 

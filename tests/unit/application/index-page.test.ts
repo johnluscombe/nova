@@ -107,6 +107,7 @@ beforeEach(() => {
         save: vi.fn(),
         exportNumerical: vi.fn(),
         cancelNumericalExport: vi.fn(),
+        cancelRibbonAction: vi.fn(async () => true),
         colorScale: vi.fn(),
         crop: vi.fn(),
         region: vi.fn(),

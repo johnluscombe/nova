@@ -1,3 +1,5 @@
+import type { PluginActionProgress } from "@nova/plugin-sdk";
+import type { RibbonActionImage } from "@nova/plugin-sdk";
 import type { ImageImportUpdate } from "../src/types/image-import";
 import type { HelpAPI } from "../src/types/help";
 import type { RestoredImageUpdate } from "../src/types/scenario";
@@ -13,6 +15,8 @@ import type {
 /**
  * Can be used in the renderer process through `window.quasarRuntime`
  */
+let activeRibbonOperation: string | null = null;
+
 contextBridge.exposeInMainWorld("quasarRuntime", quasarRuntime);
 
 // contextBridge exposes a frozen copy; no renderer policy write channel exists.
@@ -209,8 +213,48 @@ contextBridge.exposeInMainWorld("images", {
         }
     },
     plugins: () => ipcRenderer.invoke("image:plugins"),
-    executeRibbonAction: (pluginId: string, actionId: string) =>
-        ipcRenderer.invoke("plugin:ribbon-action", pluginId, actionId)
+    cancelRibbonAction: () =>
+        ipcRenderer.invoke(
+            "plugin:cancel-ribbon-action",
+            activeRibbonOperation
+        ),
+    executeRibbonAction: async (
+        pluginId: string,
+        actionId: string,
+        activeImage?: RibbonActionImage | null,
+        onProgress?: (progress: PluginActionProgress) => void
+    ) => {
+        const id = globalThis.crypto.randomUUID();
+        activeRibbonOperation = id;
+        const listener = (
+            _event: Electron.IpcRendererEvent,
+            operationId: string,
+            progress: PluginActionProgress
+        ) => {
+            if (
+                operationId === id &&
+                Number.isFinite(progress?.percent) &&
+                typeof progress.message === "string"
+            ) {
+                onProgress?.(progress);
+            }
+        };
+        ipcRenderer.on("plugin:action-progress", listener);
+        try {
+            return await ipcRenderer.invoke(
+                "plugin:ribbon-action",
+                pluginId,
+                actionId,
+                activeImage,
+                id
+            );
+        } finally {
+            ipcRenderer.removeListener("plugin:action-progress", listener);
+            if (activeRibbonOperation === id) {
+                activeRibbonOperation = null;
+            }
+        }
+    }
 } satisfies ImageAPI);
 
 contextBridge.exposeInMainWorld("windowControls", {

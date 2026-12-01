@@ -173,6 +173,18 @@ to display feedback. Unknown actions, handler errors, and invalid results are
 reported in the workspace. These actions do not expose arbitrary IPC channels or
 renderer execution. Image plugin handlers can coexist with ribbon handlers.
 
+Desktop actions also receive optional `context.files.open()`
+and `context.files.save()` services. Each accepts `{ title, extensions,
+defaultPath? }` and resolves to one absolute path or `null` on cancellation.
+Suffixes have no leading dot. Handle missing services to report an older host
+clearly. Native save selection does not authorize overwriting source products;
+the plugin remains responsible for safe output publication.
+
+Return `{ outputFiles: [absolutePath], message: "Created product" }` after all
+output files are complete. Nova validates the result and opens those files
+through its existing import workflow. Actions returning files should require
+a scenario. No format-specific processing code belongs in the host renderer.
+
 Copy `examples/plugins/ribbon/` to the user plugins directory and restart Nova
 for a runnable example that adds a Home group, an Image button, and a new tab.
 
@@ -825,3 +837,43 @@ elements are explicitly marked as not loaded. This view does not load CPHD/CRSD
 binary PVP values or signal samples. Binary metadata is represented as base64
 rather than silently discarded. These are source structures, not additional
 interpreted summary fields.
+
+### Actions on the active product
+
+The prerelease SDK supplies `context.activeImage` to ribbon handlers: `{ path, pluginId,
+band? }`, where `band` is the one-based selected source channel/image. This
+context is null for graphs, loading/failed windows, or no active image. Declare
+`sourcePlugins: ["your.decoder.id"]` on a ribbon button to require an active
+image from one of those decoders. Nova applies that requirement in both the
+ribbon and main-process host, validating the source against opened products.
+Keep format-specific identifiers and algorithm decisions in plugin manifests
+and handlers, rather than renderer components.
+
+### Working products before Save
+
+The prerelease SDK provides `context.products.allocate(filename)`. It allocates a unique
+absolute destination under Nova's application-data `generated-products` cache
+without showing a dialog. Write the product, then return its path in
+`outputFiles`; omit `message` to open the window without a completion popup.
+The normal Image Save command can later export a copy to a chosen location.
+Failed and unused allocations are removed after the action. Successful working
+products persist across launches because saved scenarios can reference them,
+including after the original window closes.
+
+### Long-running ribbon actions
+
+Declare `progress: true` to show the generic processing dialog. Report overall
+work through `context.operation.report({percent, message})`, and propagate
+`context.operation.signal` into `context.python.run()` or other cancellable
+work. Python `run()` accepts `onStderr(chunk)` for plugin-specific progress
+messages. Cancellation IPC bypasses the document queue so it can interrupt the
+active job. Workers exit before failed working-product directories are removed.
+Nova reserves the final 5% for opening generated products.
+
+Processing chains returned by actions are associated with each listed product
+in a profile-local registry. Opened products receive their recorded history
+from the host. The SAR Processing plugin's Processing Chain command restores the active
+product's history, including after reopening a scenario. Save copies preserve
+the association; modified files invalidate stale entries. Registry data and
+working intermediate products must be retained together. No format-specific
+reader changes are needed to support this navigation.

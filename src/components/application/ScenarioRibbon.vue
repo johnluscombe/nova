@@ -63,10 +63,7 @@
                             no-caps
                             :icon="button.icon ?? 'extension'"
                             :label="button.label"
-                            :disable="
-                                busy ||
-                                (button.requiresScenario && !hasScenario)
-                            "
+                            :disable="pluginButtonDisabled(button)"
                             @click="
                                 $emit(
                                     'pluginAction',
@@ -109,10 +106,7 @@
                             no-caps
                             :icon="button.icon ?? 'extension'"
                             :label="button.label"
-                            :disable="
-                                busy ||
-                                (button.requiresScenario && !hasScenario)
-                            "
+                            :disable="pluginButtonDisabled(button)"
                             @click="
                                 $emit(
                                     'pluginAction',
@@ -801,9 +795,7 @@
                         no-caps
                         :icon="button.icon ?? 'extension'"
                         :label="button.label"
-                        :disable="
-                            busy || (button.requiresScenario && !hasScenario)
-                        "
+                        :disable="pluginButtonDisabled(button)"
                         @click="
                             $emit('pluginAction', button.pluginId, button.id)
                         " />
@@ -824,7 +816,7 @@ import type { ImagePluginStatus } from "@/types/image";
 import type { ImageContext } from "@/types/workspace";
 import type { RegionState } from "@/types/region";
 import { scalingOptions, type ScalingState } from "@/types/scaling";
-import type { Scaling } from "@nova/plugin-sdk";
+import type { Scaling, RibbonButton } from "@nova/plugin-sdk";
 
 const props = defineProps<{
     busy: boolean;
@@ -1008,6 +1000,30 @@ const hasImageDecoders = computed(
                 plugin.filenames?.length
         ) ?? false
 );
+/**
+ * Enable plugin actions only when their declared source requirements match.
+ *
+ * @param button - Manifest action whose availability is being evaluated.
+ * @returns Whether the action is unavailable for the active image window.
+ */
+function pluginButtonDisabled(button: RibbonButton): boolean {
+    return (
+        props.busy ||
+        !!(button.requiresScenario && !props.hasScenario) ||
+        !!(
+            button.requiresProcessingChain &&
+            !props.imageContext.processingChain
+        ) ||
+        !!(
+            button.sourcePlugins &&
+            (!props.imageContext.activeImage ||
+                !button.sourcePlugins.includes(
+                    props.imageContext.activeImage.pluginId
+                ))
+        )
+    );
+}
+
 const pluginTabs = computed(() =>
     (pluginStatus.value?.plugins ?? []).flatMap(plugin =>
         (plugin.ribbon?.tabs ?? [])

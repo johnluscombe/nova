@@ -170,3 +170,43 @@ test.skipIf(!existsSync(python))(
     },
     60_000
 );
+
+test.skipIf(!existsSync(python))(
+    "Python progress streams live and cancellation waits for worker exit",
+    async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "nova-python-cancel-")
+        );
+        try {
+            const marker = path.join(directory, "must-not-exist");
+            await writeFile(
+                path.join(directory, "slow.py"),
+                "import sys,time,pathlib\nprint('ready',file=sys.stderr,flush=True)\ntime.sleep(30)\npathlib.Path(sys.argv[1]).write_text('unexpected')\n"
+            );
+            const api = new PluginPythonService(
+                path.join(directory, "envs")
+            ).forPlugin("test.cancel", directory, { python });
+            const controller = new AbortController();
+            let streamed = "";
+            await expect(
+                api.run("slow.py", [marker], {
+                    signal: controller.signal,
+                    onStderr(chunk) {
+                        streamed += chunk;
+                        if (streamed.includes("ready")) {controller.abort();}
+                    }
+                })
+            ).rejects.toMatchObject({ name: "AbortError" });
+            expect(streamed).toContain("ready");
+            expect(existsSync(marker)).toBe(false);
+            const aborted = new AbortController();
+            aborted.abort();
+            await expect(
+                api.run("slow.py", [marker], { signal: aborted.signal })
+            ).rejects.toMatchObject({ name: "AbortError" });
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    },
+    10_000
+);

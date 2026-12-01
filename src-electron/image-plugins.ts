@@ -1,3 +1,5 @@
+import type { ProcessingChains } from "./processing-chains";
+import { validateProcessingChain } from "../src/types/processing-chain";
 import type { Dirent } from "node:fs";
 import type {
     ImagePlugin,
@@ -150,6 +152,8 @@ export class ImagePlugins {
 
     private readonly directory: string;
 
+    private readonly processingChains: ProcessingChains | undefined;
+
     private readonly pythonService: PluginPythonService;
 
     private readonly bundledDirectory: string | undefined;
@@ -163,9 +167,11 @@ export class ImagePlugins {
     constructor(
         directory: string,
         bundledDirectory?: string,
-        developmentDirectory?: string
+        developmentDirectory?: string,
+        processingChains?: ProcessingChains
     ) {
         this.directory = directory;
+        this.processingChains = processingChains;
         this.developmentDirectory = developmentDirectory;
         this.pythonService = new PluginPythonService(
             path.join(path.dirname(directory), "python-environments")
@@ -516,11 +522,63 @@ export class ImagePlugins {
             throw new Error("Open a scenario before using this action.");
         }
 
+        let activeImage = null;
+        const requested = context.activeImage;
+        if (requested != null) {
+            if (
+                typeof requested !== "object" ||
+                typeof requested.path !== "string" ||
+                typeof requested.pluginId !== "string"
+            ) {
+                throw new Error("Invalid active product.");
+            }
+            const opened = this.openedImages.get(
+                JSON.stringify([requested.path, requested.pluginId])
+            );
+            if (!opened) {
+                throw new Error("The active product must be opened in Nova.");
+            }
+            const band = requested.band ?? 1;
+            if (
+                !Number.isSafeInteger(band) ||
+                band < 1 ||
+                band > (opened.rasterBandCount ?? 1)
+            ) {
+                throw new Error("Invalid active product selection.");
+            }
+            activeImage = {
+                path: requested.path,
+                pluginId: requested.pluginId,
+                band
+            };
+        }
+        if (
+            button.sourcePlugins &&
+            (!activeImage ||
+                !button.sourcePlugins.includes(activeImage.pluginId))
+        ) {
+            throw new Error(
+                "Select a compatible image window before using this action."
+            );
+        }
+
+        const processingChain = activeImage
+            ? await this.processingChains?.read(activeImage.path)
+            : undefined;
+        if (button.requiresProcessingChain && !processingChain) {
+            throw new Error(
+                "Select a product with recorded processing history."
+            );
+        }
         const result = await plugin.implementation.executeRibbonAction(
             actionId,
             {
                 scenarioPath: context.scenarioPath,
-                ...(context.files ? { files: context.files } : {})
+                activeImage,
+                ...(processingChain ? { processingChain } : {}),
+                ...(context.files ? { files: context.files } : {}),
+                ...(context.products ? { products: context.products } : {}),
+                ...(context.operation ? { operation: context.operation } : {})
             },
             plugin.manifest.parameters ?? Object.freeze({})
         );
@@ -532,6 +590,8 @@ export class ImagePlugins {
         if (
             !result ||
             typeof result !== "object" ||
+            (result.cancelled !== undefined &&
+                typeof result.cancelled !== "boolean") ||
             (result.message !== undefined &&
                 typeof result.message !== "string") ||
             (result.outputFiles !== undefined &&
@@ -546,6 +606,16 @@ export class ImagePlugins {
         }
 
         return {
+            ...(result.processingChain === undefined
+                ? {}
+                : {
+                      processingChain: validateProcessingChain(
+                          result.processingChain
+                      )
+                  }),
+            ...(result.cancelled === undefined
+                ? {}
+                : { cancelled: result.cancelled }),
             ...(result.message === undefined
                 ? {}
                 : { message: result.message }),
@@ -1547,6 +1617,10 @@ export class ImagePlugins {
                     );
                 }
 
+                const chain = await this.processingChains?.read(filePath);
+                if (chain) {
+                    info.processingChain = chain;
+                }
                 return info;
             } catch (cause) {
                 failures.push(

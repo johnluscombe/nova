@@ -1,4 +1,5 @@
 import type {
+    RibbonActionImage,
     MetadataImageContext,
     NumericalExportOptions,
     ColorScale,
@@ -41,6 +42,8 @@ import {
 import { loadWindowState, saveWindowState } from "./window-state";
 import { ImagePlugins } from "./image-plugins";
 import { pluginDialogOptions } from "./plugin-dialogs";
+import { PluginProductStore } from "./plugin-products";
+import { ProcessingChains } from "./processing-chains";
 import { ScenarioDatabase } from "./scenario-database";
 import path from "node:path";
 import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
@@ -242,12 +245,16 @@ async function createWindow() {
     });
 
     const scenario = new ScenarioDatabase();
+    const processingChains = new ProcessingChains(
+        path.join(app.getPath("userData"), "processing-chains")
+    );
     const imagePlugins = new ImagePlugins(
         path.join(app.getPath("userData"), "plugins"),
         resolveElectronAssetsPath("plugins"),
         import.meta.env.QUASAR_DEV && process.env.NOVA_DEV_PLUGINS_DIRECTORY
             ? path.resolve(process.env.NOVA_DEV_PLUGINS_DIRECTORY)
-            : undefined
+            : undefined,
+        processingChains
     );
 
     await imagePlugins.reload();
@@ -500,10 +507,29 @@ async function createWindow() {
         "image:plugins",
         () => imagePlugins.status
     );
+    let ribbonOperation:
+        | { id: string; controller: AbortController }
+        | undefined;
+    mainWindow.webContents.ipc.handle(
+        "plugin:cancel-ribbon-action",
+        (_event, id: string) => {
+            if (!ribbonOperation || ribbonOperation.id !== id) {
+                return false;
+            }
+            ribbonOperation.controller.abort();
+            return true;
+        }
+    );
     mainWindow.webContents.ipc.handle(
         "plugin:ribbon-action",
-        (_event, pluginId: string, actionId: string) =>
-            documentAction(() => {
+        (
+            _event,
+            pluginId: string,
+            actionId: string,
+            activeImage?: RibbonActionImage | null,
+            operationId?: string
+        ) =>
+            documentAction(async () => {
                 if (
                     typeof pluginId !== "string" ||
                     typeof actionId !== "string"
@@ -511,34 +537,106 @@ async function createWindow() {
                     throw new Error("Invalid ribbon action.");
                 }
 
-                return imagePlugins.executeRibbonAction(pluginId, actionId, {
-                    scenarioPath: scenario.current?.path ?? null,
-                    files: {
-                        async open(options) {
-                            const result = await dialog.showOpenDialog(
-                                mainWindow,
-                                {
-                                    ...pluginDialogOptions(options),
-                                    properties: ["openFile"]
-                                }
-                            );
-                            return result.canceled
-                                ? null
-                                : (result.filePaths[0] ?? null);
-                        },
-                        async save(options) {
-                            const result = await dialog.showSaveDialog(
-                                mainWindow,
-                                {
-                                    ...pluginDialogOptions(options)
-                                }
-                            );
-                            return result.canceled
-                                ? null
-                                : (result.filePath ?? null);
-                        }
+                if (
+                    typeof operationId !== "string" ||
+                    operationId.length > 100
+                ) {
+                    throw new Error("Invalid plugin operation identity.");
+                }
+                const controller = new AbortController();
+                ribbonOperation = { id: operationId, controller };
+                let percent = 0;
+                const report = (progress: {
+                    percent: number;
+                    message: string;
+                }) => {
+                    if (
+                        controller.signal.aborted ||
+                        mainWindow.webContents.isDestroyed() ||
+                        !Number.isFinite(progress.percent) ||
+                        typeof progress.message !== "string"
+                    ) {
+                        return;
                     }
-                });
+                    percent = Math.max(
+                        percent,
+                        Math.min(95, Math.max(0, progress.percent))
+                    );
+                    mainWindow.webContents.send(
+                        "plugin:action-progress",
+                        operationId,
+                        {
+                            percent,
+                            message: progress.message.slice(0, 500)
+                        }
+                    );
+                };
+                const products = new PluginProductStore(
+                    path.join(app.getPath("userData"), "generated-products")
+                );
+                let completed: string[] = [];
+                try {
+                    const result = await imagePlugins.executeRibbonAction(
+                        pluginId,
+                        actionId,
+                        {
+                            scenarioPath: scenario.current?.path ?? null,
+                            activeImage: activeImage ?? null,
+                            operation: { signal: controller.signal, report },
+                            products: {
+                                allocate: filename =>
+                                    products.allocate(filename)
+                            },
+                            files: {
+                                async open(options) {
+                                    const result = await dialog.showOpenDialog(
+                                        mainWindow,
+                                        {
+                                            ...pluginDialogOptions(options),
+                                            properties: ["openFile"]
+                                        }
+                                    );
+                                    return result.canceled
+                                        ? null
+                                        : (result.filePaths[0] ?? null);
+                                },
+                                async save(options) {
+                                    const result = await dialog.showSaveDialog(
+                                        mainWindow,
+                                        {
+                                            ...pluginDialogOptions(options)
+                                        }
+                                    );
+                                    return result.canceled
+                                        ? null
+                                        : (result.filePath ?? null);
+                                }
+                            }
+                        }
+                    );
+                    controller.signal.throwIfAborted();
+                    if (result.processingChain && result.outputFiles?.length) {
+                        await processingChains.register(result.processingChain);
+                    }
+                    controller.signal.throwIfAborted();
+                    completed = result.outputFiles ?? [];
+                    report({
+                        percent: 95,
+                        message: "Opening generated products…"
+                    });
+                    return result;
+                } catch (cause) {
+                    if (controller.signal.aborted) {
+                        return { cancelled: true };
+                    }
+                    throw cause;
+                } finally {
+                    try {
+                        await products.finish(completed);
+                    } finally {
+                        ribbonOperation = undefined;
+                    }
+                }
             })
     );
     mainWindow.webContents.ipc.handle(
@@ -719,190 +817,206 @@ async function createWindow() {
         "image:save",
         (_event, filePath: string, options: ImageSaveOptions = {}) =>
             documentAction(() =>
-                imageSaver.save(
-                    filePath,
-                    async suggestedPath => {
-                        const extension = path
-                            .extname(filePath)
-                            .slice(1)
-                            .toLowerCase();
-                        const pairedSource =
-                            enviExtensions.has(`.${extension}`) ||
-                            uavsarExtensions.has(`.${extension}`);
-                        const nativeExtensions = [
-                            "sidd",
-                            "sicd",
-                            "nitf",
-                            "ntf"
-                        ].includes(extension)
-                            ? [...new Set([extension, "nitf", "ntf"])]
-                            : pairedSource
-                              ? []
-                              : [extension];
-                        const result = await dialog.showSaveDialog(mainWindow, {
-                            title: videoFormat(filePath)
-                                ? "Save Video"
-                                : "Save Image",
-                            defaultPath: pairedSource
-                                ? path.join(
-                                      path.dirname(filePath),
-                                      `${path.parse(filePath).name}.png`
-                                  )
-                                : suggestedPath,
-                            filters: videoFormat(filePath)
-                                ? [
-                                      {
-                                          name: "Original video",
-                                          extensions: [extension]
-                                      }
-                                  ]
-                                : [
-                                      {
-                                          name: "Supported image formats",
-                                          extensions: [
-                                              ...new Set([
-                                                  ...nativeExtensions.filter(
-                                                      Boolean
-                                                  ),
-                                                  ...rasterExportExtensions
-                                              ])
+                imageSaver
+                    .save(
+                        filePath,
+                        async suggestedPath => {
+                            const extension = path
+                                .extname(filePath)
+                                .slice(1)
+                                .toLowerCase();
+                            const pairedSource =
+                                enviExtensions.has(`.${extension}`) ||
+                                uavsarExtensions.has(`.${extension}`);
+                            const nativeExtensions = [
+                                "sidd",
+                                "sicd",
+                                "nitf",
+                                "ntf"
+                            ].includes(extension)
+                                ? [...new Set([extension, "nitf", "ntf"])]
+                                : pairedSource
+                                  ? []
+                                  : [extension];
+                            const result = await dialog.showSaveDialog(
+                                mainWindow,
+                                {
+                                    title: videoFormat(filePath)
+                                        ? "Save Video"
+                                        : "Save Image",
+                                    defaultPath: pairedSource
+                                        ? path.join(
+                                              path.dirname(filePath),
+                                              `${path.parse(filePath).name}.png`
+                                          )
+                                        : suggestedPath,
+                                    filters: videoFormat(filePath)
+                                        ? [
+                                              {
+                                                  name: "Original video",
+                                                  extensions: [extension]
+                                              }
                                           ]
-                                      },
-                                      {
-                                          name: "PNG image",
-                                          extensions: ["png"]
-                                      },
-                                      {
-                                          name: "JPEG image",
-                                          extensions: ["jpg", "jpeg"]
-                                      },
-                                      {
-                                          name: "TIFF image",
-                                          extensions: ["tif", "tiff"]
-                                      },
-                                      {
-                                          name: "BMP image",
-                                          extensions: ["bmp"]
-                                      },
-                                      {
-                                          name: "WebP image",
-                                          extensions: ["webp"]
-                                      }
-                                  ],
-                            properties: [
-                                "showOverwriteConfirmation",
-                                "createDirectory"
-                            ]
-                        });
-
-                        return result.canceled
-                            ? null
-                            : (result.filePath ?? null);
-                    },
-                    async (source, output) => {
-                        if (videoFormat(source)) {
-                            throw new Error(
-                                "Video Save preserves the original container. Use Capture Frame to export a PNG; video conversion is not supported."
+                                        : [
+                                              {
+                                                  name: "Supported image formats",
+                                                  extensions: [
+                                                      ...new Set([
+                                                          ...nativeExtensions.filter(
+                                                              Boolean
+                                                          ),
+                                                          ...rasterExportExtensions
+                                                      ])
+                                                  ]
+                                              },
+                                              {
+                                                  name: "PNG image",
+                                                  extensions: ["png"]
+                                              },
+                                              {
+                                                  name: "JPEG image",
+                                                  extensions: ["jpg", "jpeg"]
+                                              },
+                                              {
+                                                  name: "TIFF image",
+                                                  extensions: ["tif", "tiff"]
+                                              },
+                                              {
+                                                  name: "BMP image",
+                                                  extensions: ["bmp"]
+                                              },
+                                              {
+                                                  name: "WebP image",
+                                                  extensions: ["webp"]
+                                              }
+                                          ],
+                                    properties: [
+                                        "showOverwriteConfirmation",
+                                        "createDirectory"
+                                    ]
+                                }
                             );
-                        }
-                        const extension = path.extname(output).toLowerCase();
-                        const vector = options.pluginId === "nova.vector";
-                        const standard =
-                            !options.sourceValues &&
-                            (!options.pluginId ||
-                                ["nova.raster", "nova.vector"].includes(
-                                    options.pluginId
-                                ));
-                        let raster =
-                            vector && options.svgRaster
-                                ? nativeImage.createFromDataURL(
-                                      options.svgRaster
-                                  )
-                                : standard &&
-                                    standardImageFormat(source) &&
-                                    !vector
-                                  ? await decodeStandardImage(source)
-                                  : standard
-                                    ? nativeImage.createFromPath(source)
-                                    : undefined;
 
-                        if (
-                            raster &&
-                            !raster.isEmpty() &&
-                            options.colorScale &&
-                            !vector &&
-                            [".png", ".jpg", ".jpeg"].includes(extension)
-                        ) {
-                            const size = raster.getSize();
-                            const bytes = raster.toBitmap();
-                            const rgba = new Uint8ClampedArray(bytes);
-
-                            for (let i = 0; i < rgba.length; i += 4) {
-                                [rgba[i], rgba[i + 2]] = [
-                                    rgba[i + 2]!,
-                                    rgba[i]!
-                                ];
-                            }
-                            colorizePixels(rgba, options.colorScale);
-                            for (let i = 0; i < rgba.length; i += 4) {
-                                [rgba[i], rgba[i + 2]] = [
-                                    rgba[i + 2]!,
-                                    rgba[i]!
-                                ];
-                            }
-                            raster = nativeImage.createFromBitmap(
-                                Buffer.from(rgba),
-                                size
-                            );
-                        }
-
-                        if (
-                            raster &&
-                            !raster.isEmpty() &&
-                            [".png", ".jpg", ".jpeg"].includes(extension)
-                        ) {
-                            await writeFile(
-                                output,
-                                extension === ".png"
-                                    ? raster.toPNG()
-                                    : raster.toJPEG(95),
-                                { flag: "wx" }
-                            );
-                            return;
-                        }
-
-                        if (vector) {
-                            if (!raster || raster.isEmpty()) {
+                            return result.canceled
+                                ? null
+                                : (result.filePath ?? null);
+                        },
+                        async (source, output) => {
+                            if (videoFormat(source)) {
                                 throw new Error(
-                                    "Unable to rasterize the SVG for export."
+                                    "Video Save preserves the original container. Use Capture Frame to export a PNG; video conversion is not supported."
+                                );
+                            }
+                            const extension = path
+                                .extname(output)
+                                .toLowerCase();
+                            const vector = options.pluginId === "nova.vector";
+                            const standard =
+                                !options.sourceValues &&
+                                (!options.pluginId ||
+                                    ["nova.raster", "nova.vector"].includes(
+                                        options.pluginId
+                                    ));
+                            let raster =
+                                vector && options.svgRaster
+                                    ? nativeImage.createFromDataURL(
+                                          options.svgRaster
+                                      )
+                                    : standard &&
+                                        standardImageFormat(source) &&
+                                        !vector
+                                      ? await decodeStandardImage(source)
+                                      : standard
+                                        ? nativeImage.createFromPath(source)
+                                        : undefined;
+
+                            if (
+                                raster &&
+                                !raster.isEmpty() &&
+                                options.colorScale &&
+                                !vector &&
+                                [".png", ".jpg", ".jpeg"].includes(extension)
+                            ) {
+                                const size = raster.getSize();
+                                const bytes = raster.toBitmap();
+                                const rgba = new Uint8ClampedArray(bytes);
+
+                                for (let i = 0; i < rgba.length; i += 4) {
+                                    [rgba[i], rgba[i + 2]] = [
+                                        rgba[i + 2]!,
+                                        rgba[i]!
+                                    ];
+                                }
+                                colorizePixels(rgba, options.colorScale);
+                                for (let i = 0; i < rgba.length; i += 4) {
+                                    [rgba[i], rgba[i + 2]] = [
+                                        rgba[i + 2]!,
+                                        rgba[i]!
+                                    ];
+                                }
+                                raster = nativeImage.createFromBitmap(
+                                    Buffer.from(rgba),
+                                    size
                                 );
                             }
 
-                            const intermediate = `${output}.png`;
+                            if (
+                                raster &&
+                                !raster.isEmpty() &&
+                                [".png", ".jpg", ".jpeg"].includes(extension)
+                            ) {
+                                await writeFile(
+                                    output,
+                                    extension === ".png"
+                                        ? raster.toPNG()
+                                        : raster.toJPEG(95),
+                                    { flag: "wx" }
+                                );
+                                return;
+                            }
 
-                            try {
-                                await writeFile(intermediate, raster.toPNG(), {
-                                    flag: "wx"
-                                });
+                            if (vector) {
+                                if (!raster || raster.isEmpty()) {
+                                    throw new Error(
+                                        "Unable to rasterize the SVG for export."
+                                    );
+                                }
+
+                                const intermediate = `${output}.png`;
+
+                                try {
+                                    await writeFile(
+                                        intermediate,
+                                        raster.toPNG(),
+                                        {
+                                            flag: "wx"
+                                        }
+                                    );
+                                    await imagePlugins.exportRaster(
+                                        intermediate,
+                                        output
+                                    );
+                                } finally {
+                                    await rm(intermediate, { force: true });
+                                }
+                            } else {
                                 await imagePlugins.exportRaster(
-                                    intermediate,
-                                    output
+                                    source,
+                                    output,
+                                    options.scaling,
+                                    options.colorScale,
+                                    options.rasterBand
                                 );
-                            } finally {
-                                await rm(intermediate, { force: true });
                             }
-                        } else {
-                            await imagePlugins.exportRaster(
-                                source,
-                                output,
-                                options.scaling,
-                                options.colorScale,
-                                options.rasterBand
-                            );
+                        },
+                        !!options.colorScale
+                    )
+                    .then(async saved => {
+                        if (saved) {
+                            await processingChains.copy(filePath, saved);
                         }
-                    },
-                    !!options.colorScale
-                )
+                        return saved;
+                    })
             )
     );
     mainWindow.webContents.ipc.handle(
