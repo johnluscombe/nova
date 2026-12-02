@@ -31,6 +31,11 @@ To exercise ZIP import, ZIP a complete ENVI pair or UAVSAR annotation and its
 referenced rasters. Scenario files are workspace databases,
 not image formats: create one locally so its source paths match your checkout.
 
+## JPEG 2000
+
+See [JPEG 2000 examples](jpeg2000/README.md) for RGB, lossy, georeferenced
+16-bit, and raw-codestream inputs handled by the built-in Raster plugin.
+
 ## Raster and vector patterns
 
 `raster/color-pattern.png` and `.jpg` show matching RGB patterns;

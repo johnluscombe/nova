@@ -116,7 +116,7 @@ Drag a `.scenario` file into Nova to open it, or drop images into an open scenar
 to create image widgets. Multiple images can be dropped together. When dropping
 a scenario and images together, Nova opens the scenario first.
 
-Bundled plugins support JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, SVG, and TIFF (`.tif`/`.tiff`). Install Capella Reader for native Capella products. Install NISAR Reader for NISAR HDF5 products. Install NASA Airborne SAR Reader for UAVSAR. Install NGA Imagery Reader for SICD/SIDD-in-NITF, CPHD phase history, and CRSD receive signals.
+Bundled plugins support JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, SVG, TIFF (`.tif`/`.tiff`), and JPEG 2000 (`.jp2`/`.j2k`/`.j2c`/`.jpc`). Install Capella Reader for native Capella products. Install NISAR Reader for NISAR HDF5 products. Install NASA Airborne SAR Reader for UAVSAR. Install NGA Imagery Reader for SICD/SIDD-in-NITF, CPHD phase history, and CRSD receive signals.
 See [image plugins](docs/image-plugins.md), [Raster/TIFF setup](docs/raster-plugin.md),
 and [Scientific Imagery setup](docs/scientific-imagery-plugin.md).
 The Settings dialog configures the percentiles displayed in Statistics.

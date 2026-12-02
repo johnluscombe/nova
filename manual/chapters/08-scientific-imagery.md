@@ -1,6 +1,6 @@
 # Scientific imagery
 
-Raster ships with Nova and supports TIFF and ENVI. Capella requires the optional Capella Reader.
+Raster ships with Nova and supports TIFF, JPEG 2000, and ENVI. Capella requires the optional Capella Reader.
 Install NGA Imagery Reader for SICD, SIDD, CPHD, and CRSD, NASA Airborne SAR Reader for UAVSAR, or NISAR Reader for NISAR HDF5 products.
 The controls below appear according to the installed reader’s capabilities.
 
@@ -267,3 +267,17 @@ this limit. Missing positions or times are never replaced with invented geometry
 The sample-axis menu offers **Sample index** and **Frequency** (FX) or **Relative
 arrival time** (TOA) when the sample mapping is uniform across vectors. This
 switches coordinates only; it does not convert between signal domains.
+
+## JPEG 2000
+
+Raster opens `.jp2` images and raw `.j2k`, `.j2c`, or `.jpc` codestreams using
+Nova's bundled Python runtime. No optional reader plugin is needed. Byte RGB/RGBA
+inputs show their colors and transparency; use **Metadata → JPEG 2000 view** to
+switch to a numerical source band. Higher-bit-depth images retain original
+values for inspection and analysis. Georeferenced products offer map axes when
+their affine coordinates are supported.
+
+Save preserves standalone native files unchanged or exports the selected display
+view to an existing raster format. Crops produce lossless GeoTIFFs. Creating new
+JPEG 2000 encodings, JPX compositions, and motion JPEG 2000 are not supported.
+Try the fixtures under `examples/data/jpeg2000/`.

@@ -1,18 +1,19 @@
 # Raster plugin
 
-The bundled `nova.raster` plugin owns JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, ordinary TIFF (`.tif`/`.tiff`), and ENVI.
-Install the optional [Capella Reader](capella-plugin.md) for native Capella
+The bundled `nova.raster` plugin owns JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, ordinary TIFF (`.tif`/`.tiff`), JPEG 2000, and ENVI.
+Install the optional [Capella Reader](../../nova-capella-reader/docs/capella.md) for native Capella
 TIFF interpretation.
 Its Python readers live in `src-electron/electron-assets/plugins/raster/backend/readers/`:
 `tiff.py` handles ordinary TIFF, `geotiff.py` handles georeferenced TIFF, and
-`envi.py` handles ENVI header/data pairs. GeoTIFF and ENVI use windowed reads
+`envi.py` handles ENVI header/data pairs; `jpeg2000.py` handles JP2 containers
+and raw JPEG 2000 codestreams. These numerical readers use windowed reads
 through Rasterio/GDAL. The shared worker loads the readers when needed.
 
 Shared Python format names and labels live in `raster/backend/constants.py`; the
 TypeScript entry point's numerical format extensions live in `raster/index.ts`.
 
 These images use the **Image** ribbon tab. Controls follow image capabilities:
-TIFF and ENVI provide numerical source samples and scientific analysis controls.
+TIFF, JPEG 2000, and ENVI provide numerical source samples and scientific analysis controls.
 Standard images use the ordinary editor: eyedropper, zoom, crop, rotate/flip, and
 Adjust. Standard-image import, inspection, crop, rotation, adjustments, and PNG/JPEG
 export require no Python. GIF and animated WebP/AVIF inputs open as a still image
@@ -179,3 +180,38 @@ TIFF color limits use original source values, including 16-bit and floating-poin
 intensities. Raster exports apply those values and the selected palette rather
 than recoloring an already stretched preview. Native TIFF saves preserve source
 bytes. Crop preserves source samples and supported TIFF georeferencing tags.
+
+## JPEG 2000
+
+The built-in Raster plugin opens `.jp2` containers and raw `.j2k`, `.j2c`, and
+`.jpc` codestreams through Rasterio's JP2OpenJPEG driver. Nova's packaged Python
+runtime verifies this driver; no additional reader plugin is required. Custom
+Python interpreters must provide a Rasterio build with that driver.
+
+Lossy and lossless inputs are supported. Byte RGB/RGBA images initially show a
+color composite, preserving transparency. **Metadata → JPEG 2000 view** selects
+the composite or individual source bands. Higher-bit-depth and other multiband
+images use numerical band views to preserve source precision. Statistics, pixel
+values, slices, regions, numerical exports, and display color scales use the
+selected view. RGB composite measurements use luminance.
+
+Embedded map coordinates are exposed through the existing axes controls when
+the source has a supported affine CRS. Raw codestreams without georeferencing
+use pixel indices. Raw metadata includes driver information, tags, band types,
+color interpretation, and coordinate definitions without loading all samples.
+
+Save can copy a standalone native file unchanged, or export its selected display
+view as PNG/JPEG/TIFF/BMP/WebP. Raw codestream suffixes are interchangeable for
+native copies. Nova does not currently encode new JPEG 2000 products or convert
+between JP2 containers and raw codestreams. Source files with required sidecars
+are restricted to display exports by the normal companion-file save policy.
+Crops preserve all source bands and supported coordinates in a lossless GeoTIFF.
+
+This is support for the tested single-image JPEG 2000 workflows, not a claim of
+full JPEG 2000 specification compliance. JPX compositions, multiple codestream
+selection, and motion JPEG 2000 are not exposed.
+
+[Examples](../examples/data/jpeg2000/README.md) include lossless RGB, lossy RGB,
+16-bit georeferenced data, and a raw codestream. Run
+`python tests/unit/python/jpeg2000-reader.test.py` in the configured environment
+for source precision, color, alpha, metadata, limits, exports, and crop checks.

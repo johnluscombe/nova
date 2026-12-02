@@ -95,7 +95,8 @@ export class ImageSaver {
         }
         const sameEncoding = [
             [".jpg", ".jpeg"],
-            [".tif", ".tiff"]
+            [".tif", ".tiff"],
+            [".j2k", ".j2c", ".jpc"]
         ].some(
             extensions =>
                 extensions.includes(extension) &&

@@ -31,6 +31,8 @@ class GeoTiffReader:
 
     sample_kind = "detected"
 
+    format_name = FORMAT_GEOTIFF
+
     reader_type = FORMAT_TIFF
 
     def __init__(
@@ -55,7 +57,7 @@ class GeoTiffReader:
         self.dataset = rasterio.open(
             file_path, **({"driver": driver} if driver else {})
         )
-        format_name = FORMAT_ENVI if driver == FORMAT_ENVI else FORMAT_GEOTIFF
+        format_name = FORMAT_ENVI if driver == FORMAT_ENVI else self.format_name
 
         try:
             if (
@@ -120,7 +122,9 @@ class GeoTiffReader:
             self.dataset.width
         )
         if row_step < 1 or column_step < 1:
-            raise ValueError("GeoTIFF source reads require positive strides")
+            raise ValueError(
+                f"{self.format_name} source reads require positive strides"
+            )
 
         row_indices = range(row_start, row_stop, row_step)
         column_indices = range(column_start, column_stop, column_step)
@@ -243,7 +247,7 @@ class GeoTiffReader:
         )
 
         info = {
-            "Format": FORMAT_GEOTIFF,
+            "Format": self.format_name,
             "Pixel type": data.dtypes[band - 1],
             "Band": band,
             "Band count": data.count,
@@ -263,7 +267,7 @@ class GeoTiffReader:
             "Values": "Stored source samples (scale/offset not applied)",
             "Tiled": data.profile.get("tiled", False),
             "Storage layout": data.tags(ns="IMAGE_STRUCTURE").get(
-                "LAYOUT", FORMAT_GEOTIFF
+                "LAYOUT", self.format_name
             ),
             "Overviews": overview_description,
         }
@@ -299,7 +303,10 @@ class GeoTiffReader:
         window = Window(left, top, width, height)
         profile = data.profile.copy()
         profile.update(
-            width=width, height=height, transform=data.window_transform(window)
+            driver="GTiff",
+            width=width,
+            height=height,
+            transform=data.window_transform(window),
         )
         # Source tile dimensions can exceed a tiny crop; use bounded strips instead.
         profile.update(compress="deflate", BIGTIFF="IF_SAFER")

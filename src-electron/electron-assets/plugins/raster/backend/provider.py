@@ -32,11 +32,17 @@ def matches(file_path: str) -> bool:
     ):
         return True
     with open(file_path, "rb") as source:
-        return source.read(4) in (
-            b"II*\x00",
-            b"MM\x00*",
-            b"II+\x00",
-            b"MM\x00+",
+        header = source.read(12)
+        return (
+            header[:4]
+            in (
+                b"II*\x00",
+                b"MM\x00*",
+                b"II+\x00",
+                b"MM\x00+",
+            )
+            or header == b"\x00\x00\x00\x0cjP  \r\n\x87\n"
+            or header[:4] == b"\xff\x4f\xff\x51"
         )
 
 
@@ -52,6 +58,21 @@ def open_reader(file_path: str, band: int, max_pixels: int) -> Any:
     from raster.backend.readers.envi import EnviReader
     from raster.backend.readers.geotiff import open_geotiff
 
+    from raster.backend.readers.jpeg2000 import EXTENSIONS, Jpeg2000Reader
+
+    if Path(file_path).suffix.lower() in EXTENSIONS:
+        from source_adapter import SourceAdapter
+        from raster.backend.readers.raster_crop import crop_tiff
+
+        reader = Jpeg2000Reader(file_path, max_pixels, band)
+        return SourceAdapter(
+            reader,
+            sample_kind="detected",
+            crop_extension=".tiff",
+            crop=lambda output, left, top, width, height: crop_tiff(
+                reader, output, left, top, width, height, tiff.tiff_decode_guard
+            ),
+        )
     if Path(file_path).suffix.lower() not in (".tif", ".tiff"):
         return tiff.adapt_reader(EnviReader(file_path, max_pixels, band))
     return tiff.adapt_reader(
@@ -66,6 +87,14 @@ def raw_metadata(file_path: str) -> dict:
     Args:
         file_path: Local source product.
     """
+    from raster.backend.readers.jpeg2000 import (
+        EXTENSIONS,
+        raw_metadata as jpeg_metadata,
+    )
+
+    if Path(file_path).suffix.lower() in EXTENSIONS:
+        return jpeg_metadata(file_path)
+
     from PIL import Image, ExifTags
     from metadata_json import document
     from raster.backend.readers.tiff import tiff_decode_guard

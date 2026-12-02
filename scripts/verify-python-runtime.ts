@@ -78,7 +78,7 @@ try {
         python,
         [
             "-c",
-            "import sys, pathlib, rasterio, numpy, PIL; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (rasterio,numpy,PIL)); print('Private dependencies verified inside relocated runtime')",
+            "import sys, pathlib, rasterio, numpy, PIL; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (rasterio,numpy,PIL)); print('Private dependencies verified inside relocated runtime')\nwith rasterio.Env() as env:\n    assert 'JP2OpenJPEG' in env.drivers(), 'JPEG 2000 decoder is missing'",
             runtime
         ],
         { env, cwd: temporary, stdio: "inherit" }
@@ -87,7 +87,10 @@ try {
         "geotiff/synthetic-geotiff.tif",
         "geotiff/synthetic-cog.tif",
         "envi/envi-demo.hdr",
-        "raster/intensity-16bit.tif"
+        "raster/intensity-16bit.tif",
+        "jpeg2000/rgb.jp2",
+        "jpeg2000/georeferenced-uint16.jp2",
+        "jpeg2000/raw.j2k"
     ]) {
         const output = execFileSync(
             python,

@@ -26,6 +26,10 @@ const PNG_DATA_URL_PREFIX = "data:image/png;base64,";
 const NUMERICAL_RASTER_EXTENSIONS: readonly string[] = [
     ".tif",
     ".tiff",
+    ".jp2",
+    ".j2k",
+    ".j2c",
+    ".jpc",
     ".hdr",
     ".dat",
     ".img",
