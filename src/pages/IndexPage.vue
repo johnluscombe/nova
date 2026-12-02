@@ -46,6 +46,7 @@
             @edit-image="workspace?.editImage($event)"
             @transform="workspace?.transformImage($event)"
             @scaling="workspace?.setScaling($event)" />
+        <DataImportDialog />
         <SettingsDialog v-model="settingsOpen" :plugin-status="pluginStatus" />
         <AboutDialog v-model="aboutOpen" />
         <PluginProgressDialog
@@ -156,6 +157,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import ScenarioRibbon from "@/components/application/ScenarioRibbon.vue";
+import DataImportDialog from "@/components/data-import/DataImportDialog.vue";
 import SettingsDialog from "@/components/application/SettingsDialog.vue";
 import PluginProgressDialog from "@/components/application/PluginProgressDialog.vue";
 import ProcessingChain from "@/components/workspace/ProcessingChain.vue";

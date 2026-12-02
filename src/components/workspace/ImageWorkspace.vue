@@ -1453,6 +1453,13 @@ function snapshot(): SavedImageWindow[] {
         .filter(widget => widget.image.pluginId && !widget.graph)
         .map(widget => ({
             id: widget.id,
+            ...(widget.image.sourceConfiguration
+                ? {
+                      sourceConfiguration: JSON.parse(
+                          JSON.stringify(widget.image.sourceConfiguration)
+                      )
+                  }
+                : {}),
             ...(widget.image.axisSelection
                 ? { axisSelection: { ...widget.image.axisSelection } }
                 : {}),

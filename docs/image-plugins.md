@@ -905,3 +905,12 @@ itself. The reader owns format parsing and path-association rules.
 Set `supportsNativeSave: false` in the opened image result when copying one file
 would detach the product from its companions. Nova offers visual raster export
 instead of native-copy formats and enforces that capability during Save.
+
+### Configured source descriptors
+
+An image result can provide `sourcePath` for the original file represented by a
+small descriptor. The host uses that original for names and filesystem metadata,
+while operations continue targeting the opened descriptor path. A bounded JSON
+`sourceConfiguration` can persist the interpretation with a scenario. It must
+contain settings, never sample arrays. The built-in data importer uses these
+fields to restore configured numeric sources without another dialog.

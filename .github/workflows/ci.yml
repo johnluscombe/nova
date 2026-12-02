@@ -71,6 +71,7 @@ jobs:
                   python tests/unit/python/tiff-reader.test.py
                   python tests/unit/python/geotiff-reader.test.py
                   python tests/unit/python/jpeg2000-reader.test.py
+                  python tests/unit/python/data-import.test.py
                   python tests/unit/python/envi-reader.test.py
                   python tests/unit/python/nisar-reader.test.py
                   python tests/unit/python/nisar-insar-reader.test.py

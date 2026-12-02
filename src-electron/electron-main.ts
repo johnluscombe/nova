@@ -27,6 +27,8 @@ import {
     enviExtensions
 } from "./image-save";
 import { randomUUID } from "node:crypto";
+import { DataImporter } from "./data-import";
+import { isDataImportConfiguration } from "../src/types/data-import";
 import { prepareImport, readMetadata } from "./image-import";
 import type { ImageImportUpdate } from "../src/types/image-import";
 import type { ImageInfo } from "../src/types/image";
@@ -257,6 +259,29 @@ async function createWindow() {
     );
 
     await imagePlugins.reload();
+    const dataImporter = new DataImporter(
+        path.join(app.getPath("userData"), "imports/data"),
+        imagePlugins,
+        request => mainWindow.webContents.send("data-import:request", request)
+    );
+    mainWindow.once("closed", () => dataImporter.cancel());
+    mainWindow.webContents.on(
+        "did-start-navigation",
+        (_event, _url, inPlace, mainFrame) => {
+            if (mainFrame && !inPlace) {
+                dataImporter.cancel();
+            }
+        }
+    );
+    mainWindow.webContents.ipc.handle(
+        "data-import:inspect",
+        (_event, id: string, options?: unknown, preview = false) =>
+            dataImporter.inspect(id, options, preview)
+    );
+    mainWindow.webContents.ipc.handle(
+        "data-import:answer",
+        (_event, id: string, config: unknown) => dataImporter.answer(id, config)
+    );
 
     // Serialize document actions, including native dialogs and asynchronous backups.
     let numericalExport: AbortController | undefined;
@@ -348,7 +373,11 @@ async function createWindow() {
                 ...saved,
                 loading: true,
                 image: {
-                    name: path.basename(saved.path),
+                    name: path.basename(
+                        isDataImportConfiguration(saved.sourceConfiguration)
+                            ? saved.sourceConfiguration.source
+                            : saved.path
+                    ),
                     path: saved.path,
                     pluginId: saved.pluginId,
                     pluginName: saved.pluginId,
@@ -375,8 +404,15 @@ async function createWindow() {
                 let update;
 
                 try {
+                    const sourcePath = isDataImportConfiguration(
+                        saved.sourceConfiguration
+                    )
+                        ? await dataImporter.materialize(
+                              saved.sourceConfiguration
+                          )
+                        : saved.path;
                     const image = await imagePlugins.open(
-                        saved.path,
+                        sourcePath,
                         saved.pluginId,
                         saved.scaling,
                         saved.colorScale,
@@ -820,6 +856,11 @@ async function createWindow() {
                     .save(
                         filePath,
                         async suggestedPath => {
+                            const originalSource =
+                                imagePlugins.originalSourcePath(
+                                    filePath,
+                                    options.pluginId
+                                );
                             const extension = path
                                 .extname(filePath)
                                 .slice(1)
@@ -848,8 +889,8 @@ async function createWindow() {
                                         : "Save Image",
                                     defaultPath: pairedSource
                                         ? path.join(
-                                              path.dirname(filePath),
-                                              `${path.parse(filePath).name}.png`
+                                              path.dirname(originalSource),
+                                              `${path.parse(originalSource).name}.png`
                                           )
                                         : suggestedPath,
                                     filters: videoFormat(filePath)
@@ -1380,9 +1421,22 @@ async function createWindow() {
                 };
 
                 for (const [index, entry] of batch.entries.entries()) {
+                    const originalPath = entry.filePath;
+                    let importedBand: number | undefined;
+                    if (await dataImporter.needsConfiguration(entry.filePath)) {
+                        const configuration = await dataImporter.request(
+                            entry.filePath
+                        );
+                        if (!configuration) {
+                            continue;
+                        }
+                        entry.filePath =
+                            await dataImporter.materialize(configuration);
+                        importedBand = dataImporter.initialBand(configuration);
+                    }
                     const key = `${index}:${entry.filePath}`;
                     const loading: ImageInfo = {
-                        name: path.basename(entry.filePath),
+                        name: path.basename(originalPath),
                         path: entry.filePath,
                         pluginId: "",
                         pluginName: "Loading…"
@@ -1396,7 +1450,7 @@ async function createWindow() {
                             undefined,
                             undefined,
                             undefined,
-                            undefined,
+                            importedBand,
                             percent =>
                                 mainWindow.webContents.send(
                                     "image:load-progress",
@@ -1465,12 +1519,25 @@ async function createWindow() {
                     pluginName: "Loading…"
                 });
 
+                let configuredPath = filePath;
+                let configuredBand: number | undefined;
+                if (await dataImporter.needsConfiguration(filePath)) {
+                    const configuration = await dataImporter.request(
+                        path.resolve(filePath)
+                    );
+                    if (!configuration) {
+                        return null;
+                    }
+                    configuredPath =
+                        await dataImporter.materialize(configuration);
+                    configuredBand = dataImporter.initialBand(configuration);
+                }
                 return imagePlugins.open(
-                    filePath,
+                    configuredPath,
                     undefined,
                     undefined,
                     undefined,
-                    undefined,
+                    configuredBand,
                     percent =>
                         mainWindow.webContents.send(
                             "image:load-progress",

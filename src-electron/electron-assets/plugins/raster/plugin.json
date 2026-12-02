@@ -27,7 +27,15 @@
         "bip",
         "bsq",
         "sli",
-        "envi"
+        "envi",
+        "npy",
+        "npz",
+        "mat",
+        "h5",
+        "hdf5",
+        "hdf",
+        "csv",
+        "novaarray"
     ],
     "parameters": {
         "python": "auto",

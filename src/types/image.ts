@@ -100,6 +100,24 @@ export interface ImagePluginStatus {
  * Source reads and file writes run through the main process.
  */
 export interface ImageAPI {
+    /** Receive an import configuration request; unsubscribe on component teardown. */
+    onDataImportRequest(
+        callback: (request: import("./data-import").DataImportRequest) => void
+    ): () => void;
+
+    /** Inspect a source, or request a bounded preview of proposed settings. */
+    inspectDataImport(
+        id: string,
+        options?: unknown,
+        preview?: boolean
+    ): Promise<unknown>;
+
+    /** Accept settings or cancel without creating an image window. */
+    answerDataImport(
+        id: string,
+        config: import("./data-import").DataImportConfiguration | null
+    ): Promise<void>;
+
     /** Read embedded source metadata on demand, independently of the display summary. */
     rawMetadata(
         filePath: string,

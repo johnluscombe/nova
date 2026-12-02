@@ -147,7 +147,7 @@ export async function preparePythonRuntime() {
             python,
             [
                 "-c",
-                "import rasterio, numpy, PIL\nwith rasterio.Env() as env:\n    assert 'JP2OpenJPEG' in env.drivers(), 'JPEG 2000 decoder is missing'\nprint('Bundled Python dependencies verified')"
+                "import rasterio, numpy, PIL, h5py, scipy\nwith rasterio.Env() as env:\n    assert 'JP2OpenJPEG' in env.drivers(), 'JPEG 2000 decoder is missing'\nprint('Bundled Python dependencies verified')"
             ],
             { stdio: "inherit", env }
         );

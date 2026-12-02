@@ -20,7 +20,9 @@
             <q-icon
                 :name="widget.image.media?.kind === 'video' ? 'movie' : 'image'"
                 size="16px" />
-            <span class="widget-title" :title="widget.image.path">
+            <span
+                class="widget-title"
+                :title="widget.image.sourcePath ?? widget.image.path">
                 {{ widget.image.name }}
             </span>
             <div
@@ -68,7 +70,9 @@
         <ClassificationBanner :marking="classification" scope="Product" />
         <div class="widget-body"><slot /></div>
         <ClassificationBanner :marking="classification" scope="Product" />
-        <div class="widget-status" :title="widget.image.path">
+        <div
+            class="widget-status"
+            :title="widget.image.sourcePath ?? widget.image.path">
             {{ widget.image.pluginName }}
             <span v-if="widget.image.width && widget.image.height">
                 · {{ widget.image.width }} ×

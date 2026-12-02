@@ -30,6 +30,19 @@ contextBridge.exposeInMainWorld("help", {
 } satisfies HelpAPI);
 
 contextBridge.exposeInMainWorld("images", {
+    onDataImportRequest: callback => {
+        const listener = (
+            _event: Electron.IpcRendererEvent,
+            request: import("../src/types/data-import").DataImportRequest
+        ) => callback(request);
+        ipcRenderer.on("data-import:request", listener);
+        return () =>
+            ipcRenderer.removeListener("data-import:request", listener);
+    },
+    inspectDataImport: (id, options, preview) =>
+        ipcRenderer.invoke("data-import:inspect", id, options, preview),
+    answerDataImport: (id, config) =>
+        ipcRenderer.invoke("data-import:answer", id, config),
     rawMetadata: (filePath, pluginId, band) =>
         ipcRenderer.invoke("image:raw-metadata", filePath, pluginId, band),
     onLoadProgress: callback => {

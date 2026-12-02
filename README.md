@@ -11,6 +11,11 @@ An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
 
 **Optional:** [NGA Imagery Reader](../nova-nga-imagery-reader/README.md) adds SICD, SIDD, CPHD, and CRSD; [NASA Airborne SAR Reader](../nova-nasa-airborne-sar-reader/README.md) adds UAVSAR; [NISAR Reader](../nova-nisar-reader/README.md) adds NISAR; [Capella Reader](../nova-capella-reader/README.md) adds native Capella products.
 
+The built-in [Data Import dialog](docs/data-import.md) also opens raw binary,
+NumPy (`.npy`/`.npz`), MATLAB (`.mat`), generic HDF5, and CSV data with explicit
+array, layout, dimension, and coordinate controls. Import settings persist in
+scenarios; original source data remains read-only.
+
 NISAR RSLC/GSLC imagery and GCOV diagonal backscatter layers are supported through
 the optional NISAR Reader, with saved frequency/polarization selection. See
 [NISAR support](docs/nisar-plugin.md) for setup, examples, and processing limits.

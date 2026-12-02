@@ -18,6 +18,8 @@ def matches(file_path: str) -> bool:
     Args:
         file_path: Local raster path.
     """
+    if Path(file_path).suffix.lower() == ".novaarray":
+        return True
     if Path(file_path).suffix.lower() in (
         ".hdr",
         ".dat",
@@ -55,6 +57,11 @@ def open_reader(file_path: str, band: int, max_pixels: int) -> Any:
         max_pixels: Maximum permitted source pixels, or zero for unlimited.
     """
     from raster.backend.readers import tiff
+
+    if Path(file_path).suffix.lower() == ".novaarray":
+        from raster.backend.data_import.reader import open_descriptor
+
+        return open_descriptor(file_path, band, max_pixels)
     from raster.backend.readers.envi import EnviReader
     from raster.backend.readers.geotiff import open_geotiff
 
@@ -87,6 +94,12 @@ def raw_metadata(file_path: str) -> dict:
     Args:
         file_path: Local source product.
     """
+    if Path(file_path).suffix.lower() == ".novaarray":
+        from raster.backend.data_import.reader import (
+            raw_metadata as array_metadata,
+        )
+
+        return array_metadata(file_path)
     from raster.backend.readers.jpeg2000 import (
         EXTENSIONS,
         raw_metadata as jpeg_metadata,

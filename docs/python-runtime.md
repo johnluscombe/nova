@@ -87,6 +87,6 @@ Python 3.12. Generated output, dependencies, caches, and the private Python runt
 are excluded. Ruff is a development dependency and is not shipped with Nova.
 
 NISAR is supplied by the optional NISAR Reader plugin, which declares its own
-h5py, NumPy, Pillow, and rasterio requirements. Base Nova does not ship h5py
-for this reader. With `python: "auto"`, the plugin Python service prepares those
+h5py, NumPy, Pillow, and rasterio requirements. Base Nova also includes h5py and SciPy for generic HDF5 and MATLAB data imports;
+NISAR-specific interpretation remains in the separately installed reader. With `python: "auto"`, the plugin Python service prepares those
 dependencies separately; an explicitly configured interpreter must provide them.

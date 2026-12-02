@@ -281,3 +281,24 @@ Save preserves standalone native files unchanged or exports the selected display
 view to an existing raster format. Crops produce lossless GeoTIFFs. Creating new
 JPEG 2000 encodings, JPX compositions, and motion JPEG 2000 are not supported.
 Try the fixtures under `examples/data/jpeg2000/`.
+
+## Import numerical data
+
+Add raw `.bin`/`.raw`/`.dat` files without ENVI headers, NumPy `.npy`/`.npz`,
+MATLAB `.mat`, generic HDF5, or CSV through Add Image or drag and drop. In Data
+Import, choose an array or dataset, assign rows and columns, and choose indices
+for remaining dimensions. Raw files additionally require sample type, byte
+order, layout, and header offset. CSV offers separator/header controls and named
+value/coordinate columns.
+
+Select Preview to verify values before choosing Open Data. Set axis labels,
+units, and regular coordinate mapping or select coordinate arrays. Complex
+arrays initially display amplitude; use Scaling to choose another quantity.
+Vectors open as one-row images and can be sliced into line graphs.
+
+Scenario files retain the import interpretation and restore it without asking
+again. Keep the original source available. Save exports a visual raster; use
+Numerical Export for NPZ/CSV quantities. No optional product reader is required.
+Dense numeric MATLAB variables are supported, including classic and v7.3
+storage; cells, structs, and sparse variables are excluded. Try the examples
+under `examples/data/numeric/`.

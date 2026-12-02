@@ -126,6 +126,8 @@ export class ImagePlugins {
         {
             productType?: string;
 
+            sourcePath?: string;
+
             width: number | undefined;
 
             height: number | undefined;
@@ -203,6 +205,90 @@ export class ImagePlugins {
         };
     }
 
+    /** Probe installed native readers before offering the generic data importer. */
+    async hasSpecializedReader(filePath: string): Promise<boolean> {
+        for (const { manifest, implementation } of this.plugins) {
+            if (
+                manifest.id === "nova.raster" ||
+                !implementation.canOpen ||
+                !manifest.extensions.includes(
+                    path.extname(filePath).slice(1).toLowerCase()
+                )
+            ) {
+                continue;
+            }
+            try {
+                if (
+                    await implementation.canOpen(
+                        filePath,
+                        manifest.parameters ?? {}
+                    )
+                ) {
+                    return true;
+                }
+            } catch {
+                /* A native reader rejecting a source does not prevent generic import. */
+            }
+        }
+        return false;
+    }
+
+    /** Run Raster's inspector without blocking its outstanding import question. */
+    async inspectData(
+        filePath: string,
+        configuration?: unknown,
+        signal?: AbortSignal
+    ): Promise<unknown> {
+        const manifest = this.plugins.find(
+            item => item.manifest.id === "nova.raster"
+        )?.manifest;
+        if (!manifest || !this.bundledDirectory) {
+            throw new Error(
+                "The built-in Raster data importer is unavailable."
+            );
+        }
+        const directory = path.join(this.bundledDirectory, "raster");
+        const runtime = this.pythonService.forPlugin(
+            manifest.id,
+            directory,
+            manifest.parameters ?? {}
+        );
+        try {
+            const result = await runtime.run(
+                "backend/data_import_worker.py",
+                [
+                    path.resolve(
+                        this.bundledDirectory,
+                        "../scientific/backend"
+                    ),
+                    filePath,
+                    JSON.stringify(configuration ?? null)
+                ],
+                {
+                    timeout: 120000,
+                    maxBuffer: 8 * 1024 * 1024,
+                    ...(signal ? { signal } : {})
+                }
+            );
+            return JSON.parse(result.stdout);
+        } catch (cause) {
+            if (signal?.aborted) {
+                throw new Error("Data import cancelled.");
+            }
+            const diagnostic = (cause as { stderr?: string }).stderr
+                ?.trim()
+                .split(/\r?\n/)
+                .filter(Boolean)
+                .at(-1);
+            throw new Error(
+                diagnostic?.slice(0, 2000) ||
+                    (cause instanceof Error
+                        ? cause.message
+                        : "Unable to inspect the source data.")
+            );
+        }
+    }
+
     /**
      * Resolve plugin-owned companion files within one import batch.
      *
@@ -245,6 +331,14 @@ export class ImagePlugins {
             }
         }
         return companions;
+    }
+
+    /** Resolve the original file represented by an opened source descriptor. */
+    originalSourcePath(filePath: string, pluginId?: string): string {
+        return (
+            this.openedImages.get(JSON.stringify([filePath, pluginId]))
+                ?.sourcePath ?? filePath
+        );
     }
 
     /**
@@ -1554,6 +1648,23 @@ export class ImagePlugins {
                     }
                 }
 
+                if (
+                    result.sourcePath !== undefined &&
+                    (typeof result.sourcePath !== "string" ||
+                        !path.isAbsolute(result.sourcePath))
+                ) {
+                    throw new Error("Invalid original source path.");
+                }
+                if (
+                    result.sourceConfiguration !== undefined &&
+                    (!result.sourceConfiguration ||
+                        typeof result.sourceConfiguration !== "object" ||
+                        Array.isArray(result.sourceConfiguration) ||
+                        JSON.stringify(result.sourceConfiguration).length >
+                            65536)
+                ) {
+                    throw new Error("Invalid source configuration.");
+                }
                 const info: ImageInfo = {
                     ...(result.media
                         ? {
@@ -1634,7 +1745,13 @@ export class ImagePlugins {
                     ...(result.metadata !== undefined
                         ? { metadata: result.metadata }
                         : {}),
-                    name: path.basename(filePath),
+                    ...(result.sourcePath
+                        ? { sourcePath: result.sourcePath }
+                        : {}),
+                    ...(result.sourceConfiguration
+                        ? { sourceConfiguration: result.sourceConfiguration }
+                        : {}),
+                    name: path.basename(result.sourcePath ?? filePath),
                     path: filePath,
                     pluginId: manifest.id,
                     pluginName: manifest.name,
@@ -1667,7 +1784,9 @@ export class ImagePlugins {
                 }
 
                 // These describe the opened file, including manifest files for multi-file products.
-                const file = await stat(filePath).catch(() => undefined);
+                const file = await stat(result.sourcePath ?? filePath).catch(
+                    () => undefined
+                );
                 if (file?.isFile()) {
                     info.metadata = {
                         ...info.metadata,
@@ -1689,6 +1808,7 @@ export class ImagePlugins {
                     throw new Error("Invalid plugin product type.");
                 }
                 const sourceState = {
+                    sourcePath: result.sourcePath ?? filePath,
                     supportsNativeSave: result.supportsNativeSave !== false,
                     ...(info.productType
                         ? { productType: info.productType }

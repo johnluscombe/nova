@@ -30,6 +30,9 @@ import type { ImageInfo } from "./image";
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
+    /** Persisted source interpretation; sample data remains in the original file. */
+    sourceConfiguration?: Record<string, unknown>;
+
     /** Per-window axis labels/coordinates; never a resampling instruction. */
     axisSelection?: AxisSelection;
 
@@ -124,6 +127,11 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
     for (const item of value) {
         if (
             !item ||
+            (item.sourceConfiguration !== undefined &&
+                (!item.sourceConfiguration ||
+                    typeof item.sourceConfiguration !== "object" ||
+                    Array.isArray(item.sourceConfiguration) ||
+                    JSON.stringify(item.sourceConfiguration).length > 65536)) ||
             (item.axisSelection !== undefined &&
                 !isAxisSelection(item.axisSelection)) ||
             (item.placement !== undefined && !isWindowRegion(item.placement)) ||

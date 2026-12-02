@@ -175,3 +175,15 @@ example through Electron and checks a known source value. See the
 [example matrix](../examples/data/README.md#sicd-sidd-cphd-and-crsd-variation-fixtures)
 for regeneration and remaining limitations. These tests establish compatibility
 with specific synthetic layouts, rather than full standard conformance.
+
+## Data Import
+
+`tests/unit/python/data-import.test.py` exercises source discovery, read-only
+raw byte layouts, array planes, classic/v7.3 MATLAB, HDF5 links, CSV parsing,
+coordinate vectors, complex values, and precision limits. Run it with the
+configured scientific Python interpreter.
+
+`tests/e2e/plugins/data-import.spec.ts` tests the shared dialog, source values,
+cancellation, visual export, and scenario restoration after deleting the
+disposable descriptor cache. Samples live in `examples/data/numeric/` and can
+be regenerated with `generate-numeric.py`.

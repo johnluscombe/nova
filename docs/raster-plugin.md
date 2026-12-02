@@ -1,6 +1,6 @@
 # Raster plugin
 
-The bundled `nova.raster` plugin owns JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, ordinary TIFF (`.tif`/`.tiff`), JPEG 2000, and ENVI.
+The bundled `nova.raster` plugin owns JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, ordinary TIFF (`.tif`/`.tiff`), JPEG 2000, ENVI, and configured numeric data imports.
 Install the optional [Capella Reader](../../nova-capella-reader/docs/capella.md) for native Capella
 TIFF interpretation.
 Its Python readers live in `src-electron/electron-assets/plugins/raster/backend/readers/`:
@@ -215,3 +215,12 @@ selection, and motion JPEG 2000 are not exposed.
 16-bit georeferenced data, and a raw codestream. Run
 `python tests/unit/python/jpeg2000-reader.test.py` in the configured environment
 for source precision, color, alpha, metadata, limits, exports, and crop checks.
+
+## Common numerical data imports
+
+[Data Import](data-import.md) handles raw binary without ENVI headers, NPY/NPZ,
+dense MATLAB variables, generic HDF5 datasets, and CSV. It shares dimension,
+slice, coordinate, preview, and persistence controls across source types. These
+imports use the existing source-based analysis tools and visual/numerical
+exports. Original source files are read-only; scenario settings regenerate small
+internal descriptors as needed.

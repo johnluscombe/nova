@@ -36,6 +36,11 @@ not image formats: create one locally so its source paths match your checkout.
 See [JPEG 2000 examples](jpeg2000/README.md) for RGB, lossy, georeferenced
 16-bit, and raw-codestream inputs handled by the built-in Raster plugin.
 
+## Numerical data imports
+
+The [numeric examples](numeric/README.md) cover raw binary, NPY/NPZ, MATLAB,
+generic HDF5, and CSV, including complex arrays and multi-dimensional slices.
+
 ## Raster and vector patterns
 
 `raster/color-pattern.png` and `.jpg` show matching RGB patterns;

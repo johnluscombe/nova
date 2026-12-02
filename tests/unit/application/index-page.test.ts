@@ -99,6 +99,9 @@ beforeEach(() => {
     vi.clearAllMocks();
     activeScenario.value = null;
     imagesMock = {
+        onDataImportRequest: vi.fn(() => () => {}),
+        inspectDataImport: vi.fn(),
+        answerDataImport: vi.fn(),
         rawMetadata: vi.fn(),
         edit: vi.fn(),
         editorSource: vi.fn(),

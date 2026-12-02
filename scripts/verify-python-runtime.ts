@@ -78,11 +78,48 @@ try {
         python,
         [
             "-c",
-            "import sys, pathlib, rasterio, numpy, PIL; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (rasterio,numpy,PIL)); print('Private dependencies verified inside relocated runtime')\nwith rasterio.Env() as env:\n    assert 'JP2OpenJPEG' in env.drivers(), 'JPEG 2000 decoder is missing'",
+            "import sys, pathlib, rasterio, numpy, PIL, h5py, scipy; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (rasterio,numpy,PIL,h5py,scipy)); print('Private dependencies verified inside relocated runtime')\nwith rasterio.Env() as env:\n    assert 'JP2OpenJPEG' in env.drivers(), 'JPEG 2000 decoder is missing'",
             runtime
         ],
         { env, cwd: temporary, stdio: "inherit" }
     );
+    const dataWorker = path.resolve(
+        path.dirname(worker),
+        "../../plugins/raster/backend/data_import_worker.py"
+    );
+    for (const sample of [
+        "numeric/matrix.npy",
+        "numeric/arrays.npz",
+        "numeric/classic.mat",
+        "numeric/v73.mat",
+        "numeric/datasets.h5",
+        "numeric/columns.csv"
+    ]) {
+        const description = JSON.parse(
+            execFileSync(
+                python,
+                [
+                    dataWorker,
+                    path.dirname(worker),
+                    path.join(root, "examples/data", sample),
+                    "null"
+                ],
+                {
+                    env,
+                    cwd: temporary,
+                    encoding: "utf8",
+                    maxBuffer: 1024 * 1024
+                }
+            )
+        );
+        if (
+            !description.datasets?.some(
+                (dataset: { supported?: boolean }) => dataset.supported
+            )
+        ) {
+            throw new Error(`Runtime could not inspect ${sample}`);
+        }
+    }
     for (const sample of [
         "geotiff/synthetic-geotiff.tif",
         "geotiff/synthetic-cog.tif",
