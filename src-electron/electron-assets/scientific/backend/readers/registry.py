@@ -21,10 +21,9 @@ if str(PLUGIN_DIRECTORY) not in sys.path:
 
 
 def provider_directories() -> list[Path]:
-    """Return the product-family providers shipped with this installation."""
+    """List explicitly installed providers before bundled fallback decoders."""
 
     roots = [
-        PLUGIN_DIRECTORY,
         *(
             Path(item).resolve()
             for item in os.environ.get(
@@ -32,6 +31,7 @@ def provider_directories() -> list[Path]:
             ).split(os.pathsep)
             if item
         ),
+        PLUGIN_DIRECTORY,
     ]
     folders = []
     for root in roots:

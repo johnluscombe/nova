@@ -84,7 +84,6 @@ try {
         { env, cwd: temporary, stdio: "inherit" }
     );
     for (const sample of [
-        "capella/synthetic-capella-slc.tif",
         "geotiff/synthetic-geotiff.tif",
         "geotiff/synthetic-cog.tif",
         "envi/envi-demo.hdr",

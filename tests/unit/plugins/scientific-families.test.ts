@@ -7,7 +7,7 @@ import path from "node:path";
 import { ImagePlugins } from "../../../src-electron/image-plugins";
 
 /** Exercise real manifest discovery and toolkit initialization for every bundled family. */
-test("scientific families load independently with contextual tabs and selective processing handlers", async () => {
+test("bundled readers exclude optional scientific product families", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "nova-families-"));
     try {
         const host = new ImagePlugins(
@@ -17,10 +17,11 @@ test("scientific families load independently with contextual tabs and selective 
         const status = await host.reload();
         expect(status.errors).toEqual([]);
         const families = status.plugins.filter(plugin => plugin.imageTab);
-        expect(families).toHaveLength(1);
-        expect(new Set(families.map(plugin => plugin.id)).size).toBe(1);
-        expect(families.map(plugin => plugin.id).sort()).toEqual([
-            "nova.capella"
+        expect(families).toHaveLength(0);
+        expect(status.plugins.map(plugin => plugin.id).sort()).toEqual([
+            "nova.raster",
+            "nova.vector",
+            "nova.video"
         ]);
         expect(
             status.plugins.some(plugin =>
@@ -31,10 +32,6 @@ test("scientific families load independently with contextual tabs and selective 
                 )
             )
         ).toBe(false);
-        expect(
-            status.plugins.find(plugin => plugin.id === "nova.capella")
-                ?.imageTab
-        ).toBe("Capella");
         expect(
             status.plugins.some(plugin => plugin.name === "Scientific Imagery")
         ).toBe(false);

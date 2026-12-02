@@ -11,7 +11,6 @@ into Nova. Keep paired files and annotation-owned directories intact.
 
 | Folder      | Open                                                 | Demonstrates                                                               |
 | ----------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| `capella/`  | `synthetic-capella-{slc,gec,geo}.tif`                | Native complex and detected/geocoded TIFFs with embedded metadata          |
 | `geotiff/`  | Either `.tif`                                        | Multiband source values, coordinates, NoData; tiled TIFF and local COG     |
 | `envi/`     | `envi/envi-demo.hdr`                                 | Paired multiband data with georeferencing                                  |
 | `raster/`   | PNG, JPG, WebP, GIF, BMP, AVIF, ICO, or TIFF         | Standard images, an animated GIF still-frame example, and 16-bit intensity |
@@ -85,12 +84,11 @@ Regenerate the file using Python with the Raster requirements installed:
 python examples/data/geotiff/generate-geotiff.py
 ```
 
-## Native Capella SLC
+## Capella examples
 
-`capella/synthetic-capella-slc.tif` contains deterministic complex samples: at row
-2, column 3, the value is `4 + 4j`. Its metadata includes calibration factors that
-are deliberately left unapplied. This is a minimal synthetic fixture, not a
-vendor-certified product. See [Capella support](../../docs/capella-plugin.md).
+Capella examples and their generator moved into the optional
+[Capella Reader repository](../../../nova-capella-reader/examples/data/README.md).
+Install that reader for native product interpretation.
 
 ## UAVSAR examples
 

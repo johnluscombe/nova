@@ -1,7 +1,12 @@
 import { test, expect } from "../support/fixtures";
 
 // Production profiles do not install the optional reader used by other suites.
-test.use({ ngaReader: false, nasaReader: false, nisarReader: false });
+test.use({
+    ngaReader: false,
+    nasaReader: false,
+    nisarReader: false,
+    capellaReader: false
+});
 
 test("bundled readers exclude optional scientific formats until their plugins are installed", async ({
     application
@@ -10,7 +15,6 @@ test("bundled readers exclude optional scientific formats until their plugins ar
     const status = await page.evaluate(() => window.images!.plugins());
     expect(status.errors).toEqual([]);
     expect(status.plugins.map(plugin => plugin.id).sort()).toEqual([
-        "nova.capella",
         "nova.raster",
         "nova.vector",
         "nova.video"

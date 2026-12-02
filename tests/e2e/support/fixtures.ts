@@ -37,6 +37,9 @@ type ElectronFixtures = {
     /** Install the separately packaged NISAR reader for integration tests. */
     nisarReader: boolean;
 
+    /** Install the separately packaged Capella reader for integration tests. */
+    capellaReader: boolean;
+
     /** Test-only startup policy supplied by the isolated Electron entry. */
     classificationPolicy: ClassificationPolicy | undefined;
 
@@ -52,6 +55,7 @@ export const test = base.extend<ElectronFixtures>({
     ngaReader: [true, { option: true }],
     nasaReader: [true, { option: true }],
     nisarReader: [true, { option: true }],
+    capellaReader: [true, { option: true }],
     classificationPolicy: [undefined, { option: true }],
     profile: async (
         {
@@ -59,7 +63,8 @@ export const test = base.extend<ElectronFixtures>({
             classificationPolicy,
             ngaReader,
             nasaReader,
-            nisarReader
+            nisarReader,
+            capellaReader
         },
         use
     ) => {
@@ -81,6 +86,11 @@ export const test = base.extend<ElectronFixtures>({
                     nisarReader,
                     "nisar-reader",
                     process.env.NOVA_NISAR_TEST_PYTHON
+                ],
+                [
+                    capellaReader,
+                    "capella-reader",
+                    process.env.NOVA_CAPELLA_TEST_PYTHON
                 ]
             ] as const) {
                 if (!enabled) {

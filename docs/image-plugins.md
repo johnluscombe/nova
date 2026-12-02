@@ -4,8 +4,8 @@
 
 # Image plugins
 
-Nova ships Raster (JPG/PNG/TIFF/ENVI), Vector (SVG), Video, SICD, SIDD, CPHD, CRSD,
-Capella plugin. These load directly from application assets.
+Nova ships Raster (JPG/PNG/TIFF/ENVI), Vector (SVG), and Video
+plugins. These load directly from application assets.
 Add Image is disabled if no valid plugins load. The main process also rejects image opening without plugins.
 No built-in fallback reads or decodes image files.
 
@@ -99,16 +99,14 @@ assets in development and packaged builds; no first-run copy is needed.
 - `nova.vector`: SVG. Reads the file and returns a vector data URL (up to 16 MB),
   preserving sharpness when the image window is resized.
 
-- Bundled scientific family: `nova.capella`. It reuses the shared scientific
-  toolkit and private Python runtime. See
-  [scientific family organization](scientific-imagery-plugin.md).
-
 The optional [NGA Imagery Reader](../../nova-nga-imagery-reader/README.md) supplies
 SICD, SIDD, CPHD, and CRSD under `nova.nga-imagery-reader`.
 [NASA Airborne SAR Reader](../../nova-nasa-airborne-sar-reader/README.md) supplies
 UAVSAR under `nova.nasa-airborne-sar-reader`.
 [NISAR Reader](../../nova-nisar-reader/README.md) supplies NISAR HDF5 products
 under `nova.nisar-reader`.
+[Capella Reader](../../nova-capella-reader/README.md) supplies native Capella
+TIFF products under `nova.capella-reader`.
 
 `examples/plugins/raster/` remains a reference for user plugins.
 

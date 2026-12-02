@@ -8,7 +8,7 @@ test("integration profile loads bundled readers and separately installed reader 
 
     expect(status.errors).toEqual([]);
     expect(status.plugins.map(plugin => plugin.id).sort()).toEqual([
-        "nova.capella",
+        "nova.capella-reader",
         "nova.nasa-airborne-sar-reader",
         "nova.nga-imagery-reader",
         "nova.nisar-reader",

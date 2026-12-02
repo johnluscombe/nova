@@ -40,7 +40,6 @@ class ReaderType(StringEnum):
     SICD = "SICD"
     CPHD = "CPHD"
     CRSD = "CRSD"
-    NATIVE_SLC = "NATIVE_SLC"
 
 
 class RasterEncoder(StringEnum):

@@ -1,7 +1,8 @@
 # Raster plugin
 
 The bundled `nova.raster` plugin owns JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, ordinary TIFF (`.tif`/`.tiff`), and ENVI.
-Recognized native Capella TIFFs use the [Capella plugin](capella-plugin.md).
+Install the optional [Capella Reader](capella-plugin.md) for native Capella
+TIFF interpretation.
 Its Python readers live in `src-electron/electron-assets/plugins/raster/backend/readers/`:
 `tiff.py` handles ordinary TIFF, `geotiff.py` handles georeferenced TIFF, and
 `envi.py` handles ENVI header/data pairs. GeoTIFF and ENVI use windowed reads

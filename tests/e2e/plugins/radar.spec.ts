@@ -1150,7 +1150,10 @@ for (const [vendor, extension, generator, writer] of [
             "-B",
             "-c",
             "import runpy,sys; runpy.run_path(sys.argv[1])[sys.argv[2]](sys.argv[3],width=8,height=4)",
-            path.resolve("examples/data", generator!),
+            path.resolve(
+                "node_modules/@nova/capella-reader/examples/data",
+                generator!
+            ),
             writer!,
             source
         ]);
@@ -1185,7 +1188,13 @@ for (const [vendor, extension, generator, writer] of [
         expect(
             await page.evaluate(
                 source =>
-                    window.images!.pixel(source, "nova.capella", 2, 3, "real"),
+                    window.images!.pixel(
+                        source,
+                        "nova.capella-reader",
+                        2,
+                        3,
+                        "real"
+                    ),
                 source
             )
         ).toMatchObject({ value: 4 });
@@ -1195,7 +1204,7 @@ for (const [vendor, extension, generator, writer] of [
                     source =>
                         window.images!.slice(
                             source,
-                            "nova.capella",
+                            "nova.capella-reader",
                             "horizontal",
                             2,
                             "imaginary"

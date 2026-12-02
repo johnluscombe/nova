@@ -46,7 +46,8 @@ for (const consumer of [
     path.resolve(root, "../nova-sar-processing"),
     path.resolve(root, "../nova-nga-imagery-reader"),
     path.resolve(root, "../nova-nasa-airborne-sar-reader"),
-    path.resolve(root, "../nova-nisar-reader")
+    path.resolve(root, "../nova-nisar-reader"),
+    path.resolve(root, "../nova-capella-reader")
 ]) {
     const packagePath = path.join(consumer, "package.json");
     if (!existsSync(packagePath)) {

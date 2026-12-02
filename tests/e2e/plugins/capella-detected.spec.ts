@@ -11,7 +11,10 @@ for (const kind of ["GEC", "GEO"]) {
         profile
     }) => {
         const name = `synthetic-capella-${kind.toLowerCase()}.tif`;
-        const source = path.resolve("examples/data/capella", name);
+        const source = path.resolve(
+            "node_modules/@nova/capella-reader/examples/data/capella",
+            name
+        );
         let input = source;
 
         if (kind === "GEC") {

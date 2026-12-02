@@ -1,10 +1,12 @@
 # Scientific product-family plugins and shared toolkit
 
-Nova bundles the Capella reader, alongside Raster, SVG, and Video.
+Nova bundles Raster, SVG, and Video. Scientific product-family readers are
+installed separately.
 SICD, SIDD, CPHD, and CRSD are provided by the separately installed
 [NGA Imagery Reader](../../nova-nga-imagery-reader/README.md), ID
 `nova.nga-imagery-reader`. The format-specific behavior described below requires
 that reader. Its code, requirements, examples, and reader tests live in its own repo.
+Capella is provided by [Capella Reader](../../nova-capella-reader/README.md).
 NISAR is provided by [NISAR Reader](../../nova-nisar-reader/README.md).
 UAVSAR is provided by the separate [NASA Airborne SAR Reader](../../nova-nasa-airborne-sar-reader/README.md).
 
@@ -30,7 +32,7 @@ SICD/SIDD JSON sidecar parsers also live with their owning plugins. See the
 ## Family organization
 
 ```text
-electron-assets/
+nova/src-electron/electron-assets/
   scientific/
     family.ts                    # Shared family adapter
     index.ts                     # Python worker client
@@ -38,14 +40,14 @@ electron-assets/
       reader.py                  # Worker command dispatch
       readers/registry.py        # Installed provider discovery
       contracts.py               # Shared source/data contracts
-      ribbon/                    # Shared processing workflows
-  plugins/
-    capella/
-      plugin.json                # nova.capella
-      index.ts                   # Initialize through the host toolkit service
-      backend/
-        provider.py              # matches() and open_reader()
-        readers/capella.py        # Family implementation
+  plugins/raster/                # Bundled general raster provider
+
+nova-capella-reader/
+  plugin.json                    # nova.capella-reader
+  src/index.ts                   # External entry using injected services
+  backend/
+    provider.py                  # Product recognition and source adaptation
+    readers/native_slc.py        # Plugin-owned complex TIFF implementation
 ```
 
 A provider recognizes its product contents and opens one selected measurement.
@@ -304,8 +306,8 @@ fixture alone cannot be opened as an image because it contains no signal arrays.
 
 ## Capella imagery
 
-Capella complex SLC and detected/geocoded GEC/GEO TIFF products use the bundled
-Capella plugin. See [supported layouts and limitations](capella-plugin.md).
+Capella complex SLC and detected/geocoded GEC/GEO TIFF products use the optional
+Capella Reader plugin. See [supported layouts and limitations](capella-plugin.md).
 
 ## UAVSAR PolSAR
 

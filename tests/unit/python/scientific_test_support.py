@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[3]
 NGA_ROOT = ROOT / "node_modules/@nova/nga-imagery-reader"
 NASA_ROOT = ROOT / "node_modules/@nova/nasa-airborne-sar-reader"
 NISAR_ROOT = ROOT / "node_modules/@nova/nisar-reader"
+CAPELLA_ROOT = ROOT / "node_modules/@nova/capella-reader"
+sys.path.insert(0, str(CAPELLA_ROOT / "tests/python"))
 sys.path.insert(0, str(NISAR_ROOT / "tests/python"))
 sys.path.insert(0, str(NGA_ROOT / "tests/python"))
 sys.path.insert(0, str(NASA_ROOT / "tests/python"))
@@ -18,7 +20,8 @@ os.environ.setdefault(
 os.environ.setdefault(
     "NOVA_SCIENTIFIC_PLUGIN_DIRECTORIES",
     os.pathsep.join(
-        str(root / "dist") for root in (NGA_ROOT, NASA_ROOT, NISAR_ROOT)
+        str(root / "dist")
+        for root in (NGA_ROOT, NASA_ROOT, NISAR_ROOT, CAPELLA_ROOT)
     ),
 )
 
@@ -32,6 +35,7 @@ def family_root(family: str) -> Path:
         "crsd": NGA_ROOT,
         "uavsar": NASA_ROOT,
         "nisar": NISAR_ROOT,
+        "capella": CAPELLA_ROOT,
     }
     return optional.get(family, ROOT)
 

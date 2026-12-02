@@ -1,19 +1,19 @@
 # Scientific imagery
 
-Capella ships with Nova. Raster also supports TIFF and ENVI.
+Raster ships with Nova and supports TIFF and ENVI. Capella requires the optional Capella Reader.
 Install NGA Imagery Reader for SICD, SIDD, CPHD, and CRSD, NASA Airborne SAR Reader for UAVSAR, or NISAR Reader for NISAR HDF5 products.
 The controls below appear according to the installed reader’s capabilities.
 
 ## Formats and runtime setup
 
-Nova includes a private Python runtime for its bundled Capella and Raster readers. SICD, SIDD, CPHD, and CRSD require NGA Imagery Reader; UAVSAR requires NASA Airborne SAR Reader. NISAR requires NISAR Reader. These are separately installed plugins. Their default `parameters.python: "auto"` uses the host Python service to prepare the reader’s additional dependencies; the first use may require a download. Administrators can instead configure an interpreter with those dependencies preinstalled. Ordinary NITF without SICD or SIDD metadata is not supported.
+Nova includes a private Python runtime for its bundled Raster reader. SICD, SIDD, CPHD, and CRSD require NGA Imagery Reader; UAVSAR requires NASA Airborne SAR Reader. NISAR requires NISAR Reader; native Capella products require Capella Reader. These are separately installed plugins. Their default `parameters.python: "auto"` uses the host Python service to prepare the reader’s additional dependencies; the first use may require a download. Administrators can instead configure an interpreter with those dependencies preinstalled. Ordinary NITF without SICD or SIDD metadata is not supported.
 
 For development or an optional custom interpreter, create a persistent Python virtual environment and install the shared scientific and Raster requirements. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
 
 | Reader                    | Supported inputs                                                               |
 | ------------------------- | ------------------------------------------------------------------------------ |
 | SICD / SIDD / CPHD / CRSD | Standard NITF and phase-history/receive-signal products.                       |
-| Capella                   | Built-in native Capella TIFF products.                                         |
+| Capella                   | Optional Capella Reader: native complex and detected TIFF products.            |
 | NISAR                     | Optional NISAR Reader: imagery, covariance, interferometry, and offsets.       |
 | UAVSAR                    | Optional NASA Airborne SAR Reader: PolSAR annotations and rasters.             |
 | Raster                    | PNG and JPEG; TIFF and GeoTIFF source values through the shared Python worker. |
@@ -43,7 +43,7 @@ TIFF belongs to Raster. To configure its Python interpreter, copy and edit the r
 
 In a development checkout, each family’s configuration lives under
 `src-electron/electron-assets/plugins/<family>/plugin.json`, for example
-`src-electron/electron-assets/plugins/capella/plugin.json`. Optional readers
+`src-electron/electron-assets/plugins/raster/plugin.json`. Optional readers
 keep their configuration in their installed plugin directory. Copy the whole family
 folder for an override. Paths containing spaces need no additional shell quotes
 inside the JSON value.
@@ -161,6 +161,8 @@ them into velocity or three-dimensional motion. Complex scaling and native
 product cropping are unavailable. Layer selections persist in scenarios.
 
 ## Capella detected/geocoded imagery
+
+Requires the optional Capella Reader plugin. Examples live in that reader’s repository.
 
 Open native GEC or GEO TIFF/COG products with **Add Image**, drag and drop, or ZIP
 import. Embedded extended metadata identifies the product without requiring
