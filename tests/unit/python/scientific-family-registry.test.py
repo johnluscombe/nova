@@ -1,6 +1,6 @@
 """Family-owned provider routing and third-party reader reuse of shared operations."""
 
-from scientific_test_support import NGA_ROOT, NASA_ROOT
+from scientific_test_support import example_path
 
 
 from pathlib import Path
@@ -39,21 +39,11 @@ class FamilyRegistryTests(unittest.TestCase):
         for family, sample in samples.items():
             with self.subTest(family=family):
                 self.assertEqual(
-                    identify_image(
-                        (
-                            NGA_ROOT
-                            if family in ("sicd", "sidd", "cphd", "crsd")
-                            else NASA_ROOT
-                            if family == "uavsar"
-                            else ROOT
-                        )
-                        / "examples/data"
-                        / sample
-                    ),
+                    identify_image(example_path(family, sample)),
                     family,
                 )
 
-    def test_default_worker_crops_geotiff_and_opens_built_in_nisar(self):
+    def test_default_worker_crops_geotiff_and_opens_installed_nisar(self):
         """Generic image operations must not import an uninstalled family."""
 
         import os
@@ -99,7 +89,7 @@ class FamilyRegistryTests(unittest.TestCase):
                 sys.executable,
                 "-B",
                 str(worker),
-                str(ROOT / "examples/data/nisar/nisar-demo-roff.h5"),
+                str(example_path("nisar", "nisar/nisar-demo-roff.h5")),
                 "--identify",
             ],
             env=env,

@@ -1,10 +1,11 @@
 # Scientific product-family plugins and shared toolkit
 
-Nova bundles Capella and NISAR readers, alongside Raster, SVG, and Video.
+Nova bundles the Capella reader, alongside Raster, SVG, and Video.
 SICD, SIDD, CPHD, and CRSD are provided by the separately installed
 [NGA Imagery Reader](../../nova-nga-imagery-reader/README.md), ID
 `nova.nga-imagery-reader`. The format-specific behavior described below requires
 that reader. Its code, requirements, examples, and reader tests live in its own repo.
+NISAR is provided by [NISAR Reader](../../nova-nisar-reader/README.md).
 UAVSAR is provided by the separate [NASA Airborne SAR Reader](../../nova-nasa-airborne-sar-reader/README.md).
 
 Each installed plugin has a unique ID and an `imageTab` label. Selecting any image displays the shared Image tab, with View, Edit, Data

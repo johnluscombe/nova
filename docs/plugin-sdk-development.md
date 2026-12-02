@@ -13,6 +13,7 @@ Documents/
   nova-nga-imagery-reader/ # Optional SICD, SIDD, CPHD, and CRSD reader
   nova-sar-processing/   # Optional SAR processing workflows
   nova-nasa-airborne-sar-reader/ # Optional UAVSAR reader
+  nova-nisar-reader/       # Optional NISAR HDF5 reader
 ```
 
 The sibling repositories are initialized locally with no remote or commits made
@@ -28,7 +29,7 @@ provider contract and is not a runtime Python dependency. The scientific factory
 is still tied to the Nova host release; independent toolkit version negotiation
 is not implemented in this extraction.
 
-Until the SDK is published, Nova, NGA Imagery Reader, NASA Airborne SAR Reader, the external example, and SAR Processing pin
+Until the SDK is published, Nova, NGA Imagery Reader, NASA Airborne SAR Reader, NISAR Reader, the external example, and SAR Processing pin
 `vendor/nova-plugin-sdk-0.1.0.tgz` as a development dependency. Their lockfiles
 record its integrity. A normal `npm ci` therefore needs no sibling checkout and
 no unpublished registry package. Compiled plugin entries contain no SDK runtime
@@ -133,3 +134,16 @@ Nova vendors the reader only as a development dependency for integration tests.
 Refresh that snapshot by packing it into Nova's `vendor` directory and installing
 the explicit `nova-nasa-airborne-sar-reader-0.1.0.tgz` archive, following the same
 procedure as the NGA reader above. Production builds do not include either reader.
+
+## Develop the NISAR reader
+
+The adjacent `nova-nisar-reader` repository owns NISAR decoding and examples.
+Build it with `npm test`, then symlink `dist` into
+`<userData>/plugins/nisar-reader/`, or launch Nova with
+`NOVA_DEV_PLUGINS_DIRECTORY=../nova-nisar-reader/dist npm run dev`.
+Use the development profile’s plugin directory for simultaneous plugin builds.
+
+Nova vendors the reader archive only as a development dependency for integration
+tests. To refresh the snapshot, pack it into Nova’s `vendor` directory and install
+`nova-nisar-reader-0.1.0.tgz` explicitly, as with the other optional readers.
+Production builds do not include NISAR Reader.

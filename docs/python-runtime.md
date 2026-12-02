@@ -86,6 +86,7 @@ formatter on save. Other languages continue to use Oxc.
 Python 3.12. Generated output, dependencies, caches, and the private Python runtime
 are excluded. Ruff is a development dependency and is not shipped with Nova.
 
-NISAR is included alongside the other built-in scientific readers and uses the
-same private runtime. Runtime verification checks its imagery, covariance,
-interferometric, and offset examples without installing any additional plugins.
+NISAR is supplied by the optional NISAR Reader plugin, which declares its own
+h5py, NumPy, Pillow, and rasterio requirements. Base Nova does not ship h5py
+for this reader. With `python: "auto"`, the plugin Python service prepares those
+dependencies separately; an explicitly configured interpreter must provide them.

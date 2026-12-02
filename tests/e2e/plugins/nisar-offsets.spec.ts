@@ -8,7 +8,7 @@ for (const kind of ["ROFF", "GOFF"]) {
         profile
     }) => {
         const source = path.resolve(
-            `examples/data/nisar/nisar-demo-${kind.toLowerCase()}.h5`
+            `node_modules/@nova/nisar-reader/examples/data/nisar/nisar-demo-${kind.toLowerCase()}.h5`
         );
         const name = path.basename(source);
         const page = await application.firstWindow();
@@ -39,7 +39,14 @@ for (const kind of ["ROFF", "GOFF"]) {
 
         const pixel = await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.nisar", 2, 3, undefined, 9),
+                window.images!.pixel(
+                    source,
+                    "nova.nisar-reader",
+                    2,
+                    3,
+                    undefined,
+                    9
+                ),
             source
         );
 

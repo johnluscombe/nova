@@ -11,7 +11,7 @@ test("integration profile loads bundled readers and separately installed reader 
         "nova.capella",
         "nova.nasa-airborne-sar-reader",
         "nova.nga-imagery-reader",
-        "nova.nisar",
+        "nova.nisar-reader",
         "nova.raster",
         "nova.vector",
         "nova.video"

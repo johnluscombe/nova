@@ -60,7 +60,9 @@ runpy.run_path(sys.argv[1])['write_nisar'](file,sys.argv[3],half=sys.argv[3]=='R
 if sys.argv[3]=='GSLC':
  with zipfile.ZipFile(sys.argv[4],'w') as archive: archive.write(file,file.name)
  file.unlink()`,
-            path.resolve("examples/data/nisar/generate-nisar.py"),
+            path.resolve(
+                "node_modules/@nova/nisar-reader/examples/data/nisar/generate-nisar.py"
+            ),
             file,
             kind,
             archive
@@ -133,7 +135,7 @@ if sys.argv[3]=='GSLC':
                 ({ source, scaling }) =>
                     window.images!.pixel(
                         source,
-                        "nova.nisar",
+                        "nova.nisar-reader",
                         1,
                         3,
                         scaling,
@@ -147,7 +149,7 @@ if sys.argv[3]=='GSLC':
             ({ source, scaling }) =>
                 window.images!.slice(
                     source,
-                    "nova.nisar",
+                    "nova.nisar-reader",
                     "horizontal",
                     1,
                     scaling,
@@ -1404,7 +1406,9 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
         "-B",
         "-c",
         "import runpy,sys; runpy.run_path(sys.argv[1])['write_nisar'](sys.argv[2],'GCOV',width=8,height=4,full_covariance=True)",
-        path.resolve("examples/data/nisar/generate-nisar.py"),
+        path.resolve(
+            "node_modules/@nova/nisar-reader/examples/data/nisar/generate-nisar.py"
+        ),
         source
     ]);
 
@@ -1449,7 +1453,7 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
             source =>
                 window.images!.pixel(
                     source,
-                    "nova.nisar",
+                    "nova.nisar-reader",
                     2,
                     3,
                     "imaginary",
@@ -1464,7 +1468,7 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
                 source =>
                     window.images!.slice(
                         source,
-                        "nova.nisar",
+                        "nova.nisar-reader",
                         "horizontal",
                         2,
                         "real",
@@ -1484,7 +1488,14 @@ test("full NISAR GCOV switches between diagonal power and complex covariance and
     expect(
         await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.nisar", 2, 3, undefined, 1),
+                window.images!.pixel(
+                    source,
+                    "nova.nisar-reader",
+                    2,
+                    3,
+                    undefined,
+                    1
+                ),
             source
         )
     ).toMatchObject({ value: 20 });
@@ -1534,7 +1545,7 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
             "-c",
             "import runpy,sys; runpy.run_path(sys.argv[1])['write_insar'](sys.argv[2],sys.argv[3],width=8,height=4)",
             path.resolve(
-                "examples/data/nisar/generate-nisar-interferometry.py"
+                "node_modules/@nova/nisar-reader/examples/data/nisar/generate-nisar-interferometry.py"
             ),
             source,
             kind
@@ -1566,7 +1577,14 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
 
         const first = await page.evaluate(
             ({ source, scaling }) =>
-                window.images!.pixel(source, "nova.nisar", 2, 3, scaling, 1),
+                window.images!.pixel(
+                    source,
+                    "nova.nisar-reader",
+                    2,
+                    3,
+                    scaling,
+                    1
+                ),
             {
                 source,
                 scaling: kind === "RIFG" ? ("phase" as const) : undefined
@@ -1597,7 +1615,7 @@ for (const kind of ["RIFG", "RUNW", "GUNW"]) {
                     source =>
                         window.images!.pixel(
                             source,
-                            "nova.nisar",
+                            "nova.nisar-reader",
                             2,
                             3,
                             undefined,

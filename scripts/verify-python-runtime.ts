@@ -78,22 +78,13 @@ try {
         python,
         [
             "-c",
-            "import sys, pathlib, rasterio, h5py, numpy, PIL; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (rasterio,h5py,numpy,PIL)); print('Private dependencies verified inside relocated runtime')",
+            "import sys, pathlib, rasterio, numpy, PIL; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (rasterio,numpy,PIL)); print('Private dependencies verified inside relocated runtime')",
             runtime
         ],
         { env, cwd: temporary, stdio: "inherit" }
     );
     for (const sample of [
         "capella/synthetic-capella-slc.tif",
-        "nisar/nisar-demo-rslc.h5",
-        "nisar/nisar-demo-gslc.h5",
-        "nisar/nisar-demo-gcov.h5",
-        "nisar/nisar-demo-rifg.h5",
-        "nisar/nisar-demo-runw.h5",
-        "nisar/nisar-demo-gunw.h5",
-        "nisar/nisar-demo-gcov-compact.h5",
-        "nisar/nisar-demo-roff.h5",
-        "nisar/nisar-demo-goff.h5",
         "geotiff/synthetic-geotiff.tif",
         "geotiff/synthetic-cog.tif",
         "envi/envi-demo.hdr",

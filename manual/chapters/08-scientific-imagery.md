@@ -1,19 +1,20 @@
 # Scientific imagery
 
-Capella and NISAR ship with Nova. Raster also supports TIFF and ENVI.
-Install NGA Imagery Reader for SICD, SIDD, CPHD, and CRSD, or NASA Airborne SAR Reader for UAVSAR.
+Capella ships with Nova. Raster also supports TIFF and ENVI.
+Install NGA Imagery Reader for SICD, SIDD, CPHD, and CRSD, NASA Airborne SAR Reader for UAVSAR, or NISAR Reader for NISAR HDF5 products.
 The controls below appear according to the installed reader’s capabilities.
 
 ## Formats and runtime setup
 
-Nova includes a private Python runtime for its bundled Capella, NISAR, and Raster readers. SICD, SIDD, CPHD, and CRSD require NGA Imagery Reader; UAVSAR requires NASA Airborne SAR Reader. Both are separately installed plugins. Its default `parameters.python: "auto"` uses the host Python service to prepare the reader’s additional dependencies; the first use may require a download. Administrators can instead configure an interpreter with those dependencies preinstalled. Ordinary NITF without SICD or SIDD metadata is not supported.
+Nova includes a private Python runtime for its bundled Capella and Raster readers. SICD, SIDD, CPHD, and CRSD require NGA Imagery Reader; UAVSAR requires NASA Airborne SAR Reader. NISAR requires NISAR Reader. These are separately installed plugins. Their default `parameters.python: "auto"` uses the host Python service to prepare the reader’s additional dependencies; the first use may require a download. Administrators can instead configure an interpreter with those dependencies preinstalled. Ordinary NITF without SICD or SIDD metadata is not supported.
 
 For development or an optional custom interpreter, create a persistent Python virtual environment and install the shared scientific and Raster requirements. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
 
 | Reader                    | Supported inputs                                                               |
 | ------------------------- | ------------------------------------------------------------------------------ |
 | SICD / SIDD / CPHD / CRSD | Standard NITF and phase-history/receive-signal products.                       |
-| Capella / NISAR           | Built-in native Capella TIFF and NISAR HDF5 products.                          |
+| Capella                   | Built-in native Capella TIFF products.                                         |
+| NISAR                     | Optional NISAR Reader: imagery, covariance, interferometry, and offsets.       |
 | UAVSAR                    | Optional NASA Airborne SAR Reader: PolSAR annotations and rasters.             |
 | Raster                    | PNG and JPEG; TIFF and GeoTIFF source values through the shared Python worker. |
 | Vector                    | SVG previews.                                                                  |
@@ -42,7 +43,8 @@ TIFF belongs to Raster. To configure its Python interpreter, copy and edit the r
 
 In a development checkout, each family’s configuration lives under
 `src-electron/electron-assets/plugins/<family>/plugin.json`, for example
-`src-electron/electron-assets/plugins/nisar/plugin.json`. Copy the whole family
+`src-electron/electron-assets/plugins/capella/plugin.json`. Optional readers
+keep their configuration in their installed plugin directory. Copy the whole family
 folder for an override. Paths containing spaces need no additional shell quotes
 inside the JSON value.
 
@@ -53,6 +55,8 @@ inside the JSON value.
 ```
 
 ## NISAR products
+
+Requires the optional NISAR Reader plugin. The examples below live in that reader’s repository.
 
 Add a local NISAR `.h5`/`.hdf5` file or a ZIP containing it. Nova supports RSLC
 and GSLC complex imagery plus GCOV real diagonal and complex off-diagonal covariance layers for L-SAR and

@@ -34,6 +34,9 @@ type ElectronFixtures = {
     /** Install the separately packaged NASA reader for integration tests. */
     nasaReader: boolean;
 
+    /** Install the separately packaged NISAR reader for integration tests. */
+    nisarReader: boolean;
+
     /** Test-only startup policy supplied by the isolated Electron entry. */
     classificationPolicy: ClassificationPolicy | undefined;
 
@@ -48,9 +51,16 @@ export const test = base.extend<ElectronFixtures>({
     pluginFiles: [{}, { option: true }],
     ngaReader: [true, { option: true }],
     nasaReader: [true, { option: true }],
+    nisarReader: [true, { option: true }],
     classificationPolicy: [undefined, { option: true }],
     profile: async (
-        { pluginFiles, classificationPolicy, ngaReader, nasaReader },
+        {
+            pluginFiles,
+            classificationPolicy,
+            ngaReader,
+            nasaReader,
+            nisarReader
+        },
         use
     ) => {
         const profile = await mkdtemp(path.join(tmpdir(), "nova-e2e-"));
@@ -66,6 +76,11 @@ export const test = base.extend<ElectronFixtures>({
                     nasaReader,
                     "nasa-airborne-sar-reader",
                     process.env.NOVA_NASA_TEST_PYTHON
+                ],
+                [
+                    nisarReader,
+                    "nisar-reader",
+                    process.env.NOVA_NISAR_TEST_PYTHON
                 ]
             ] as const) {
                 if (!enabled) {

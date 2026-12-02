@@ -1,6 +1,6 @@
 """Embedded metadata extraction preserves source structures and original XML."""
 
-from scientific_test_support import NGA_ROOT, NASA_ROOT
+from scientific_test_support import NGA_ROOT, example_path, provider_path
 
 
 from pathlib import Path
@@ -21,26 +21,8 @@ class RawMetadataTests(unittest.TestCase):
         registry._provider_directory = None
 
     def read(self, family, sample):
-        set_provider_directory(
-            str(
-                NGA_ROOT / "dist"
-                if family in ("sicd", "sidd", "cphd", "crsd")
-                else NASA_ROOT / "dist"
-                if family == "uavsar"
-                else ROOT / "src-electron/electron-assets/plugins" / family
-            )
-        )
-        source = (
-            (
-                NGA_ROOT
-                if family in ("sicd", "sidd", "cphd", "crsd")
-                else NASA_ROOT
-                if family == "uavsar"
-                else ROOT
-            )
-            / "examples/data"
-            / sample
-        )
+        set_provider_directory(str(provider_path(family)))
+        source = example_path(family, sample)
         before = source.read_bytes()
         result = raw_metadata(source)
         self.assertEqual(source.read_bytes(), before)

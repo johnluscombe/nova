@@ -147,7 +147,7 @@ export async function preparePythonRuntime() {
             python,
             [
                 "-c",
-                "import rasterio, h5py, numpy, PIL; print('Bundled Python dependencies verified')"
+                "import rasterio, numpy, PIL; print('Bundled Python dependencies verified')"
             ],
             { stdio: "inherit", env }
         );
