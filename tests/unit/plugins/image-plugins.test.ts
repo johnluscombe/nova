@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ImagePlugins } from "../../../src-electron/image-plugins.ts";
@@ -1007,7 +1007,7 @@ test("raster exports choose the matching provider, preserve options, and reject 
             extensions: ["png"],
             parameters: { python: "raster-python" }
         });
-        await plugin(directory, "nova.sicd", code, {
+        await plugin(directory, "nova.nga-imagery-reader", code, {
             extensions: ["sicd"],
             parameters: { python: "radar-python" }
         });
@@ -1289,7 +1289,8 @@ test("installed scientific plugins interpret native sidecars through the shared 
     fixture(async directory => {
         const host = new ImagePlugins(
             directory,
-            path.resolve("src-electron/electron-assets/plugins")
+            path.resolve("src-electron/electron-assets/plugins"),
+            path.resolve("node_modules/@nova/nga-imagery-reader/dist")
         );
         const state = await host.reload();
         assert.deepEqual(state.errors, []);
@@ -1458,7 +1459,7 @@ test("ribbon processing validates opened source identity and selected band", () 
         await plugin(
             directory,
             "source",
-            `export default {open() {return {width: 2, height: 2, rasterBand: 1, rasterBandCount: 2};}};`
+            `export default {open() {return {width: 2, height: 2, rasterBand: 1, rasterBandCount: 2, productType: "cphd"};}};`
         );
         await plugin(
             directory,
@@ -1479,7 +1480,8 @@ test("ribbon processing validates opened source identity and selected band", () 
                                         {
                                             id: "run",
                                             label: "Run",
-                                            sourcePlugins: ["source"]
+                                            sourcePlugins: ["source"],
+                                            sourceProductTypes: ["cphd"]
                                         }
                                     ]
                                 }
@@ -1492,7 +1494,7 @@ test("ribbon processing validates opened source identity and selected band", () 
         await host.reload();
         const file = path.join(directory, "source.test");
         await writeFile(file, "source");
-        await host.open(file);
+        assert.equal((await host.open(file)).productType, "cphd");
         const execute = (
             activeImage: import("@nova/plugin-sdk").RibbonActionImage | null
         ) =>
@@ -1512,9 +1514,53 @@ test("ribbon processing validates opened source identity and selected band", () 
             execute({ path: file, pluginId: "source", band: 3 }),
             /Invalid active product selection/
         );
-        const selected = { path: file, pluginId: "source", band: 2 };
+        const selected = {
+            path: file,
+            pluginId: "source",
+            band: 2,
+            productType: "cphd"
+        };
         assert.equal(
-            (await execute(selected)).message,
+            (await execute({ ...selected, productType: "sidd" })).message,
             JSON.stringify(selected)
         );
+    }));
+
+// Directory entries report symlinks separately from directories on every platform.
+test("discovery follows multiple linked plugin builds and ignores file links", () =>
+    fixture(async (directory, host) => {
+        const builds = await mkdtemp(
+            path.join(tmpdir(), "nova-plugin-builds-")
+        );
+        try {
+            for (const name of ["reader", "processor"]) {
+                await plugin(
+                    builds,
+                    name,
+                    "export default {open() {return {width: 2, height: 2};}};"
+                );
+                await symlink(
+                    path.join(builds, name),
+                    path.join(directory, name),
+                    process.platform === "win32" ? "junction" : "dir"
+                );
+            }
+            await writeFile(path.join(builds, "notes.txt"), "Not a plugin");
+            // Windows file symlinks require privileges; directory junctions do not.
+            if (process.platform !== "win32") {
+                await symlink(
+                    path.join(builds, "notes.txt"),
+                    path.join(directory, "notes")
+                );
+            }
+            const state = await host.reload();
+            assert.deepEqual(state.errors, []);
+            assert.deepEqual(state.plugins.map(plugin => plugin.id).sort(), [
+                "processor",
+                "reader"
+            ]);
+            assert.equal((await host.open("image.test")).width, 2);
+        } finally {
+            await rm(builds, { recursive: true, force: true });
+        }
     }));

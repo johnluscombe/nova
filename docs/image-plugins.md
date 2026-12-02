@@ -16,7 +16,12 @@ Additional user plugins live in their own folders under `<userData>/plugins/`:
 - Linux: normally `~/.config/Nova/plugins/`
 
 The UI displays the actual directory reported by Electron (development paths can
-vary). Copy a plugin folder there and restart Nova. Restart after updating or
+vary). Development mode defaults to a separate `Nova-development` profile;
+on macOS its plugins directory is
+`~/Library/Application Support/Nova-development/plugins/`. Setting
+`NOVA_DEV_PROFILE` overrides that development profile directory.
+
+Copy a plugin folder there or symlink its build directory, then restart Nova. Restart after updating or
 removing plugins too; plugins are discovered at application startup. A faulty
 plugin is reported separately and does not stop other plugins loading.
 
@@ -94,10 +99,12 @@ assets in development and packaged builds; no first-run copy is needed.
 - `nova.vector`: SVG. Reads the file and returns a vector data URL (up to 16 MB),
   preserving sharpness when the image window is resized.
 
-- Bundled scientific families: `nova.sicd`, `nova.sidd`, `nova.cphd`, `nova.crsd`,
-  `nova.capella`, `nova.uavsar`, and `nova.nisar`. They reuse the shared scientific
+- Bundled scientific families: `nova.capella`, `nova.uavsar`, and `nova.nisar`. They reuse the shared scientific
   toolkit and private Python runtime. See
   [scientific family organization](scientific-imagery-plugin.md).
+
+The optional [NGA Imagery Reader](../../nova-nga-imagery-reader/README.md) supplies
+SICD, SIDD, CPHD, and CRSD under `nova.nga-imagery-reader`.
 
 `examples/plugins/raster/` remains a reference for user plugins.
 
@@ -106,6 +113,13 @@ assets in development and packaged builds; no first-run copy is needed.
 Plugins can declare `ribbon.tabs` in `plugin.json`. Each tab contains groups;
 each group contains buttons. Contributions use native Quasar controls and text
 labels, not plugin HTML or renderer scripts.
+
+A plugin tab can set `contextual: true` to appear only when the active image
+matches an action’s `sourcePlugins` / `sourceProductTypes` restrictions or an
+action requiring processing history. All restrictions on that action must match.
+General actions such as Check Runtime do not keep the tab visible. Temporary
+busy state disables actions without hiding the tab. When a selected contextual
+tab disappears, the ribbon returns to Home.
 
 ```json
 {

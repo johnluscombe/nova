@@ -9,12 +9,12 @@ test("default distribution includes NISAR and the supported built-in image famil
     expect(status.errors).toEqual([]);
     expect(status.plugins.map(plugin => plugin.id).sort()).toEqual([
         "nova.capella",
-        "nova.cphd",
-        "nova.crsd",
+        "nova.nga-imagery-reader",
+        "nova.nga-imagery-reader",
         "nova.nisar",
         "nova.raster",
-        "nova.sicd",
-        "nova.sidd",
+        "nova.nga-imagery-reader",
+        "nova.nga-imagery-reader",
         "nova.uavsar",
         "nova.vector",
         "nova.video"

@@ -1,11 +1,12 @@
 # Scientific product-family plugins and shared toolkit
 
-Nova ships independent SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, and NISAR plugins
-in `src-electron/electron-assets/plugins/`. Generic Raster, SVG, and Video support
-also ship. NISAR loads directly with the application; no additional plugin
-installation is required.
+Nova bundles Capella, UAVSAR, and NISAR readers, alongside Raster, SVG, and Video.
+SICD, SIDD, CPHD, and CRSD are provided by the separately installed
+[NGA Imagery Reader](../../nova-nga-imagery-reader/README.md), ID
+`nova.nga-imagery-reader`. The format-specific behavior described below requires
+that reader. Its code, requirements, examples, and reader tests live in its own repo.
 
-Each family has a unique `nova.<family>` ID and an `imageTab` label. Selecting any image displays the shared Image tab, with View, Edit, Data
+Each installed plugin has a unique ID and an `imageTab` label. Selecting any image displays the shared Image tab, with View, Edit, Data
 and Analysis groups. Capabilities follow the actual opened image or selected
 layer: detected products do not advertise complex scaling, coordinate axes require
 valid source geometry, and unsafe native crops remain unavailable.
@@ -37,12 +38,12 @@ electron-assets/
       contracts.py               # Shared source/data contracts
       ribbon/                    # Shared processing workflows
   plugins/
-    sicd/
-      plugin.json                # nova.sicd, processing label SICD, filename claims
+    capella/
+      plugin.json                # nova.capella
       index.ts                   # Initialize through the host toolkit service
       backend/
         provider.py              # matches() and open_reader()
-        readers/sicd.py           # Family implementation
+        readers/capella.py        # Family implementation
 ```
 
 A provider recognizes its product contents and opens one selected measurement.
@@ -52,7 +53,7 @@ modules load through the common `readers` package to reuse bounded XML/HDF5
 helpers and metadata adapters. Related vendor families can share implementation
 helpers without sharing plugin identity.
 
-SICD, SIDD, and CPHD plugins read existing products; product creation is not included.
+NGA Imagery Reader reads existing products. Optional SAR Processing owns product creation.
 
 Metadata, axes, scaling options and source-operation availability come from the
 selected source. A plugin's processing method alone is insufficient to enable a
@@ -280,17 +281,19 @@ collections. Run them with:
 python tests/unit/python/crsd-reader.test.py
 ```
 
-The metadata fixture in `tests/fixtures/crsd/` comes from
+In the NGA Imagery Reader repository, the metadata fixture in
+`tests/fixtures/crsd/` comes from
 [SARkit's CRSD example](https://github.com/ValkyrieSystems/sarkit/blob/main/data/example-crsd-1.0.xml),
 with its MIT license retained alongside the file. It contains no collected signal
 data; the test writer generates those arrays locally.
 
-For manual testing, drag `examples/data/crsd/synthetic.crsd` into an open Nova
+For manual testing, drag the reader repository’s `examples/data/crsd/synthetic.crsd` into an open Nova
 scenario. It is a complete binary file containing a 128-vector × 256-sample
 synthetic signal matrix, rather than a collected scene. Regenerate it using the
 configured Scientific Imagery Python environment:
 
 ```sh
+# From nova-nga-imagery-reader
 <venv>/bin/python scripts/generate-crsd-sample.py
 ```
 

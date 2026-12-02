@@ -1658,6 +1658,9 @@ watch(
                     ? {
                           path: source.path,
                           pluginId: source.pluginId,
+                          ...(source.productType
+                              ? { productType: source.productType }
+                              : {}),
                           ...(source.rasterBand === undefined
                               ? {}
                               : { band: source.rasterBand })

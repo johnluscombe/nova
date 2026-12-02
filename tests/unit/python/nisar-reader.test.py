@@ -1,5 +1,8 @@
 """NISAR source selection, complex32, covariance values, coordinates, and HDF5 bounds."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import pathlib
 import runpy
 import sys

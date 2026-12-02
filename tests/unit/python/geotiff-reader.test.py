@@ -1,5 +1,8 @@
 """GeoTIFF source, coordinates, masking, band selection, and lossless crops."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import sys
 import pathlib
 import tempfile

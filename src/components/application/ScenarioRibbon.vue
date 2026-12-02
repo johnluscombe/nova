@@ -817,6 +817,10 @@ import type { ImageContext } from "@/types/workspace";
 import type { RegionState } from "@/types/region";
 import { scalingOptions, type ScalingState } from "@/types/scaling";
 import type { Scaling, RibbonButton } from "@nova/plugin-sdk";
+import {
+    ribbonButtonMatchesImage,
+    ribbonTabMatchesImage
+} from "../../types/ribbon";
 
 const props = defineProps<{
     busy: boolean;
@@ -1010,16 +1014,10 @@ function pluginButtonDisabled(button: RibbonButton): boolean {
     return (
         props.busy ||
         !!(button.requiresScenario && !props.hasScenario) ||
-        !!(
-            button.requiresProcessingChain &&
-            !props.imageContext.processingChain
-        ) ||
-        !!(
-            button.sourcePlugins &&
-            (!props.imageContext.activeImage ||
-                !button.sourcePlugins.includes(
-                    props.imageContext.activeImage.pluginId
-                ))
+        !ribbonButtonMatchesImage(
+            button,
+            props.imageContext.activeImage,
+            !!props.imageContext.processingChain
         )
     );
 }
@@ -1030,6 +1028,11 @@ const pluginTabs = computed(() =>
             .filter(
                 tab =>
                     tab.id !== "home" &&
+                    ribbonTabMatchesImage(
+                        tab,
+                        props.imageContext.activeImage,
+                        !!props.imageContext.processingChain
+                    ) &&
                     tab.groups.some(group => group.buttons.length > 0)
             )
             .map(tab => ({ key: `${plugin.id}:${tab.id}`, label: tab.label }))

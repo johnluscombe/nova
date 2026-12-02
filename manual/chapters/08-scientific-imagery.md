@@ -1,12 +1,12 @@
 # Scientific imagery
 
-SICD, SIDD, CPHD, CRSD, Capella, UAVSAR, and NISAR ship with Nova and use the
-included Python runtime. Raster also supports TIFF and ENVI products. No separate
-family installation or interpreter setup is required.
+Capella, UAVSAR, and NISAR ship with Nova. Raster also supports TIFF and ENVI.
+Install the separate NGA Imagery Reader for SICD, SIDD, CPHD, and CRSD.
+The controls below appear according to the installed reader’s capabilities.
 
 ## Formats and runtime setup
 
-Nova includes a private Python runtime and its scientific reader dependencies. Installed applications need no Python setup or downloads. The bundled scientific and Raster plugins use `parameters.python` set to `auto`. Ordinary NITF without SICD or SIDD metadata is not supported.
+Nova includes a private Python runtime for its bundled Capella, NISAR, UAVSAR, and Raster readers. SICD, SIDD, CPHD, and CRSD require the separately installed NGA Imagery Reader plugin. Its default `parameters.python: "auto"` uses the host Python service to prepare the reader’s additional dependencies; the first use may require a download. Administrators can instead configure an interpreter with those dependencies preinstalled. Ordinary NITF without SICD or SIDD metadata is not supported.
 
 For development or an optional custom interpreter, create a persistent Python virtual environment and install the shared scientific and Raster requirements. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
 

@@ -1,5 +1,8 @@
 """Family-owned provider routing and third-party reader reuse of shared operations."""
 
+from scientific_test_support import NGA_ROOT
+
+
 from pathlib import Path
 import json
 import sys
@@ -36,7 +39,16 @@ class FamilyRegistryTests(unittest.TestCase):
         for family, sample in samples.items():
             with self.subTest(family=family):
                 self.assertEqual(
-                    identify_image(ROOT / "examples/data" / sample), family
+                    identify_image(
+                        (
+                            NGA_ROOT
+                            if family in ("sicd", "sidd", "cphd", "crsd")
+                            else ROOT
+                        )
+                        / "examples/data"
+                        / sample
+                    ),
+                    family,
                 )
 
     def test_default_worker_crops_geotiff_and_opens_built_in_nisar(self):

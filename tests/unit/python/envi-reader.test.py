@@ -1,5 +1,8 @@
 """ENVI layouts, endian conversion, source operations, paired files, and exports."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import pathlib
 import sys
 import tempfile

@@ -1,5 +1,8 @@
 """Verify source quantities, precision, masking, and metadata in numerical exports."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import sys
 from pathlib import Path
 import json

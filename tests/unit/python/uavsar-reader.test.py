@@ -1,5 +1,8 @@
 """UAVSAR complex/power decoding, annotation pairing, coordinates, and malformed inputs."""
 
+from scientific_test_support import NGA_ROOT
+
+
 from pathlib import Path
 import runpy
 import sys

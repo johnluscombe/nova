@@ -78,23 +78,13 @@ try {
         python,
         [
             "-c",
-            "import sys, pathlib, sarpy, sarkit, rasterio, h5py, numpy, PIL, lxml, scipy, matplotlib; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (sarpy,sarkit,rasterio,h5py,numpy,PIL,lxml,scipy,matplotlib)); print('Private dependencies verified inside relocated runtime')",
+            "import sys, pathlib, rasterio, h5py, numpy, PIL; root=pathlib.Path(sys.argv[1]).resolve(); assert pathlib.Path(sys.prefix).resolve()==root, (sys.prefix, root); assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in (rasterio,h5py,numpy,PIL)); print('Private dependencies verified inside relocated runtime')",
             runtime
         ],
         { env, cwd: temporary, stdio: "inherit" }
     );
     for (const sample of [
         "uavsar/synthetic-polsar.ann",
-        "sicd/point-target.sicd",
-        "sicd/synthetic-amplitude-phase.sicd",
-        "sicd/synthetic-segmented.sicd",
-        "sidd/point-target.sidd",
-        "sidd/synthetic-v3-rgb.sidd",
-        "sidd/synthetic-multiple-images.nitf",
-        "cphd/point-target.cphd",
-        "cphd/synthetic-scaled-ci2.cphd",
-        "crsd/synthetic.crsd",
-        "crsd/synthetic-rcv-ci4.crsd",
         "capella/synthetic-capella-slc.tif",
         "nisar/nisar-demo-rslc.h5",
         "nisar/nisar-demo-gslc.h5",

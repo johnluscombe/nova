@@ -36,7 +36,7 @@ import { isScaling } from "../src/types/scaling";
 import { validateRibbon } from "../src/types/ribbon.ts";
 import { mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type {
     ImageInfo as ViewerImageInfo,
     ImagePluginStatus
@@ -124,6 +124,8 @@ export class ImagePlugins {
     private readonly openedImages = new Map<
         string,
         {
+            productType?: string;
+
             width: number | undefined;
 
             height: number | undefined;
@@ -209,7 +211,7 @@ export class ImagePlugins {
         const plugins: LoadedPlugin[] = [];
         const errors: string[] = [];
         const entries: {
-            entry: Pick<Dirent, "name" | "isDirectory">;
+            entry: Pick<Dirent, "name" | "isDirectory" | "isSymbolicLink">;
             directory: string;
             bundled: boolean;
         }[] = (await readdir(this.directory, { withFileTypes: true }))
@@ -240,7 +242,8 @@ export class ImagePlugins {
             entries.unshift({
                 entry: {
                     name: path.basename(this.developmentDirectory),
-                    isDirectory: () => true
+                    isDirectory: () => true,
+                    isSymbolicLink: () => false
                 },
                 directory: path.dirname(this.developmentDirectory),
                 bundled: false
@@ -248,12 +251,15 @@ export class ImagePlugins {
         }
 
         for (const { entry, directory, bundled } of entries) {
-            if (!entry.isDirectory()) {
+            if (!entry.isDirectory() && !entry.isSymbolicLink()) {
                 continue;
             }
 
             try {
                 const folder = await realpath(path.join(directory, entry.name));
+                if (!(await stat(folder)).isDirectory()) {
+                    continue;
+                }
                 const manifest = JSON.parse(
                     await readFile(path.join(folder, "plugin.json"), "utf8")
                 ) as ImagePluginManifest;
@@ -409,6 +415,17 @@ export class ImagePlugins {
 
                 await module.default.initialize?.({
                     scientific: {
+                        backendDirectory: this.bundledDirectory
+                            ? path.resolve(
+                                  this.bundledDirectory,
+                                  "../scientific/backend"
+                              )
+                            : fileURLToPath(
+                                  new URL(
+                                      "./electron-assets/scientific/backend",
+                                      import.meta.url
+                                  )
+                              ),
                         module: this.bundledDirectory
                             ? pathToFileURL(
                                   path.resolve(
@@ -549,7 +566,10 @@ export class ImagePlugins {
             activeImage = {
                 path: requested.path,
                 pluginId: requested.pluginId,
-                band
+                band,
+                ...(opened.productType
+                    ? { productType: opened.productType }
+                    : {})
             };
         }
         if (
@@ -562,6 +582,15 @@ export class ImagePlugins {
             );
         }
 
+        if (
+            button.sourceProductTypes &&
+            (!activeImage?.productType ||
+                !button.sourceProductTypes.includes(activeImage.productType))
+        ) {
+            throw new Error(
+                "Select a compatible product type before using this action."
+            );
+        }
         const processingChain = activeImage
             ? await this.processingChains?.read(activeImage.path)
             : undefined;
@@ -1484,6 +1513,9 @@ export class ImagePlugins {
                     ...(result.rasterizePreviewOnSave
                         ? { rasterizePreviewOnSave: true }
                         : {}),
+                    ...(result.productType
+                        ? { productType: result.productType }
+                        : {}),
                     ...(result.sourceSelectorLabel
                         ? { sourceSelectorLabel: result.sourceSelectorLabel }
                         : {}),
@@ -1583,7 +1615,17 @@ export class ImagePlugins {
                     };
                 }
 
+                if (
+                    result.productType !== undefined &&
+                    (typeof result.productType !== "string" ||
+                        !/^[a-z][a-z0-9-]{0,79}$/.test(result.productType))
+                ) {
+                    throw new Error("Invalid plugin product type.");
+                }
                 const sourceState = {
+                    ...(info.productType
+                        ? { productType: info.productType }
+                        : {}),
                     ...(info.rasterBandCount !== undefined
                         ? { rasterBandCount: info.rasterBandCount }
                         : {}),

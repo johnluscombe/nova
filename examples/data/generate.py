@@ -10,8 +10,6 @@ def main():
 
     root = Path(__file__).resolve().parent
     generators = [
-        root / "generate-variations.py",
-        root.parents[1] / "scripts/generate-crsd-sample.py",
         *sorted(root.glob("*/generate-*.py")),
     ]
 

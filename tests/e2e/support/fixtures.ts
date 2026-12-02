@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 import {
     test as base,
     expect,
@@ -5,7 +7,7 @@ import {
     type ElectronApplication
 } from "@playwright/test";
 import { createRequire } from "node:module";
-import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, mkdir, writeFile, cp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { ClassificationPolicy } from "../../../src/types/classification";
@@ -26,6 +28,9 @@ type ElectronFixtures = {
      */
     pluginFiles: Record<string, string>;
 
+    /** Install the separately packaged NGA reader only for integration tests. */
+    ngaReader: boolean;
+
     /** Test-only startup policy supplied by the isolated Electron entry. */
     classificationPolicy: ClassificationPolicy | undefined;
 
@@ -38,11 +43,45 @@ type ElectronFixtures = {
 
 export const test = base.extend<ElectronFixtures>({
     pluginFiles: [{}, { option: true }],
+    ngaReader: [true, { option: true }],
     classificationPolicy: [undefined, { option: true }],
-    profile: async ({ pluginFiles, classificationPolicy }, use) => {
+    profile: async ({ pluginFiles, classificationPolicy, ngaReader }, use) => {
         const profile = await mkdtemp(path.join(tmpdir(), "nova-e2e-"));
 
         try {
+            if (ngaReader) {
+                const destination = path.join(
+                    profile,
+                    "plugins/nga-imagery-reader"
+                );
+                await cp(
+                    path.resolve("node_modules/@nova/nga-imagery-reader/dist"),
+                    destination,
+                    { recursive: true }
+                );
+                const manifest = JSON.parse(
+                    await readFile(
+                        path.join(destination, "plugin.json"),
+                        "utf8"
+                    )
+                );
+                const configured = path.join(
+                    homedir(),
+                    ".nova",
+                    process.platform === "win32"
+                        ? "Scripts/python.exe"
+                        : "bin/python3"
+                );
+                manifest.parameters.python =
+                    process.env.NOVA_NGA_TEST_PYTHON ??
+                    process.env.NOVA_TEST_PYTHON ??
+                    (existsSync(configured) ? configured : "python3");
+                manifest.parameters.managedDependencies = false;
+                await writeFile(
+                    path.join(destination, "plugin.json"),
+                    JSON.stringify(manifest)
+                );
+            }
             if (classificationPolicy) {
                 await writeFile(
                     path.join(profile, "classification-test.json"),

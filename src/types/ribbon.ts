@@ -1,4 +1,9 @@
-import type { PluginRibbon } from "@nova/plugin-sdk";
+import type {
+    PluginRibbon,
+    RibbonButton,
+    RibbonTab,
+    RibbonActionImage
+} from "@nova/plugin-sdk";
 
 /**
  * Validate plugin tab, group, and action definitions, rejecting duplicate
@@ -32,6 +37,8 @@ export function validateRibbon(value: unknown): PluginRibbon {
             !tab ||
             !identifier(tab.id) ||
             !label(tab.label) ||
+            (tab.contextual !== undefined &&
+                typeof tab.contextual !== "boolean") ||
             tabs.has(tab.id) ||
             !Array.isArray(tab.groups) ||
             tab.groups.length > 30
@@ -72,6 +79,15 @@ export function validateRibbon(value: unknown): PluginRibbon {
                         typeof button.progress !== "boolean") ||
                     (button.requiresScenario !== undefined &&
                         typeof button.requiresScenario !== "boolean") ||
+                    (button.sourceProductTypes !== undefined &&
+                        (!Array.isArray(button.sourceProductTypes) ||
+                            !button.sourceProductTypes.length ||
+                            button.sourceProductTypes.length > 30 ||
+                            button.sourceProductTypes.some(
+                                type =>
+                                    typeof type !== "string" ||
+                                    !/^[a-z][a-z0-9-]{0,79}$/.test(type)
+                            ))) ||
                     (button.sourcePlugins !== undefined &&
                         (!Array.isArray(button.sourcePlugins) ||
                             !button.sourcePlugins.length ||
@@ -91,4 +107,57 @@ export function validateRibbon(value: unknown): PluginRibbon {
     }
 
     return ribbon;
+}
+
+/**
+ * Match source restrictions independently of temporary operation state.
+ *
+ * @param button - Declared action to evaluate.
+ * @param image - Active, ready image source, if any.
+ * @param hasProcessingChain - Whether that image has recorded history.
+ * @returns Whether all declared source restrictions match.
+ */
+export function ribbonButtonMatchesImage(
+    button: RibbonButton,
+    image: RibbonActionImage | null | undefined,
+    hasProcessingChain: boolean
+): boolean {
+    return (
+        (!button.sourcePlugins ||
+            (!!image && button.sourcePlugins.includes(image.pluginId))) &&
+        (!button.sourceProductTypes ||
+            (!!image?.productType &&
+                button.sourceProductTypes.includes(image.productType))) &&
+        (!button.requiresProcessingChain || hasProcessingChain)
+    );
+}
+
+/**
+ * Keep contextual tabs visible only for an applicable active source.
+ *
+ * @param tab - Manifest tab whose visibility is being evaluated.
+ * @param image - Active, ready image source, if any.
+ * @param hasProcessingChain - Whether that image has recorded history.
+ * @returns Whether the tab belongs in the current ribbon.
+ */
+export function ribbonTabMatchesImage(
+    tab: RibbonTab,
+    image: RibbonActionImage | null | undefined,
+    hasProcessingChain: boolean
+): boolean {
+    if (!tab.contextual) {
+        return true;
+    }
+    return (
+        !!image &&
+        tab.groups.some(group =>
+            group.buttons.some(
+                button =>
+                    (button.sourcePlugins ||
+                        button.sourceProductTypes ||
+                        button.requiresProcessingChain) &&
+                    ribbonButtonMatchesImage(button, image, hasProcessingChain)
+            )
+        )
+    );
 }

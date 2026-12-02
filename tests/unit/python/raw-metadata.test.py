@@ -1,5 +1,8 @@
 """Embedded metadata extraction preserves source structures and original XML."""
 
+from scientific_test_support import NGA_ROOT
+
+
 from pathlib import Path
 import json
 import sys
@@ -19,9 +22,17 @@ class RawMetadataTests(unittest.TestCase):
 
     def read(self, family, sample):
         set_provider_directory(
-            str(ROOT / "src-electron/electron-assets/plugins" / family)
+            str(
+                NGA_ROOT / "dist"
+                if family in ("sicd", "sidd", "cphd", "crsd")
+                else ROOT / "src-electron/electron-assets/plugins" / family
+            )
         )
-        source = ROOT / "examples/data" / sample
+        source = (
+            (NGA_ROOT if family in ("sicd", "sidd", "cphd", "crsd") else ROOT)
+            / "examples/data"
+            / sample
+        )
         before = source.read_bytes()
         result = raw_metadata(source)
         self.assertEqual(source.read_bytes(), before)
@@ -32,7 +43,7 @@ class RawMetadataTests(unittest.TestCase):
 
         result = self.read("cphd", "cphd/synthetic-irregular.cphd")
         details = CPHDDetails(
-            str(ROOT / "examples/data/cphd/synthetic-irregular.cphd")
+            str(NGA_ROOT / "examples/data/cphd/synthetic-irregular.cphd")
         )
         try:
             self.assertEqual(

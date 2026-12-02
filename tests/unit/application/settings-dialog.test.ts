@@ -15,7 +15,7 @@ test.each([false, true])(
                         ? [
                               {
                                   apiVersion: 1,
-                                  id: "nova.cphd",
+                                  id: "nova.nga-imagery-reader",
                                   name: "CPHD",
                                   main: "index.ts",
                                   extensions: ["cphd"],

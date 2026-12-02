@@ -7,7 +7,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
 
-const folder = path.resolve("src-electron/electron-assets/plugins/sicd");
+const folder = path.resolve("node_modules/@nova/nga-imagery-reader/dist");
 const manifest = JSON.parse(
     readFileSync(path.join(folder, "plugin.json"), "utf8")
 );
@@ -941,7 +941,9 @@ test("cropping a SICD preserves a scientific source product and restores it", as
     }
 
     copyFileSync(
-        path.resolve("examples/data/sicd/point-target.sicd"),
+        path.resolve(
+            "node_modules/@nova/nga-imagery-reader/examples/data/sicd/point-target.sicd"
+        ),
         path.join(profile, "source.sicd")
     );
 

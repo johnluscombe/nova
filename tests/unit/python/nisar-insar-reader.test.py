@@ -1,5 +1,8 @@
 """NISAR interferometric quantities, independent source grids, and malformed data."""
 
+from scientific_test_support import NGA_ROOT
+
+
 from pathlib import Path
 import runpy
 import sys

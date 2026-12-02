@@ -25,7 +25,7 @@ const data: SliceData = {
 const base: ImageInfo = {
     name: "source.sicd",
     path: "/source.sicd",
-    pluginId: "nova.sicd",
+    pluginId: "nova.nga-imagery-reader",
     pluginName: "Scientific Imagery",
     previewDataUrl: "original",
     scaling: "amplitude",
@@ -318,8 +318,8 @@ test("linked graph creation maps source grids and rescaling commits all traces t
         index: 5
     });
     expect(s.api.slice.mock.calls.map(call => call.slice(0, 4))).toEqual([
-        ["/source.sicd", "nova.sicd", "horizontal", 5],
-        ["/peer.sicd", "nova.sicd", "horizontal", 11]
+        ["/source.sicd", "nova.nga-imagery-reader", "horizontal", 5],
+        ["/peer.sicd", "nova.nga-imagery-reader", "horizontal", 11]
     ]);
     const graph = s.windows.value.find(widget => widget.graph)!;
     expect(graph.graph?.data?.series).toHaveLength(2);

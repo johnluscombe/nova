@@ -43,7 +43,8 @@ const packed = path.join(root, "vendor", archive);
 for (const consumer of [
     root,
     path.resolve(root, "../nova-plugin-example"),
-    path.resolve(root, "../nova-sar-processing")
+    path.resolve(root, "../nova-sar-processing"),
+    path.resolve(root, "../nova-nga-imagery-reader")
 ]) {
     const packagePath = path.join(consumer, "package.json");
     if (!existsSync(packagePath)) {

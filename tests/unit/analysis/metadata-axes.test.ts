@@ -5,8 +5,8 @@ import {
 } from "../../../src/utils/metadata-axes";
 import type { ImageInfo } from "../../../src/types/image";
 
-import { parseMetadataAxes as sicdAxes } from "../../../src-electron/electron-assets/plugins/sicd/metadata-axes";
-import { parseMetadataAxes as siddAxes } from "../../../src-electron/electron-assets/plugins/sidd/metadata-axes";
+import { parseMetadataAxes as sicdAxes } from "../../../node_modules/@nova/nga-imagery-reader/dist/metadata/sicd.js";
+import { parseMetadataAxes as siddAxes } from "../../../node_modules/@nova/nga-imagery-reader/dist/metadata/sidd.js";
 
 const parseScientificMetadataAxes = (
     value: unknown,

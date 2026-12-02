@@ -1,5 +1,8 @@
 """Run finite-value histogram tests without requiring a scientific image fixture."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import pathlib
 import sys
 import unittest

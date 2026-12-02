@@ -21,6 +21,7 @@ test("ribbon validation accepts valid contributions and rejects malformed tabs a
         { tabs: [tab, tab] },
         { tabs: [{ ...tab, id: "Bad ID" }] },
         { tabs: [{ ...tab, label: " " }] },
+        { tabs: [{ ...tab, contextual: "true" }] },
         { tabs: [{ ...tab, groups: [group, group] }] },
         { tabs: [{ ...tab, groups: [{ ...group, buttons: null }] }] }
     ]) {

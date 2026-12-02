@@ -21,6 +21,7 @@ jobs:
         timeout-minutes: 30
         env:
             CI: "true"
+            NOVA_NGA_TEST_PYTHON: python3
         steps:
             - uses: actions/checkout@v6
               with:
@@ -44,6 +45,7 @@ jobs:
                   npm ci
                   npm ci --prefix src-electron
                   python -m pip install -r requirements-dev.txt
+                  python -m pip install -r node_modules/@nova/nga-imagery-reader/dist/requirements.txt
                   python -m pip install -r src-electron/electron-assets/scientific/backend/requirements.txt
             - name: Prepare private Python runtime
               run: |

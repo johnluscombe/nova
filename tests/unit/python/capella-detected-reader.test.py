@@ -1,5 +1,8 @@
 """Capella GEC/GEO recognition, source values, map axes, masks and validation."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import json
 from pathlib import Path
 import runpy

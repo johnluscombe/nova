@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from scientific_test_support import NGA_ROOT
+
+
 import io
 import sys
 import unittest

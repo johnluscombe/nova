@@ -1,5 +1,8 @@
 """Capella SLC source samples, detection, bounded reads, masks, and malformed containers."""
 
+from scientific_test_support import NGA_ROOT
+
+
 from pathlib import Path
 import runpy
 import sys

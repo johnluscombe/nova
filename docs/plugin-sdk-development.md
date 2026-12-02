@@ -10,6 +10,8 @@ Documents/
   nova/                  # Application and built-in plugins
   nova-plugin-sdk/       # Public declarations and contract type tests
   nova-plugin-example/   # Independent example, Python worker, and tests
+  nova-nga-imagery-reader/ # Optional SICD, SIDD, CPHD, and CRSD reader
+  nova-sar-processing/   # Optional SAR processing workflows
 ```
 
 The sibling repositories are initialized locally with no remote or commits made
@@ -25,7 +27,7 @@ provider contract and is not a runtime Python dependency. The scientific factory
 is still tied to the Nova host release; independent toolkit version negotiation
 is not implemented in this extraction.
 
-Until the SDK is published, Nova, the external example, and SAR Processing pin
+Until the SDK is published, Nova, NGA Imagery Reader, the external example, and SAR Processing pin
 `vendor/nova-plugin-sdk-0.1.0.tgz` as a development dependency. Their lockfiles
 record its integrity. A normal `npm ci` therefore needs no sibling checkout and
 no unpublished registry package. Compiled plugin entries contain no SDK runtime
@@ -95,3 +97,24 @@ this test is explicitly skipped and the rest of Nova's CI remains self-contained
 Nova's regular unit tests also exercise compiled .js entry discovery through the
 development directory. Existing user and bundled reader workflows remain covered
 by their normal suites.
+
+## Develop the NGA reader
+
+Build the adjacent reader with `npm test`. Launch Nova with
+`NOVA_DEV_PLUGINS_DIRECTORY=../nova-nga-imagery-reader/dist npm run dev`, or copy
+its `dist` contents into `<userData>/plugins/nga-imagery-reader/` and restart.
+Install the reader in the user plugin directory when developing SAR Processing
+through the development-directory override at the same time.
+
+Nova vendors the reader archive only as a **development dependency** for reader
+integration tests. To refresh that snapshot after editing the reader:
+
+```sh
+# From nova-nga-imagery-reader
+npm pack --pack-destination ../nova/vendor
+# From nova
+npm install --save-dev ./vendor/nova-nga-imagery-reader-0.1.0.tgz --ignore-scripts
+```
+
+The E2E fixture installs that artifact into temporary profiles; ordinary
+application profiles and packaged builds do not automatically install it.

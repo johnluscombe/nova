@@ -53,27 +53,18 @@ test("SAR processing forms a SICD, creates a SIDD, and opens both products", asy
     );
     test.setTimeout(120_000);
     const page = await application.firstWindow();
-    await page
-        .getByRole("tab", { name: "SAR Processing", exact: true })
-        .click();
-    await expect(
-        page.getByRole("button", { name: "Form SICD", exact: true })
-    ).toBeDisabled();
-    await page.getByRole("tab", { name: "Home", exact: true }).click();
-    await expect(
-        page.getByRole("button", { name: "Processing Chain", exact: true })
-    ).toHaveCount(0);
+    const processingTab = page.getByRole("tab", {
+        name: "SAR Processing",
+        exact: true
+    });
+    await expect(processingTab).toHaveCount(0);
     await createScenario(application, page, profile);
-    await page
-        .getByRole("tab", { name: "SAR Processing", exact: true })
-        .click();
-
-    await expect(
-        page.getByRole("button", { name: "Form SICD", exact: true })
-    ).toBeDisabled();
+    await expect(processingTab).toHaveCount(0);
     await chooseFile(
         application,
-        path.resolve("examples/data/cphd/point-target.cphd")
+        path.resolve(
+            "node_modules/@nova/nga-imagery-reader/examples/data/cphd/point-target.cphd"
+        )
     );
     await clickRibbon(page, "Add Image");
     await expect(
@@ -285,7 +276,9 @@ test("processing reports overall progress and can be cancelled without leaving o
     await createScenario(application, page, profile);
     await chooseFile(
         application,
-        path.resolve("examples/data/cphd/point-target.cphd")
+        path.resolve(
+            "node_modules/@nova/nga-imagery-reader/examples/data/cphd/point-target.cphd"
+        )
     );
     await clickRibbon(page, "Add Image");
     await expect(
@@ -324,4 +317,80 @@ test("processing reports overall progress and can be cancelled without leaving o
         page.getByRole("button", { name: "Form SICD", exact: true })
     ).toBeEnabled();
     expect(await readdir(path.join(profile, "generated-products"))).toEqual([]);
+});
+
+test("SAR Processing follows the active product and leaves a hidden selected tab", async ({
+    application,
+    profile
+}) => {
+    test.skip(
+        !external,
+        "Set NOVA_SAR_PLUGIN to the SAR processing dist directory."
+    );
+    const page = await application.firstWindow();
+    const processingTab = page.getByRole("tab", {
+        name: "SAR Processing",
+        exact: true
+    });
+    await createScenario(application, page, profile);
+    await expect(processingTab).toHaveCount(0);
+
+    await chooseFile(
+        application,
+        path.resolve(
+            "node_modules/@nova/nga-imagery-reader/examples/data/cphd/point-target.cphd"
+        )
+    );
+    await clickRibbon(page, "Add Image");
+    const source = page.getByRole("article", {
+        name: "point-target.cphd",
+        exact: true
+    });
+    await expect(source.getByRole("img").first()).toBeVisible({
+        timeout: 30000
+    });
+    await expect(processingTab).toBeVisible();
+
+    await chooseFile(
+        application,
+        path.resolve("examples/data/raster/color-pattern.png")
+    );
+    await clickRibbon(page, "Add Image");
+    const raster = page.getByRole("article", {
+        name: "color-pattern.png",
+        exact: true
+    });
+    await expect(raster.getByRole("img").first()).toBeVisible();
+    await expect(processingTab).toHaveCount(0);
+
+    // Keep both window titles accessible while exercising real window activation.
+    await page.getByRole("tab", { name: "Home", exact: true }).click();
+    await page.getByRole("button", { name: "Arrange", exact: true }).click();
+    await page
+        .getByRole("menuitem", { name: "Side by Side", exact: true })
+        .click();
+
+    // Switching away from a selected contextual tab restores Home.
+    await source
+        .getByText("point-target.cphd", { exact: true })
+        .first()
+        .click();
+    await processingTab.click();
+    await raster
+        .getByText("color-pattern.png", { exact: true })
+        .first()
+        .click();
+    await expect(processingTab).toHaveCount(0);
+    await expect(
+        page.getByRole("tab", { name: "Home", exact: true })
+    ).toHaveAttribute("aria-selected", "true");
+
+    await page
+        .getByRole("button", { name: "Close color-pattern.png", exact: true })
+        .click();
+    await expect(processingTab).toBeVisible();
+    await page
+        .getByRole("button", { name: "Close point-target.cphd", exact: true })
+        .click();
+    await expect(processingTab).toHaveCount(0);
 });

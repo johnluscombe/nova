@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -22,14 +23,25 @@ if str(PLUGIN_DIRECTORY) not in sys.path:
 def provider_directories() -> list[Path]:
     """Return the product-family providers shipped with this installation."""
 
-    roots = [PLUGIN_DIRECTORY]
-    return [
-        folder
-        for root in roots
-        if root.is_dir()
-        for folder in sorted(root.iterdir())
-        if folder.is_dir()
+    roots = [
+        PLUGIN_DIRECTORY,
+        *(
+            Path(item).resolve()
+            for item in os.environ.get(
+                "NOVA_SCIENTIFIC_PLUGIN_DIRECTORIES", ""
+            ).split(os.pathsep)
+            if item
+        ),
     ]
+    folders = []
+    for root in roots:
+        if (root / "plugin.json").is_file():
+            folders.append(root)
+        elif root.is_dir():
+            folders.extend(
+                folder for folder in sorted(root.iterdir()) if folder.is_dir()
+            )
+    return list(dict.fromkeys(folders))
 
 
 def open_family(
@@ -67,10 +79,14 @@ def open_family(
         )
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
+        backend = str(folder / "backend")
+        if backend not in sys.path:
+            sys.path.insert(0, backend)
         spec.loader.exec_module(module)
         if module.matches(str(path)):
             reader = module.open_reader(str(path), band, max_pixels)
-            reader.nova_family = manifest["id"].removeprefix("nova.")
+            if not hasattr(reader, "nova_family"):
+                reader.nova_family = manifest["id"].removeprefix("nova.")
             return reader
     return None
 
@@ -86,6 +102,9 @@ def set_provider_directory(directory: str) -> None:
     _provider_directory = Path(directory).resolve()
     import readers
 
+    backend = str(_provider_directory / "backend")
+    if backend not in sys.path:
+        sys.path.insert(0, backend)
     modules = str(_provider_directory / "backend/readers")
     if modules not in readers.__path__:
         readers.__path__.insert(0, modules)
@@ -168,6 +187,9 @@ def recognizes_source(file_path: PathInput) -> bool:
             f"nova_probe_{folder.name}", file
         )
         module = importlib.util.module_from_spec(spec)
+        backend = str(folder / "backend")
+        if backend not in sys.path:
+            sys.path.insert(0, backend)
         spec.loader.exec_module(module)
         if module.matches(str(file_path)):
             return True

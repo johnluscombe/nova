@@ -1,5 +1,8 @@
 """Source-pixel crop tests, including retained scientific coordinates."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import sys
 
 sys.dont_write_bytecode = True
@@ -68,7 +71,7 @@ class CropTests(unittest.TestCase):
             root = pathlib.Path(directory)
             source = root / "source.sicd"
             shutil.copyfile(
-                ROOT / "examples/data/sicd/point-target.sicd", source
+                NGA_ROOT / "examples/data/sicd/point-target.sicd", source
             )
             output = execute(source, root, selection(4, 7, 16, 12, 128, 128))
 
@@ -100,7 +103,7 @@ class CropTests(unittest.TestCase):
             root = pathlib.Path(directory)
             detected = root / "source.sidd"
             shutil.copyfile(
-                ROOT / "examples/data/sidd/point-target.sidd", detected
+                NGA_ROOT / "examples/data/sidd/point-target.sidd", detected
             )
 
             with SIDDReader(str(detected)) as original:

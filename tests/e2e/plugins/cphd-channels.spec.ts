@@ -112,7 +112,13 @@ for (const version of ["0.3.0", "1.0.0", "1.0.1", "1.1.0"]) {
 
         // Exercise the committed versioned example through discovery and decoding.
         const name = `synthetic-v${version}.cphd`;
-        await chooseFile(application, path.resolve("examples/data/cphd", name));
+        await chooseFile(
+            application,
+            path.resolve(
+                "node_modules/@nova/nga-imagery-reader/examples/data/cphd",
+                name
+            )
+        );
         await clickRibbon(page, "Add Image");
         const widget = page.getByRole("article", { name, exact: true });
         await expect(
@@ -165,7 +171,10 @@ for (const domain of ["FX", "TOA"]) {
             const name = `synthetic-${domain.toLowerCase()}-${collection.toLowerCase()}.cphd`;
             await chooseFile(
                 application,
-                path.resolve("examples/data/cphd", name)
+                path.resolve(
+                    "node_modules/@nova/nga-imagery-reader/examples/data/cphd",
+                    name
+                )
             );
             await clickRibbon(page, "Add Image");
             const widget = page.getByRole("article", { name, exact: true });
@@ -255,7 +264,13 @@ test("axis menus update existing slices and persist independent coordinate selec
     const page = await application.firstWindow();
     const scenario = await createScenario(application, page, profile);
     const name = "synthetic-toa-bistatic.cphd";
-    await chooseFile(application, path.resolve("examples/data/cphd", name));
+    await chooseFile(
+        application,
+        path.resolve(
+            "node_modules/@nova/nga-imagery-reader/examples/data/cphd",
+            name
+        )
+    );
     await clickRibbon(page, "Add Image");
     const source = page.getByRole("article", { name, exact: true });
     await expect(source.getByRole("img", { name, exact: true })).toBeVisible({

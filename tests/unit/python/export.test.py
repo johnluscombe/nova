@@ -1,5 +1,8 @@
 """Verify source-resolution raster exports and actual output encodings."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import importlib.util
 from pathlib import Path
 import runpy

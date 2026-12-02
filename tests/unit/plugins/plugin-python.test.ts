@@ -193,7 +193,9 @@ test.skipIf(!existsSync(python))(
                     signal: controller.signal,
                     onStderr(chunk) {
                         streamed += chunk;
-                        if (streamed.includes("ready")) {controller.abort();}
+                        if (streamed.includes("ready")) {
+                            controller.abort();
+                        }
                     }
                 })
             ).rejects.toMatchObject({ name: "AbortError" });

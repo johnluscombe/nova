@@ -1,5 +1,8 @@
 """Run with the image plugin Python: python tests/unit/python/tiff-reader.test.py."""
 
+from scientific_test_support import NGA_ROOT
+
+
 import base64
 import importlib.util
 import pathlib
