@@ -38,7 +38,8 @@ import {
     dialog,
     nativeImage,
     screen,
-    protocol
+    protocol,
+    shell
 } from "electron";
 import { loadWindowState, saveWindowState } from "./window-state";
 import { ImagePlugins } from "./image-plugins";
@@ -542,6 +543,14 @@ async function createWindow() {
         "image:plugins",
         () => imagePlugins.status
     );
+    mainWindow.webContents.ipc.handle("plugin:open-directory", async () => {
+        const directory = path.join(app.getPath("userData"), "plugins");
+        await mkdir(directory, { recursive: true });
+        const error = await shell.openPath(directory);
+        if (error) {
+            throw new Error(error);
+        }
+    });
     let ribbonOperation:
         | { id: string; controller: AbortController }
         | undefined;

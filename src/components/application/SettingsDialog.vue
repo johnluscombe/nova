@@ -129,6 +129,23 @@
                             use sampled amplitude data.
                         </p>
                     </q-card-section>
+                    <q-separator inset />
+                    <q-card-section>
+                        <div class="text-subtitle1 q-mb-sm">Plugins</div>
+                        <q-btn
+                            outline
+                            no-caps
+                            icon="folder_open"
+                            label="Open Plugins Folder"
+                            :disable="!canOpenPlugins"
+                            :loading="openingPlugins"
+                            @click="openPluginsDirectory" />
+                        <p
+                            v-if="pluginStatus?.directory"
+                            class="text-caption q-mt-sm q-mb-none text-break">
+                            {{ pluginStatus.directory }}
+                        </p>
+                    </q-card-section>
                 </div>
             </div>
             <q-card-section v-if="error" class="text-negative" role="alert">
@@ -199,6 +216,25 @@ const themeOptions = [
 
 const allPercentiles = Array.from({ length: 101 }, (_, index) => index);
 const percentileOptions = ref(allPercentiles);
+const openingPlugins = ref(false);
+const canOpenPlugins =
+    typeof window.images?.openPluginsDirectory === "function";
+
+/** Open this profile's plugins folder and surface file-manager errors. */
+async function openPluginsDirectory() {
+    openingPlugins.value = true;
+    error.value = "";
+    try {
+        await window.images!.openPluginsDirectory();
+    } catch (cause) {
+        error.value =
+            cause instanceof Error
+                ? cause.message
+                : "Unable to open the plugins folder.";
+    } finally {
+        openingPlugins.value = false;
+    }
+}
 
 /**
  * Filter percentile choices using the typed query without changing the

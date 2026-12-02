@@ -134,6 +134,9 @@ beforeEach(() => {
         rescale: vi.fn(),
         pathForFile: vi.fn(file => file.name),
         slice: vi.fn(),
+        openPluginsDirectory: vi.fn<ImageAPI["openPluginsDirectory"]>(
+            async () => {}
+        ),
         plugins: vi.fn<ImageAPI["plugins"]>(async () => ({
             directory: "/plugins",
             plugins: [

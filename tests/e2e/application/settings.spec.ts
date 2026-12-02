@@ -74,3 +74,38 @@ test("formation-only settings are absent even when scientific readers are instal
 
     await settings.getByRole("button", { name: "Cancel", exact: true }).click();
 });
+
+test("Settings opens the current profile's plugins folder and reports file-manager errors", async ({
+    application
+}) => {
+    const page = await application.firstWindow();
+    const directory = await page.evaluate(
+        async () => (await window.images!.plugins()).directory
+    );
+    await application.evaluate(({ shell }) => {
+        shell.openPath = async directory =>
+            `File manager unavailable: ${directory}`;
+    });
+    await clickRibbon(page, "Settings");
+    const settings = page.getByRole("dialog", {
+        name: "Settings",
+        exact: true
+    });
+    const button = settings.getByRole("button", {
+        name: "Open Plugins Folder",
+        exact: true
+    });
+    await button.click();
+    await expect(settings.getByRole("alert")).toContainText(
+        `File manager unavailable: ${directory}`
+    );
+
+    // A successful retry clears the error without closing Settings.
+    await application.evaluate(({ shell }) => {
+        shell.openPath = async () => "";
+    });
+    await button.click();
+    await expect(settings.getByRole("alert")).toHaveCount(0);
+    await expect(button).toBeEnabled();
+    await expect(settings).toBeVisible();
+});

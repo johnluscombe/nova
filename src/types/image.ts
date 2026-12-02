@@ -295,6 +295,9 @@ export interface ImageAPI {
      */
     plugins(): Promise<ImagePluginStatus>;
 
+    /** Open the current profile's plugin directory in the system file manager. */
+    openPluginsDirectory(): Promise<void>;
+
     /**
      * Invoke a declared plugin ribbon action through the main-process
      * host.

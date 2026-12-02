@@ -226,6 +226,7 @@ contextBridge.exposeInMainWorld("images", {
         }
     },
     plugins: () => ipcRenderer.invoke("image:plugins"),
+    openPluginsDirectory: () => ipcRenderer.invoke("plugin:open-directory"),
     cancelRibbonAction: () =>
         ipcRenderer.invoke(
             "plugin:cancel-ribbon-action",
