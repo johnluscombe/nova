@@ -66,23 +66,12 @@ jobs:
                   python scripts/check-python-contracts.py
                   python tests/unit/python/scientific-family-registry.test.py
                   python tests/unit/python/reader-session.test.py
-                  python tests/unit/python/sicd-reader.test.py
-                  python tests/unit/python/sidd-reader.test.py
                   python tests/unit/python/tiff-reader.test.py
                   python tests/unit/python/geotiff-reader.test.py
                   python tests/unit/python/jpeg2000-reader.test.py
                   python tests/unit/python/data-import.test.py
                   python tests/unit/python/envi-reader.test.py
-                  python tests/unit/python/nisar-reader.test.py
-                  python tests/unit/python/nisar-insar-reader.test.py
-                  python tests/unit/python/nisar-offset-reader.test.py
-                  python tests/unit/python/native-slc-reader.test.py
-                  python tests/unit/python/capella-detected-reader.test.py
-                  python tests/unit/python/uavsar-reader.test.py
-                  python tests/unit/python/cphd-reader.test.py
-                  python tests/unit/python/crsd-reader.test.py
                   python tests/unit/python/raw-metadata.test.py
-                  python tests/unit/python/product-variations.test.py
                   python tests/unit/python/crop.test.py
                   python tests/unit/python/export.test.py
                   python tests/unit/python/color-scale.test.py
@@ -130,6 +119,14 @@ jobs:
                   path: test-results/
                   if-no-files-found: ignore
                   retention-days: 7
+            - name: Prepare plugin GUI test host
+              run: npm run test:host:pack
+            - uses: actions/upload-artifact@v6
+              with:
+                  name: nova-plugin-test-host
+                  path: .plugin-test-host/nova-plugin-test-host.tar.gz
+                  if-no-files-found: error
+                  retention-days: 30
             - name: Package the application
               run: npm run build
             - name: Verify packaged Python and scientific readers

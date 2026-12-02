@@ -13,7 +13,7 @@ import zipfile
 
 import numpy as np
 
-fixtures = runpy.run_path(str(Path(__file__).parent / "sicd-reader.test.py"))
+fixtures = runpy.run_path(str(NGA_ROOT / "tests/python/sicd-reader.test.py"))
 from ribbon.data.export_numerical import export_numerical
 
 

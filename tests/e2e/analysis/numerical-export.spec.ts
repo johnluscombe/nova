@@ -41,7 +41,9 @@ test("numerical export preserves source values in NPZ and selected polygon coord
         `import runpy,pathlib,sys,numpy as np
 fixture=runpy.run_path(sys.argv[1])
 fixture['SicdPreviewTests']().fixture(pathlib.Path(sys.argv[2]),(np.arange(64,dtype='float32').reshape(8,8)/10+2j).astype('complex64'))`,
-        path.resolve("tests/unit/python/sicd-reader.test.py"),
+        path.resolve(
+            "node_modules/@nova/nga-imagery-reader/tests/python/sicd-reader.test.py"
+        ),
         source
     ]);
 

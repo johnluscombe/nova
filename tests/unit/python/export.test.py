@@ -12,7 +12,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-folder = Path(__file__).parent
+folder = NGA_ROOT / "tests/python"
 fixtures = runpy.run_path(str(folder / "sicd-reader.test.py"))
 sidd_fixtures = runpy.run_path(str(folder / "sidd-reader.test.py"))
 spec = importlib.util.spec_from_file_location(

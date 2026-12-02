@@ -3,8 +3,6 @@ import { test, expect } from "../support/fixtures";
 import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
 
 for (const [sample, expected] of [
-    ["cphd/synthetic-irregular.cphd", "<PVP>"],
-    ["sidd/synthetic-multiple-images.nitf", "Data extensions"],
     ["raster/color-pattern.png", '"EXIF"'],
     ["vector/pattern.svg", "<svg"]
 ]) {

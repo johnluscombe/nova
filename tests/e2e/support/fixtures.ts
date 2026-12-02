@@ -17,6 +17,18 @@ const requireElectron = createRequire(
     path.resolve("src-electron/package.json")
 );
 
+// Shared analysis tests generate fixtures through the owning reader package.
+process.env.NOVA_SCIENTIFIC_TOOLKIT = path.resolve(
+    "src-electron/electron-assets/scientific/backend"
+);
+process.env.PYTHONPATH = [
+    path.resolve("tests/unit/python"),
+    path.resolve("node_modules/@nova/nga-imagery-reader/tests/python"),
+    process.env.PYTHONPATH
+]
+    .filter(Boolean)
+    .join(path.delimiter);
+
 /**
  * Shared end-to-end fixtures for an isolated Electron profile, its plugin
  * files, and the running application.

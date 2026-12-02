@@ -201,7 +201,7 @@ loading widgets, and scenario restoration work the same way as other images.
 Run the reader tests with the configured Python environment:
 
 ```sh
-python tests/unit/python/sicd-reader.test.py
+python node_modules/@nova/nga-imagery-reader/scripts/test-python.py
 python tests/unit/python/sidd-reader.test.py
 ```
 

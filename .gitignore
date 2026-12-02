@@ -43,3 +43,6 @@ __pycache__
 .ruff_cache/
 
 venv
+
+# Portable plugin GUI test host
+/.plugin-test-host/

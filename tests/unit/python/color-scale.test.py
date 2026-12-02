@@ -19,7 +19,7 @@ sys.path.insert(0, str(plugin))
 from ribbon.edit import color_scale as color_scale
 from ribbon.image import save as export_image
 
-fixtures = runpy.run_path(str(Path(__file__).parent / "sicd-reader.test.py"))
+fixtures = runpy.run_path(str(NGA_ROOT / "tests/python/sicd-reader.test.py"))
 worker = fixtures["reader"]
 
 

@@ -17,7 +17,8 @@ Failure traces are stored under `test-results/`.
 
 Python unit tests live in `tests/unit/python/`. They run separately from Vitest
 because they require the scientific imagery plugin's Python environment:
-`<venv>/bin/python tests/unit/python/sicd-reader.test.py`.
+`<venv>/bin/python tests/unit/python/geotiff-reader.test.py`.
+External reader Python suites run in their own repositories.
 
 ### Istanbul coverage
 
@@ -162,7 +163,7 @@ See the [CPHD support audit](cphd-support-audit.md) for the distinction between
 decoding regressions, untested layouts, unavailable capabilities, and conformance
 evidence. The audit includes known fixture limitations and prioritized follow-up.
 
-`tests/unit/python/product-variations.test.py` uses actual SarPy/SARkit containers
+The NGA Imagery Reader repo's `tests/python/product-variations.test.py` uses actual SarPy/SARkit containers
 to verify SICD 1.x XML versions and segmentation, nonlinear amplitude/phase
 samples, SIDD 1–3 monochrome/RGB encodings, associated SICD metadata and multiple
 derived images, scaled integer CPHD signals, and CRSDsar/CRSDrcv encodings.
@@ -170,7 +171,7 @@ Checks compare source pixels, slices, polygon percentiles/histograms, and numeri
 exports against independent expected arrays, including zero amplitude factors and
 integer limits. Source files must remain unchanged.
 
-`tests/e2e/plugins/product-variations.spec.ts` imports every corresponding committed
+Its `tests/e2e/products/product-variations.spec.ts` imports every corresponding committed
 example through Electron and checks a known source value. See the
 [example matrix](../examples/data/README.md#sicd-sidd-cphd-and-crsd-variation-fixtures)
 for regeneration and remaining limitations. These tests establish compatibility
@@ -187,3 +188,9 @@ configured scientific Python interpreter.
 cancellation, visual export, and scenario restoration after deleting the
 disposable descriptor cache. Samples live in `examples/data/numeric/` and can
 be regenerated with `generate-numeric.py`.
+
+## External plugin tests
+
+Format-specific suites live in the plugin repositories and run against a
+separately downloaded Nova GUI. See [Plugin-owned GUI tests](plugin-testing.md).
+Nova retains built-in reader tests and shared host integration coverage.
