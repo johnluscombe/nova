@@ -232,37 +232,37 @@ test("ZIP member-count limits stop resource exhaustion and clean partial extract
         expect(await readdir(imports)).toEqual([]);
     }));
 
-test("UAVSAR ZIP retains annotation and polarimetric rasters but opens one product", async () => {
+test("plugin-owned companions remain in ZIP imports without opening extra widgets", async () => {
     await fixture(async directory => {
-        const archive = path.join(directory, "polsar.zip");
+        const archive = path.join(directory, "product.zip");
         await writeFile(
             archive,
             zipSync({
-                "product/demo.ann": strToU8(
-                    "slcHH = HH.slc ; source\nmlcHHHH = HHHH.mlc\ngrdHHVV = HHVV.grd\n"
-                ),
-                "product/HH.slc": new Uint8Array([1]),
-                "product/HHHH.mlc": new Uint8Array([2]),
-                "product/HHVV.grd": new Uint8Array([3]),
-                "other.png": new Uint8Array([4])
+                "product/demo.manifest": strToU8("Layer data"),
+                "product/layer.payload": new Uint8Array([1]),
+                "other.png": new Uint8Array([2])
             })
         );
         const result = await prepareImport(
             [archive],
             path.join(directory, "imports"),
-            new Set(["ann", "slc", "mlc", "grd", "png"])
+            new Set(["manifest", "payload", "png"]),
+            [],
+            ["layer.payload"],
+            async files =>
+                new Set(files.filter(file => file.endsWith(".payload")))
         );
         expect(
             result.entries.map(item => path.basename(item.filePath)).sort()
-        ).toEqual(["demo.ann", "other.png"]);
-        const annotation = result.entries.find(item =>
-            item.filePath.endsWith("demo.ann")
+        ).toEqual(["demo.manifest", "other.png"]);
+        const manifest = result.entries.find(item =>
+            item.filePath.endsWith("demo.manifest")
         )!;
         expect(
             await readFile(
-                path.join(path.dirname(annotation.filePath), "HHVV.grd")
+                path.join(path.dirname(manifest.filePath), "layer.payload")
             )
-        ).toEqual(Buffer.from([3]));
+        ).toEqual(Buffer.from([1]));
     });
 });
 

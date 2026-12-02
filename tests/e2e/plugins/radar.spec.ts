@@ -1258,7 +1258,9 @@ runpy.run_path(sys.argv[1])['write_uavsar'](root,8,4)
 with zipfile.ZipFile(sys.argv[3],'w') as archive:
  for file in root.iterdir(): archive.write(file,'polsar/'+file.name)
 shutil.rmtree(root)`,
-        path.resolve("examples/data/uavsar/generate-uavsar.py"),
+        path.resolve(
+            "node_modules/@nova/nasa-airborne-sar-reader/examples/data/uavsar/generate-uavsar.py"
+        ),
         profile,
         archive
     ]);
@@ -1302,7 +1304,14 @@ shutil.rmtree(root)`,
     expect(
         await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.uavsar", 2, 3, undefined, 5),
+                window.images!.pixel(
+                    source,
+                    "nova.nasa-airborne-sar-reader",
+                    2,
+                    3,
+                    undefined,
+                    5
+                ),
             source
         )
     ).toMatchObject({ value: 6 });
@@ -1319,7 +1328,14 @@ shutil.rmtree(root)`,
     expect(
         await page.evaluate(
             source =>
-                window.images!.pixel(source, "nova.uavsar", 2, 3, "real", 8),
+                window.images!.pixel(
+                    source,
+                    "nova.nasa-airborne-sar-reader",
+                    2,
+                    3,
+                    "real",
+                    8
+                ),
             source
         )
     ).toMatchObject({ value: 16 });

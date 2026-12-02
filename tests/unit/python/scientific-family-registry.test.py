@@ -1,6 +1,6 @@
 """Family-owned provider routing and third-party reader reuse of shared operations."""
 
-from scientific_test_support import NGA_ROOT
+from scientific_test_support import NGA_ROOT, NASA_ROOT
 
 
 from pathlib import Path
@@ -43,6 +43,8 @@ class FamilyRegistryTests(unittest.TestCase):
                         (
                             NGA_ROOT
                             if family in ("sicd", "sidd", "cphd", "crsd")
+                            else NASA_ROOT
+                            if family == "uavsar"
                             else ROOT
                         )
                         / "examples/data"

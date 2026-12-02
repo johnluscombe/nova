@@ -11,7 +11,6 @@ into Nova. Keep paired files and annotation-owned directories intact.
 
 | Folder      | Open                                                 | Demonstrates                                                                       |
 | ----------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `uavsar/`   | `synthetic-polsar.ann`                               | Four complex SLC channels and six MLC/GRD covariance terms each                    |
 | `capella/`  | `synthetic-capella-{slc,gec,geo}.tif`                | Native complex and detected/geocoded TIFFs with embedded metadata                  |
 | `nisar/`    | Any `.h5`                                            | RSLC/GSLC, GCOV, interferometric science layers, and ROFF/GOFF multi-layer offsets |
 | `geotiff/`  | Either `.tif`                                        | Multiband source values, coordinates, NoData; tiled TIFF and local COG             |
@@ -110,14 +109,11 @@ python examples/data/geotiff/generate-geotiff.py
 are deliberately left unapplied. This is a minimal synthetic fixture, not a
 vendor-certified product. See [Capella support](../../docs/capella-plugin.md).
 
-## UAVSAR PolSAR layouts
+## UAVSAR examples
 
-Open `uavsar/synthetic-polsar.ann` to explore all 16 SLC/MLC/GRD layers.
-At row 2, column 3, SLC HH is `4 + 4j`; MLC HHHH is stored power `6`.
-The first sample in each layer is nonfinite to demonstrate unavailable values.
-SCX layers have illustrative meter axes and GRD layers have degree axes.
-These are synthetic fixtures, not real acquisitions. See
-[UAVSAR support](../../docs/uavsar-plugin.md).
+UAVSAR examples and their generator now live in the optional
+[NASA Airborne SAR Reader repository](../../../nova-nasa-airborne-sar-reader/examples/data/README.md).
+Install that reader and retain the complete annotation/raster set when importing.
 
 ## NISAR interferometric layouts
 

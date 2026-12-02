@@ -1,19 +1,20 @@
 # Scientific imagery
 
-Capella, UAVSAR, and NISAR ship with Nova. Raster also supports TIFF and ENVI.
-Install the separate NGA Imagery Reader for SICD, SIDD, CPHD, and CRSD.
+Capella and NISAR ship with Nova. Raster also supports TIFF and ENVI.
+Install NGA Imagery Reader for SICD, SIDD, CPHD, and CRSD, or NASA Airborne SAR Reader for UAVSAR.
 The controls below appear according to the installed reader’s capabilities.
 
 ## Formats and runtime setup
 
-Nova includes a private Python runtime for its bundled Capella, NISAR, UAVSAR, and Raster readers. SICD, SIDD, CPHD, and CRSD require the separately installed NGA Imagery Reader plugin. Its default `parameters.python: "auto"` uses the host Python service to prepare the reader’s additional dependencies; the first use may require a download. Administrators can instead configure an interpreter with those dependencies preinstalled. Ordinary NITF without SICD or SIDD metadata is not supported.
+Nova includes a private Python runtime for its bundled Capella, NISAR, and Raster readers. SICD, SIDD, CPHD, and CRSD require NGA Imagery Reader; UAVSAR requires NASA Airborne SAR Reader. Both are separately installed plugins. Its default `parameters.python: "auto"` uses the host Python service to prepare the reader’s additional dependencies; the first use may require a download. Administrators can instead configure an interpreter with those dependencies preinstalled. Ordinary NITF without SICD or SIDD metadata is not supported.
 
 For development or an optional custom interpreter, create a persistent Python virtual environment and install the shared scientific and Raster requirements. On Windows, use python -m venv and the environment's Scripts/python.exe. On macOS or Linux, use python3 -m venv and bin/python.
 
 | Reader                    | Supported inputs                                                               |
 | ------------------------- | ------------------------------------------------------------------------------ |
 | SICD / SIDD / CPHD / CRSD | Standard NITF and phase-history/receive-signal products.                       |
-| Capella / UAVSAR / NISAR  | Native Capella TIFF, UAVSAR annotations and rasters, and NISAR HDF5 products.  |
+| Capella / NISAR           | Built-in native Capella TIFF and NISAR HDF5 products.                          |
+| UAVSAR                    | Optional NASA Airborne SAR Reader: PolSAR annotations and rasters.             |
 | Raster                    | PNG and JPEG; TIFF and GeoTIFF source values through the shared Python worker. |
 | Vector                    | SVG previews.                                                                  |
 
@@ -107,6 +108,8 @@ been removed; general image statistics settings remain under Home → Settings.
 
 ## UAVSAR polarimetric layers
 
+Requires the optional NASA Airborne SAR Reader plugin.
+
 Open a PolSAR `.ann` file with its `.slc`, `.mlc`, and `.grd` files beside it, or
 import the complete set as a ZIP. In Metadata, use **UAVSAR layer** to select a
 polarization or covariance term. Opening an individual raster selects that
@@ -116,7 +119,7 @@ SLC and complex cross-products provide complex scaling; diagonal MLC/GRD terms
 retain their stored linear power. SCX grids use annotation-relative meter axes;
 EQA GRD grids use latitude/longitude. Save exports a display raster, and native
 cropping/formation are unavailable. Compressed Stokes, segmented, and InSAR
-products are not supported. Try `examples/data/uavsar/synthetic-polsar.ann`.
+products are not supported. Try `examples/data/uavsar/synthetic-polsar.ann` in the NASA Airborne SAR Reader repository.
 
 ## NISAR interferometric imagery
 

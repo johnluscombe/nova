@@ -1,6 +1,6 @@
 """Embedded metadata extraction preserves source structures and original XML."""
 
-from scientific_test_support import NGA_ROOT
+from scientific_test_support import NGA_ROOT, NASA_ROOT
 
 
 from pathlib import Path
@@ -25,11 +25,19 @@ class RawMetadataTests(unittest.TestCase):
             str(
                 NGA_ROOT / "dist"
                 if family in ("sicd", "sidd", "cphd", "crsd")
+                else NASA_ROOT / "dist"
+                if family == "uavsar"
                 else ROOT / "src-electron/electron-assets/plugins" / family
             )
         )
         source = (
-            (NGA_ROOT if family in ("sicd", "sidd", "cphd", "crsd") else ROOT)
+            (
+                NGA_ROOT
+                if family in ("sicd", "sidd", "cphd", "crsd")
+                else NASA_ROOT
+                if family == "uavsar"
+                else ROOT
+            )
             / "examples/data"
             / sample
         )

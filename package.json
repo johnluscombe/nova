@@ -42,6 +42,7 @@
         "vue-router": "^5.0.6"
     },
     "devDependencies": {
+        "@nova/nasa-airborne-sar-reader": "file:vendor/nova-nasa-airborne-sar-reader-0.1.0.tgz",
         "@nova/nga-imagery-reader": "file:vendor/nova-nga-imagery-reader-0.1.0.tgz",
         "@nova/plugin-sdk": "file:vendor/nova-plugin-sdk-0.1.0.tgz",
         "@playwright/test": "^1.64.1",

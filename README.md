@@ -7,9 +7,9 @@
 
 An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
 
-**Included:** Capella, UAVSAR, NISAR, Raster, SVG, and Video.
+**Included:** Capella, NISAR, Raster, SVG, and Video.
 
-**Optional:** [NGA Imagery Reader](../nova-nga-imagery-reader/README.md) adds SICD, SIDD, CPHD, and CRSD.
+**Optional:** [NGA Imagery Reader](../nova-nga-imagery-reader/README.md) adds SICD, SIDD, CPHD, and CRSD; [NASA Airborne SAR Reader](../nova-nasa-airborne-sar-reader/README.md) adds UAVSAR.
 
 NISAR RSLC/GSLC imagery and GCOV diagonal backscatter layers are supported through
 Scientific Imagery, with saved frequency/polarization selection. See
@@ -116,7 +116,7 @@ Drag a `.scenario` file into Nova to open it, or drop images into an open scenar
 to create image widgets. Multiple images can be dropped together. When dropping
 a scenario and images together, Nova opens the scenario first.
 
-Bundled plugins support JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, SVG, and TIFF (`.tif`/`.tiff`), plus Capella, UAVSAR, and NISAR products. Install NGA Imagery Reader for SICD/SIDD-in-NITF, CPHD phase history, and CRSD receive signals.
+Bundled plugins support JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, SVG, and TIFF (`.tif`/`.tiff`), plus Capella and NISAR products. Install NASA Airborne SAR Reader for UAVSAR. Install NGA Imagery Reader for SICD/SIDD-in-NITF, CPHD phase history, and CRSD receive signals.
 See [image plugins](docs/image-plugins.md), [Raster/TIFF setup](docs/raster-plugin.md),
 and [Scientific Imagery setup](docs/scientific-imagery-plugin.md).
 The Settings dialog configures the percentiles displayed in Statistics.

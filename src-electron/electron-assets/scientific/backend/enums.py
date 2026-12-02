@@ -42,7 +42,6 @@ class ReaderType(StringEnum):
     CRSD = "CRSD"
     NISAR = "NISAR"
     NATIVE_SLC = "NATIVE_SLC"
-    UAVSAR = "UAVSAR"
 
 
 class RasterEncoder(StringEnum):

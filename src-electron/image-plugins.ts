@@ -147,6 +147,8 @@ export class ImagePlugins {
             rasterBandCount?: number;
 
             supportsCrop?: boolean;
+
+            supportsNativeSave?: boolean;
         }
     >();
     private plugins: LoadedPlugin[] = [];
@@ -199,6 +201,64 @@ export class ImagePlugins {
             })),
             errors: [...this.errors]
         };
+    }
+
+    /**
+     * Resolve plugin-owned companion files within one import batch.
+     *
+     * @param files - Absolute selected or extracted paths.
+     * @returns Companion paths retained on disk but not opened separately.
+     */
+    async importCompanions(files: string[]): Promise<Set<string>> {
+        const selected = new Set(files);
+        const companions = new Set<string>();
+        for (const file of files) {
+            for (const { manifest, implementation } of this.plugins) {
+                if (
+                    !implementation.referencedFiles ||
+                    !manifest.extensions.includes(
+                        path.extname(file).slice(1).toLowerCase()
+                    )
+                ) {
+                    continue;
+                }
+                const references = await implementation.referencedFiles(
+                    file,
+                    manifest.parameters ?? {}
+                );
+                if (
+                    !Array.isArray(references) ||
+                    references.length > 10000 ||
+                    references.some(
+                        value =>
+                            typeof value !== "string" || !path.isAbsolute(value)
+                    )
+                ) {
+                    throw new Error("Invalid plugin companion paths.");
+                }
+                for (const reference of references) {
+                    const resolved = path.resolve(reference);
+                    if (resolved !== file && selected.has(resolved)) {
+                        companions.add(resolved);
+                    }
+                }
+            }
+        }
+        return companions;
+    }
+
+    /**
+     * Read the source reader's native-copy capability from host-owned state.
+     *
+     * @param filePath - Previously opened source path.
+     * @param pluginId - Owning source decoder, when supplied.
+     * @returns Whether Save may copy a standalone native source file.
+     */
+    canSaveNative(filePath: string, pluginId?: string): boolean {
+        return (
+            this.openedImages.get(JSON.stringify([filePath, pluginId]))
+                ?.supportsNativeSave !== false
+        );
     }
 
     /**
@@ -405,6 +465,8 @@ export class ImagePlugins {
                         typeof module.default.readSlice !== "function") ||
                     (module.default.initialize !== undefined &&
                         typeof module.default.initialize !== "function") ||
+                    (module.default.referencedFiles !== undefined &&
+                        typeof module.default.referencedFiles !== "function") ||
                     (module.default.canOpen !== undefined &&
                         typeof module.default.canOpen !== "function")
                 ) {
@@ -1382,7 +1444,8 @@ export class ImagePlugins {
                     "supportsSourceRegions",
                     "supportsPreviewStatistics",
                     "rasterizePreviewOnSave",
-                    "supportsSourceColorScale"
+                    "supportsSourceColorScale",
+                    "supportsNativeSave"
                 ] as const) {
                     if (
                         result[capability] !== undefined &&
@@ -1513,6 +1576,9 @@ export class ImagePlugins {
                     ...(result.rasterizePreviewOnSave
                         ? { rasterizePreviewOnSave: true }
                         : {}),
+                    ...(result.supportsNativeSave === false
+                        ? { supportsNativeSave: false }
+                        : {}),
                     ...(result.productType
                         ? { productType: result.productType }
                         : {}),
@@ -1623,6 +1689,7 @@ export class ImagePlugins {
                     throw new Error("Invalid plugin product type.");
                 }
                 const sourceState = {
+                    supportsNativeSave: result.supportsNativeSave !== false,
                     ...(info.productType
                         ? { productType: info.productType }
                         : {}),

@@ -12,6 +12,7 @@ Documents/
   nova-plugin-example/   # Independent example, Python worker, and tests
   nova-nga-imagery-reader/ # Optional SICD, SIDD, CPHD, and CRSD reader
   nova-sar-processing/   # Optional SAR processing workflows
+  nova-nasa-airborne-sar-reader/ # Optional UAVSAR reader
 ```
 
 The sibling repositories are initialized locally with no remote or commits made
@@ -27,7 +28,7 @@ provider contract and is not a runtime Python dependency. The scientific factory
 is still tied to the Nova host release; independent toolkit version negotiation
 is not implemented in this extraction.
 
-Until the SDK is published, Nova, NGA Imagery Reader, the external example, and SAR Processing pin
+Until the SDK is published, Nova, NGA Imagery Reader, NASA Airborne SAR Reader, the external example, and SAR Processing pin
 `vendor/nova-plugin-sdk-0.1.0.tgz` as a development dependency. Their lockfiles
 record its integrity. A normal `npm ci` therefore needs no sibling checkout and
 no unpublished registry package. Compiled plugin entries contain no SDK runtime
@@ -118,3 +119,17 @@ npm install --save-dev ./vendor/nova-nga-imagery-reader-0.1.0.tgz --ignore-scrip
 
 The E2E fixture installs that artifact into temporary profiles; ordinary
 application profiles and packaged builds do not automatically install it.
+
+## Develop the NASA airborne reader
+
+The adjacent `nova-nasa-airborne-sar-reader` repository owns UAVSAR support.
+Build it with `npm test`, then symlink `dist` into
+`<userData>/plugins/nasa-airborne-sar-reader/`, or launch Nova with
+`NOVA_DEV_PLUGINS_DIRECTORY=../nova-nasa-airborne-sar-reader/dist npm run dev`.
+For multiple development plugins, use one symlink per build in the development
+profile's plugins directory.
+
+Nova vendors the reader only as a development dependency for integration tests.
+Refresh that snapshot by packing it into Nova's `vendor` directory and installing
+the explicit `nova-nasa-airborne-sar-reader-0.1.0.tgz` archive, following the same
+procedure as the NGA reader above. Production builds do not include either reader.

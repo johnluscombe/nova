@@ -5,7 +5,7 @@
 # Image plugins
 
 Nova ships Raster (JPG/PNG/TIFF/ENVI), Vector (SVG), Video, SICD, SIDD, CPHD, CRSD,
-Capella, UAVSAR, and NISAR plugins. These load directly from application assets.
+Capella and NISAR plugins. These load directly from application assets.
 Add Image is disabled if no valid plugins load. The main process also rejects image opening without plugins.
 No built-in fallback reads or decodes image files.
 
@@ -99,12 +99,14 @@ assets in development and packaged builds; no first-run copy is needed.
 - `nova.vector`: SVG. Reads the file and returns a vector data URL (up to 16 MB),
   preserving sharpness when the image window is resized.
 
-- Bundled scientific families: `nova.capella`, `nova.uavsar`, and `nova.nisar`. They reuse the shared scientific
+- Bundled scientific families: `nova.capella` and `nova.nisar`. They reuse the shared scientific
   toolkit and private Python runtime. See
   [scientific family organization](scientific-imagery-plugin.md).
 
 The optional [NGA Imagery Reader](../../nova-nga-imagery-reader/README.md) supplies
 SICD, SIDD, CPHD, and CRSD under `nova.nga-imagery-reader`.
+[NASA Airborne SAR Reader](../../nova-nasa-airborne-sar-reader/README.md) supplies
+UAVSAR under `nova.nasa-airborne-sar-reader`.
 
 `examples/plugins/raster/` remains a reference for user plugins.
 
@@ -891,3 +893,15 @@ product's history, including after reopening a scenario. Save copies preserve
 the association; modified files invalidate stale entries. Registry data and
 working intermediate products must be retained together. No format-specific
 reader changes are needed to support this navigation.
+
+### Companion-file products
+
+Readers may implement `referencedFiles(filePath, parameters)` to list absolute
+local companion paths owned by a manifest or annotation. ZIP and multi-file
+imports retain those files but open only the owning product. Nova suppresses
+only companion paths present in the same import batch, and never the owner
+itself. The reader owns format parsing and path-association rules.
+
+Set `supportsNativeSave: false` in the opened image result when copying one file
+would detach the product from its companions. Nova offers visual raster export
+instead of native-copy formats and enforces that capability during Save.

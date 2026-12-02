@@ -31,6 +31,9 @@ type ElectronFixtures = {
     /** Install the separately packaged NGA reader only for integration tests. */
     ngaReader: boolean;
 
+    /** Install the separately packaged NASA reader for integration tests. */
+    nasaReader: boolean;
+
     /** Test-only startup policy supplied by the isolated Electron entry. */
     classificationPolicy: ClassificationPolicy | undefined;
 
@@ -44,18 +47,33 @@ type ElectronFixtures = {
 export const test = base.extend<ElectronFixtures>({
     pluginFiles: [{}, { option: true }],
     ngaReader: [true, { option: true }],
+    nasaReader: [true, { option: true }],
     classificationPolicy: [undefined, { option: true }],
-    profile: async ({ pluginFiles, classificationPolicy, ngaReader }, use) => {
+    profile: async (
+        { pluginFiles, classificationPolicy, ngaReader, nasaReader },
+        use
+    ) => {
         const profile = await mkdtemp(path.join(tmpdir(), "nova-e2e-"));
 
         try {
-            if (ngaReader) {
-                const destination = path.join(
-                    profile,
-                    "plugins/nga-imagery-reader"
-                );
+            for (const [enabled, name, interpreter] of [
+                [
+                    ngaReader,
+                    "nga-imagery-reader",
+                    process.env.NOVA_NGA_TEST_PYTHON
+                ],
+                [
+                    nasaReader,
+                    "nasa-airborne-sar-reader",
+                    process.env.NOVA_NASA_TEST_PYTHON
+                ]
+            ] as const) {
+                if (!enabled) {
+                    continue;
+                }
+                const destination = path.join(profile, "plugins", name);
                 await cp(
-                    path.resolve("node_modules/@nova/nga-imagery-reader/dist"),
+                    path.resolve(`node_modules/@nova/${name}/dist`),
                     destination,
                     { recursive: true }
                 );
@@ -73,7 +91,7 @@ export const test = base.extend<ElectronFixtures>({
                         : "bin/python3"
                 );
                 manifest.parameters.python =
-                    process.env.NOVA_NGA_TEST_PYTHON ??
+                    interpreter ??
                     process.env.NOVA_TEST_PYTHON ??
                     (existsSync(configured) ? configured : "python3");
                 manifest.parameters.managedDependencies = false;

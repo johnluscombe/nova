@@ -1,10 +1,11 @@
 # Scientific product-family plugins and shared toolkit
 
-Nova bundles Capella, UAVSAR, and NISAR readers, alongside Raster, SVG, and Video.
+Nova bundles Capella and NISAR readers, alongside Raster, SVG, and Video.
 SICD, SIDD, CPHD, and CRSD are provided by the separately installed
 [NGA Imagery Reader](../../nova-nga-imagery-reader/README.md), ID
 `nova.nga-imagery-reader`. The format-specific behavior described below requires
 that reader. Its code, requirements, examples, and reader tests live in its own repo.
+UAVSAR is provided by the separate [NASA Airborne SAR Reader](../../nova-nasa-airborne-sar-reader/README.md).
 
 Each installed plugin has a unique ID and an `imageTab` label. Selecting any image displays the shared Image tab, with View, Edit, Data
 and Analysis groups. Capabilities follow the actual opened image or selected
@@ -307,5 +308,5 @@ Capella plugin. See [supported layouts and limitations](capella-plugin.md).
 
 ## UAVSAR PolSAR
 
-UAVSAR SLC, MLC, and GRD products can be opened through their annotation or a
+With NASA Airborne SAR Reader installed, UAVSAR SLC, MLC, and GRD products can be opened through their annotation or a
 referenced raster. See [UAVSAR supported products and numerical meanings](uavsar-plugin.md).

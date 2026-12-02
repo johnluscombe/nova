@@ -210,17 +210,21 @@ test("color-mapped raster saves encode even when the extension matches and prote
     }
 });
 
-test("UAVSAR Save cannot detach a raw raster from its annotation", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "nova-uavsar-save-"));
+test("reader-declared companion products cannot be saved as detached native files", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "nova-paired-save-"));
     try {
-        for (const extension of ["ann", "slc", "mlc", "grd"]) {
+        for (const extension of ["manifest", "payload"]) {
             const file = path.join(directory, `source.${extension}`);
             await writeFile(file, "source");
             await expect(
-                new ImageSaver().save(file, async () =>
-                    path.join(directory, `copy.${extension}`)
+                new ImageSaver().save(
+                    file,
+                    async () => path.join(directory, `copy.${extension}`),
+                    undefined,
+                    false,
+                    false
                 )
-            ).rejects.toThrow("annotation/raster product");
+            ).rejects.toThrow("requires companion files");
         }
     } finally {
         await rm(directory, { recursive: true, force: true });

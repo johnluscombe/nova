@@ -1564,3 +1564,29 @@ test("discovery follows multiple linked plugin builds and ignores file links", (
             await rm(builds, { recursive: true, force: true });
         }
     }));
+
+test("reader companions are limited to the import batch and native-copy policy stays with the source", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "paired",
+            `export default {
+            open() {return {width: 2, height: 2, supportsNativeSave: false};},
+            referencedFiles(file) {return file.endsWith('bad.test') ? ['relative'] : [file, file + '.payload', '/unselected.payload'];}
+        };`
+        );
+        await host.reload();
+        const source = path.join(directory, "source.test");
+        const payload = source + ".payload";
+        assert.deepEqual(
+            await host.importCompanions([source, payload]),
+            new Set([payload])
+        );
+        assert.equal(host.canSaveNative(source, "paired"), true);
+        assert.equal((await host.open(source)).supportsNativeSave, false);
+        assert.equal(host.canSaveNative(source, "paired"), false);
+        await assert.rejects(
+            host.importCompanions([path.join(directory, "bad.test")]),
+            /Invalid plugin companion/
+        );
+    }));

@@ -17,12 +17,11 @@ test("scientific families load independently with contextual tabs and selective 
         const status = await host.reload();
         expect(status.errors).toEqual([]);
         const families = status.plugins.filter(plugin => plugin.imageTab);
-        expect(families).toHaveLength(3);
-        expect(new Set(families.map(plugin => plugin.id)).size).toBe(3);
+        expect(families).toHaveLength(2);
+        expect(new Set(families.map(plugin => plugin.id)).size).toBe(2);
         expect(families.map(plugin => plugin.id).sort()).toEqual([
             "nova.capella",
-            "nova.nisar",
-            "nova.uavsar"
+            "nova.nisar"
         ]);
         expect(
             status.plugins.some(plugin =>

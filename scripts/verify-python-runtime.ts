@@ -84,7 +84,6 @@ try {
         { env, cwd: temporary, stdio: "inherit" }
     );
     for (const sample of [
-        "uavsar/synthetic-polsar.ann",
         "capella/synthetic-capella-slc.tif",
         "nisar/nisar-demo-rslc.h5",
         "nisar/nisar-demo-gslc.h5",

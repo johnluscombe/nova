@@ -1,9 +1,9 @@
 import { test, expect } from "../support/fixtures";
 
 // Production profiles do not install the optional reader used by other suites.
-test.use({ ngaReader: false });
+test.use({ ngaReader: false, nasaReader: false });
 
-test("bundled readers exclude NGA formats until their plugin is installed", async ({
+test("bundled readers exclude NGA formats and UAVSAR until their plugins are installed", async ({
     application
 }) => {
     const page = await application.firstWindow();
@@ -13,11 +13,21 @@ test("bundled readers exclude NGA formats until their plugin is installed", asyn
         "nova.capella",
         "nova.nisar",
         "nova.raster",
-        "nova.uavsar",
         "nova.vector",
         "nova.video"
     ]);
-    expect(status.plugins.flatMap(plugin => plugin.extensions)).not.toEqual(
-        expect.arrayContaining(["sicd", "sidd", "cphd", "crsd"])
-    );
+    for (const extension of [
+        "sicd",
+        "sidd",
+        "cphd",
+        "crsd",
+        "ann",
+        "slc",
+        "mlc",
+        "grd"
+    ]) {
+        expect(
+            status.plugins.flatMap(plugin => plugin.extensions)
+        ).not.toContain(extension);
+    }
 });

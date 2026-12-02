@@ -24,8 +24,7 @@ import type { ImageSaveOptions } from "../src/types/image-export";
 import {
     ImageSaver,
     rasterExportExtensions,
-    enviExtensions,
-    uavsarExtensions
+    enviExtensions
 } from "./image-save";
 import { randomUUID } from "node:crypto";
 import { prepareImport, readMetadata } from "./image-import";
@@ -827,7 +826,10 @@ async function createWindow() {
                                 .toLowerCase();
                             const pairedSource =
                                 enviExtensions.has(`.${extension}`) ||
-                                uavsarExtensions.has(`.${extension}`);
+                                !imagePlugins.canSaveNative(
+                                    filePath,
+                                    options.pluginId
+                                );
                             const nativeExtensions = [
                                 "sidd",
                                 "sicd",
@@ -1009,7 +1011,8 @@ async function createWindow() {
                                 );
                             }
                         },
-                        !!options.colorScale
+                        !!options.colorScale,
+                        imagePlugins.canSaveNative(filePath, options.pluginId)
                     )
                     .then(async saved => {
                         if (saved) {
@@ -1351,7 +1354,8 @@ async function createWindow() {
                     path.join(app.getPath("userData"), "imports"),
                     extensions,
                     filenamePrefixes,
-                    filenames
+                    filenames,
+                    files => imagePlugins.importCompanions(files)
                 );
 
                 if (batch.entries.length > 1000) {

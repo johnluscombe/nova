@@ -9,43 +9,6 @@ import type { MetadataAttachment } from "@nova/plugin-sdk";
 const maxJsonBytes = 5 * 1024 * 1024;
 const maxArchiveBytes = 50 * 1024 ** 3;
 
-/** Identify annotation-owned polarimetric rasters to keep ZIP products in one widget. */
-async function uavsarReferences(files: string[]): Promise<Set<string>> {
-    const referenced = new Set<string>();
-    for (const file of files.filter(
-        file => path.extname(file).toLowerCase() === ".ann"
-    )) {
-        if ((await stat(file)).size > maxJsonBytes) {
-            continue;
-        }
-        const text = await readFile(file, "utf8");
-        for (const line of text.split(/\r?\n/)) {
-            const match = line
-                .split(";", 1)[0]!
-                .match(
-                    /^\s*(?:slc(?:HH|HV|VH|VV)|(?:mlc|grd)(?:HHHH|HVHV|VVVV|HHHV|HHVV|HVVV))\s*(?:\([^)]*\))?\s*=\s*(.*?)\s*$/i
-                );
-            if (!match) {
-                continue;
-            }
-            const name = match[1]!.replace(/^["']|["']$/g, "");
-            if (path.isAbsolute(name) || /[:\\]/.test(name)) {
-                continue;
-            }
-            const resolved = path.resolve(path.dirname(file), name);
-            const relative = path.relative(path.dirname(file), resolved);
-            if (
-                relative !== ".." &&
-                !relative.startsWith(`..${path.sep}`) &&
-                !path.isAbsolute(relative)
-            ) {
-                referenced.add(resolved);
-            }
-        }
-    }
-    return referenced;
-}
-
 /**
  * Read a size-limited JSON attachment, retaining parse failures as
  * attachment errors.
@@ -352,7 +315,8 @@ export async function prepareImport(
     importsDirectory: string,
     extensions: Set<string>,
     filenamePrefixes: string[] = [],
-    filenames: string[] = []
+    filenames: string[] = [],
+    referencedFiles?: (files: string[]) => Promise<ReadonlySet<string>>
 ) {
     const files: string[] = [];
     const errors: string[] = [];
@@ -393,10 +357,13 @@ export async function prepareImport(
             .filter(file => path.extname(file).toLowerCase() === ".json")
             .map(readMetadata)
     );
-    const uavsarFiles = extensions.has("ann")
-        ? await uavsarReferences(unique)
+    const companionFiles = referencedFiles
+        ? await referencedFiles(unique)
         : new Set<string>();
     const images = unique.filter(file => {
+        if (companionFiles.has(file)) {
+            return false;
+        }
         if (
             filenames.some(
                 name => name.toLowerCase() === path.basename(file).toLowerCase()
@@ -410,10 +377,7 @@ export async function prepareImport(
         ) {
             return true;
         }
-        if (
-            uavsarFiles.has(file) ||
-            !extensions.has(path.extname(file).slice(1).toLowerCase())
-        ) {
+        if (!extensions.has(path.extname(file).slice(1).toLowerCase())) {
             return false;
         }
         // ENVI headers own their paired binaries; keep the payload in the archive
