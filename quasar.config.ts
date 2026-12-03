@@ -1,4 +1,9 @@
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+    applicationBundle,
+    copyBundledPlugins
+} from "./scripts/application-bundle";
 import { preparePythonRuntime } from "./scripts/prepare-python-runtime";
 import { defineConfig } from "#q-app";
 import { coverageInstrumentation } from "./tests/coverage/instrumentation";
@@ -8,6 +13,9 @@ import { build as buildVite } from "vite";
 async function buildManual() {
     await buildVite({ configFile: "manual/vite.config.ts" });
 }
+
+const projectRoot = fileURLToPath(new URL("./", import.meta.url));
+const bundle = applicationBundle();
 
 export default defineConfig(() => ({
     css: ["app.scss"],
@@ -39,10 +47,12 @@ export default defineConfig(() => ({
             afterCopy: [
                 async ({
                     platform,
-                    arch
+                    arch,
+                    buildPath
                 }: {
                     platform: string;
                     arch: string;
+                    buildPath: string;
                 }) => {
                     if (
                         platform !== process.platform ||
@@ -52,6 +62,7 @@ export default defineConfig(() => ({
                             "Scientific Python packages must be built on the target OS and architecture; cross-packaging is not supported."
                         );
                     }
+                    await copyBundledPlugins(buildPath, projectRoot, bundle);
                 }
             ],
             extraResource: [path.resolve(".runtime/python")]

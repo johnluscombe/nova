@@ -28,6 +28,10 @@ npm run runtime:prepare
 node scripts/verify-python-runtime.ts
 npm run build
 node scripts/verify-python-runtime.ts --packaged
+
+# Optional edition, including NGA reader dependencies
+npm run build:nga
+node scripts/verify-python-runtime.ts --packaged
 ```
 
 The build downloads a pinned CPython 3.12.16 install-only distribution from
@@ -37,11 +41,27 @@ interpreter. There is no dependency on a build machine's Python installation.
 Runtime/dependency license files stay with the distribution. `nova-runtime.json`
 records the upstream archive digest and exact installed package versions.
 
+`npm run build:nga` selects `NOVA_BUNDLE=nga`. Packaging copies the compiled
+`@nova/nga-imagery-reader` package from Nova's local npm installation into the
+application's bundled plugin directory. `npm ci` installs that package from the
+committed `vendor/nova-nga-imagery-reader-0.1.0.tgz` archive, checked against the
+lockfile integrity; CI does not fetch plugin source or artifacts from another
+repository. Updating this edition's reader requires an intentional archive and
+lockfile update in Nova.
+
+This edition adds the reader's `requirements.txt` to runtime preparation and
+cache fingerprinting. The packaged reader uses `python: auto` with
+`managedDependencies: false`, since its dependencies already reside in the
+private runtime. Its standalone package is unchanged. User-installed copies can
+still override the bundled reader and retain their own managed environments.
+The base edition continues to ship only its existing plugins. No first-launch
+plugin copy or dependency download is needed for the NGA edition.
+
 Build on the target OS and architecture: macOS arm64/x64, Linux arm64/x64, or
 Windows x64. Universal macOS builds, Windows arm64, and cross-packaging are not
 supported by this runtime preparation. The current application publishing workflow
-produces macOS packages and a Windows x64 ZIP; the Linux job verifies the
-standalone runtime.
+produces base and NGA editions for macOS and Windows x64; the Linux job verifies
+the standalone base runtime.
 Wheels can impose a newer OS baseline than the interpreter itself.
 
 Generated files live in ignored `.runtime/python`. The dependency requirements,
@@ -52,8 +72,10 @@ runtime when its fingerprint matches. Keep dependency maintenance and upstream
 Python checksum/version updates together.
 
 CI verifies private dependencies and all bundled numerical example formats with
-system Python removed from PATH. The macOS and Windows jobs repeat those checks using the
-actual packaged interpreter and packaged worker modules, proving relocation.
+system Python removed from PATH. The macOS and Windows jobs repeat those checks
+using the actual packaged interpreter and packaged worker modules, proving
+relocation. NGA edition verification also opens real SICD, SIDD, CPHD, and CRSD
+examples through the packaged NGA worker.
 Runtime resolver unit tests cover packaged defaults, Windows executable layout,
 explicit overrides, missing-runtime errors, and development fallback.
 

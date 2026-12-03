@@ -1,4 +1,5 @@
 /** Smoke-test relocated runtime dependencies and real worker commands without system Python. */
+import { ngaReaderDirectory } from "./application-bundle.ts";
 import { execFileSync } from "node:child_process";
 import {
     existsSync,
@@ -144,6 +145,60 @@ try {
             throw new Error(`Invalid preview: ${sample}`);
         }
         console.log(`Verified ${sample}`);
+    }
+    if (metadata.bundle === "nga") {
+        const directory = resources
+            ? path.join(
+                  resources,
+                  "app/electron-assets/plugins/nga-imagery-reader"
+              )
+            : ngaReaderDirectory(root);
+        const manifest = JSON.parse(
+            readFileSync(path.join(directory, "plugin.json"), "utf8")
+        );
+        if (
+            manifest.id !== "nova.nga-imagery-reader" ||
+            (packaged && manifest.parameters.managedDependencies !== false)
+        ) {
+            throw new Error("NGA bundle is missing its preconfigured reader");
+        }
+        for (const sample of [
+            "sicd/synthetic-v1.3.0.sicd",
+            "sidd/synthetic-v3-mono8.sidd",
+            "cphd/synthetic-v1.1.0.cphd",
+            "crsd/synthetic-sar-cf8.crsd"
+        ]) {
+            const result = JSON.parse(
+                execFileSync(
+                    python,
+                    [
+                        path.join(directory, "backend/runtime.py"),
+                        path.dirname(worker),
+                        path.join(
+                            root,
+                            "node_modules/@nova/nga-imagery-reader/examples/data",
+                            sample
+                        )
+                    ],
+                    {
+                        env,
+                        cwd: temporary,
+                        encoding: "utf8",
+                        maxBuffer: 16 * 1024 * 1024
+                    }
+                )
+            );
+            if (
+                !(
+                    result.width > 0 &&
+                    result.height > 0 &&
+                    result.previewDataUrl
+                )
+            ) {
+                throw new Error(`Invalid NGA preview: ${sample}`);
+            }
+            console.log(`Verified bundled NGA reader: ${sample}`);
+        }
     }
 } finally {
     rmSync(temporary, { recursive: true, force: true });

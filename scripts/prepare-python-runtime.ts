@@ -1,4 +1,5 @@
 /** Prepare a relocatable, host-native scientific Python runtime for application packaging. */
+import { applicationBundle, bundleRequirements } from "./application-bundle.ts";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
@@ -72,6 +73,7 @@ export async function preparePythonRuntime() {
     if (!distribution) {
         throw new Error(`No bundled Python distribution configured for ${key}`);
     }
+    const bundle = applicationBundle();
     const requirements = ["../scientific", "raster"].map(name =>
         path.join(
             root,
@@ -81,6 +83,7 @@ export async function preparePythonRuntime() {
             "requirements.txt"
         )
     );
+    requirements.push(...bundleRequirements(root, bundle));
     const fingerprint = createHash("sha256")
         .update(JSON.stringify({ key, release, version, distribution }))
         .update(requirements.map(file => readFileSync(file, "utf8")).join("\n"))
@@ -160,6 +163,7 @@ export async function preparePythonRuntime() {
             JSON.stringify(
                 {
                     fingerprint,
+                    bundle,
                     platform: process.platform,
                     arch: process.arch,
                     version,

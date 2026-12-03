@@ -123,7 +123,8 @@ a private Python runtime; development interpreter setup is documented in
 [Python runtime setup](docs/python-runtime.md).
 
 ```sh
-npm run build                 # Package the Electron application
+npm run build                 # Package base Nova
+npm run build:nga             # Package Nova + NGA Imagery Reader
 npm run typecheck
 npm run lint:check
 npm test                      # Vitest unit tests
@@ -135,6 +136,12 @@ npm run docs:screenshots      # Rebuild and capture the README screenshots
 GitHub Actions uploads `Nova-macos.tar.gz` and `Nova-windows-x64.zip` as build
 artifacts. The Windows ZIP contains the application and bundled Python runtime;
 extract the full archive before running Nova.
+
+The additional **Nova + NGA** CI target uploads `Nova-nga-macos.tar.gz` and
+`Nova-nga-windows-x64.zip`. These include the NGA Imagery Reader and its Python
+dependencies, ready to open SICD, SIDD, CPHD, and CRSD products. The reader comes
+from the compiled package already checked into `vendor/`; these builds do not
+clone or build another repository.
 
 Built with Electron, Vue, Quasar, TypeScript, Python, and SQLite.
 

@@ -17,6 +17,7 @@
         "format:python:check": "ruff format --check .",
         "dev": "quasar dev -m electron",
         "build": "quasar build -m electron",
+        "build:nga": "cross-env NOVA_BUNDLE=nga quasar build -m electron",
         "manual:dev": "vite --config manual/vite.config.ts",
         "manual:build": "vite build --config manual/vite.config.ts",
         "typecheck": "vue-tsc --noEmit",

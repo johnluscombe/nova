@@ -238,3 +238,53 @@ jobs:
                   path: Nova-windows-x64.zip
                   if-no-files-found: error
                   retention-days: 14
+
+    bundle-nga:
+        name: Nova + NGA (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 30
+        env:
+            NOVA_BUNDLE: nga
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - os: macos-latest
+                      artifact: Nova-nga-macos
+                      archive: Nova-nga-macos.tar.gz
+                    - os: windows-latest
+                      artifact: Nova-nga-windows-x64
+                      archive: Nova-nga-windows-x64.zip
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: "24"
+                  cache: npm
+                  cache-dependency-path: |
+                      package-lock.json
+                      src-electron/package-lock.json
+            - name: Install Nova and vendored plugin dependencies
+              run: |
+                  npm ci
+                  npm ci --prefix src-electron
+            - name: Package Nova with NGA Imagery Reader
+              run: npm run build:nga
+            - name: Verify packaged Python and all four NGA readers
+              run: node scripts/verify-python-runtime.ts --packaged
+            - name: Archive macOS NGA bundle
+              if: runner.os == 'macOS'
+              run: tar -czf Nova-nga-macos.tar.gz -C dist/electron/Packaged .
+            - name: Archive Windows NGA bundle
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: Compress-Archive -Path dist/electron/Packaged/* -DestinationPath Nova-nga-windows-x64.zip -CompressionLevel Optimal
+            - name: Upload NGA application bundle
+              uses: actions/upload-artifact@v6
+              with:
+                  name: ${{ matrix.artifact }}
+                  path: ${{ matrix.archive }}
+                  if-no-files-found: error
+                  retention-days: 14
