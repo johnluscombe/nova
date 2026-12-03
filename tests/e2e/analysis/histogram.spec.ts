@@ -1,6 +1,6 @@
 import { test, expect } from "../support/fixtures";
 import { previewPluginFiles } from "../support/preview-plugin";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -32,7 +32,7 @@ test("source histograms compare linked images, rebin counts and follow polygon s
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     // Load two linked sources so each histogram must retain its own sample counts.
     for (const name of ["first.hist", "second.hist"]) {
@@ -143,7 +143,7 @@ test("preview-only histograms identify luminance values rather than original sci
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     // A preview-only decoder must label luminance explicitly instead of claiming source values.
     const file = path.join(profile, "preview.preview");

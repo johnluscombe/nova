@@ -248,7 +248,7 @@ export function useWindowLayout(
         }
     }
 
-    /** Discard layout history when changing scenarios. */
+    /** Discard layout history when changing workspaces. */
     function clear() {
         previous.value = undefined;
     }

@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -31,7 +31,7 @@ test("linked Pixel Values inspect each source grid and toggle together", async (
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     for (const name of ["first.pixel", "large.pixel"]) {
         const file = path.join(profile, name);
@@ -130,7 +130,7 @@ test("linked Pixel Values inspect each source grid and toggle together", async (
         "Source amplitude: 210"
     );
 
-    await page.getByRole("region", { name: "Scenario ribbon" }).hover();
+    await page.getByRole("region", { name: "Workspace ribbon" }).hover();
 
     await expect(first.locator(".pixel-readout")).toHaveCount(0);
     await expect(second.locator(".pixel-readout")).toHaveCount(0);

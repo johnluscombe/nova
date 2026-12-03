@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { clickRibbon, createScenario, chooseFile } from "../support/helpers";
+import { clickRibbon, createWorkspace, chooseFile } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -9,7 +9,7 @@ for (const format of ["png", "svg"]) {
         profile
     }) => {
         const page = await application.firstWindow();
-        const scenario = await createScenario(application, page, profile);
+        const workspace = await createWorkspace(application, page, profile);
         const file = path.join(profile, `source.${format}`);
 
         if (format === "png") {
@@ -107,7 +107,7 @@ for (const format of ["png", "svg"]) {
 
         // Reopen from disk to verify persistence beyond the current widget state.
         await clickRibbon(page, "Close");
-        await chooseFile(application, scenario);
+        await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
 
         await expect(preview).toBeVisible();

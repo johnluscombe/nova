@@ -46,10 +46,13 @@ import { ImagePlugins } from "./image-plugins";
 import { pluginDialogOptions } from "./plugin-dialogs";
 import { PluginProductStore } from "./plugin-products";
 import { ProcessingChains } from "./processing-chains";
-import { ScenarioDatabase } from "./scenario-database";
+import { WorkspaceDatabase } from "./workspace-database";
 import path from "node:path";
 import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
-import type { ScenarioInfo, RestoredImageUpdate } from "../src/types/scenario";
+import type {
+    WorkspaceInfo,
+    RestoredImageUpdate
+} from "../src/types/workspace-document";
 import os from "node:os";
 import {
     registerQuasarRuntime,
@@ -57,7 +60,7 @@ import {
 } from "#q-app/electron/main";
 
 // Streaming privilege lets Chromium media elements request byte ranges from local sources.
-// Keep plugin development preferences and scenarios separate from normal usage.
+// Keep plugin development preferences and workspaces separate from normal usage.
 if (import.meta.env.QUASAR_DEV) {
     app.setPath(
         "userData",
@@ -246,7 +249,7 @@ async function createWindow() {
         }
     });
 
-    const scenario = new ScenarioDatabase();
+    const workspace = new WorkspaceDatabase();
     const processingChains = new ProcessingChains(
         path.join(app.getPath("userData"), "processing-chains")
     );
@@ -299,7 +302,7 @@ async function createWindow() {
             !mainWindow.webContents.isDestroyed()
         ) {
             event.preventDefault();
-            mainWindow.webContents.send("scenario:flush");
+            mainWindow.webContents.send("workspace:flush");
 
             return;
         }
@@ -318,9 +321,9 @@ async function createWindow() {
     });
     mainWindow.on("closed", () => {
         helpWindow?.destroy();
-        scenario.close();
+        workspace.close();
     });
-    mainWindow.webContents.ipc.handle("scenario:confirm-close", () => {
+    mainWindow.webContents.ipc.handle("workspace:confirm-close", () => {
         closeConfirmed = true;
 
         if (quitRequested) {
@@ -351,13 +354,13 @@ async function createWindow() {
     const preferencesPath = path.join(app.getPath("userData"), "session.json");
 
     /**
-     * Atomically persist the last scenario path used for session
+     * Atomically persist the last workspace path used for session
      * restoration.
      */
-    async function rememberScenario(filePath: string | null) {
+    async function rememberWorkspace(filePath: string | null) {
         await writeFile(
             `${preferencesPath}.tmp`,
-            JSON.stringify({ lastScenario: filePath }),
+            JSON.stringify({ lastWorkspace: filePath }),
             "utf8"
         );
         await rename(`${preferencesPath}.tmp`, preferencesPath);
@@ -367,10 +370,10 @@ async function createWindow() {
      * Create loading placeholders for saved image windows before their
      * readers finish.
      */
-    function restoreWorkspace(info: ScenarioInfo): ScenarioInfo {
+    function restoreWorkspace(info: WorkspaceInfo): WorkspaceInfo {
         return {
             ...info,
-            workspace: scenario.readWorkspace().map(saved => ({
+            workspace: workspace.readWorkspace().map(saved => ({
                 ...saved,
                 loading: true,
                 image: {
@@ -397,11 +400,11 @@ async function createWindow() {
         };
     }
 
-    mainWindow.webContents.ipc.handle("scenario:load-images", () =>
+    mainWindow.webContents.ipc.handle("workspace:load-images", () =>
         documentAction(async () => {
             const updates: RestoredImageUpdate[] = [];
 
-            for (const saved of scenario.readWorkspace()) {
+            for (const saved of workspace.readWorkspace()) {
                 let update;
 
                 try {
@@ -451,7 +454,7 @@ async function createWindow() {
 
                 if (!mainWindow.webContents.isDestroyed()) {
                     mainWindow.webContents.send(
-                        "scenario:image-restored",
+                        "workspace:image-restored",
                         update
                     );
                 }
@@ -461,32 +464,32 @@ async function createWindow() {
         })
     );
     mainWindow.webContents.ipc.handle(
-        "scenario:workspace",
+        "workspace:save",
         (_event, filePath: string, windows: unknown) =>
             documentAction(async () => {
-                if (scenario.current?.path !== filePath) {
+                if (workspace.current?.path !== filePath) {
                     throw new Error(
-                        "The scenario has changed; workspace was not saved."
+                        "The workspace has changed; workspace was not saved."
                     );
                 }
 
-                await scenario.saveWorkspace(windows);
+                await workspace.saveWorkspace(windows);
             })
     );
-    mainWindow.webContents.ipc.handle("scenario:restore-last", () =>
+    mainWindow.webContents.ipc.handle("workspace:restore-last", () =>
         documentAction(async () => {
             rendererReady = true;
 
-            if (scenario.current) {
-                return restoreWorkspace(scenario.current);
+            if (workspace.current) {
+                return restoreWorkspace(workspace.current);
             }
 
-            let lastScenario: unknown;
+            let lastWorkspace: unknown;
 
             try {
-                lastScenario = JSON.parse(
+                lastWorkspace = JSON.parse(
                     await readFile(preferencesPath, "utf8")
-                ).lastScenario;
+                ).lastWorkspace;
             } catch (cause) {
                 if ((cause as NodeJS.ErrnoException).code === "ENOENT") {
                     return null;
@@ -497,29 +500,27 @@ async function createWindow() {
                 );
             }
 
-            if (typeof lastScenario !== "string" || !lastScenario) {
+            if (typeof lastWorkspace !== "string" || !lastWorkspace) {
                 return null;
             }
 
             try {
-                return restoreWorkspace(await scenario.open(lastScenario));
+                return restoreWorkspace(await workspace.open(lastWorkspace));
             } catch (cause) {
-                scenario.close();
+                workspace.close();
 
                 throw new Error(
-                    `Unable to reopen ${lastScenario}: ${cause instanceof Error ? cause.message : String(cause)}`
+                    `Unable to reopen ${lastWorkspace}: ${cause instanceof Error ? cause.message : String(cause)}`
                 );
             }
         })
     );
-    mainWindow.webContents.ipc.handle("scenario:new", () =>
+    mainWindow.webContents.ipc.handle("workspace:new", () =>
         documentAction(async () => {
             const result = await dialog.showSaveDialog(mainWindow, {
-                title: "New scenario",
-                defaultPath: "Untitled.scenario",
-                filters: [
-                    { name: "Scenario database", extensions: ["scenario"] }
-                ]
+                title: "New workspace",
+                defaultPath: "Untitled.nova",
+                filters: [{ name: "Nova workspace", extensions: ["nova"] }]
             });
 
             if (result.canceled || !result.filePath) {
@@ -529,12 +530,12 @@ async function createWindow() {
             let filePath = result.filePath;
 
             if (!path.extname(filePath)) {
-                filePath += ".scenario";
+                filePath += ".nova";
             }
 
-            const created = await scenario.createFile(filePath);
+            const created = await workspace.createFile(filePath);
 
-            await rememberScenario(filePath);
+            await rememberWorkspace(filePath);
 
             return restoreWorkspace(created);
         })
@@ -624,7 +625,7 @@ async function createWindow() {
                         pluginId,
                         actionId,
                         {
-                            scenarioPath: scenario.current?.path ?? null,
+                            workspacePath: workspace.current?.path ?? null,
                             activeImage: activeImage ?? null,
                             operation: { signal: controller.signal, report },
                             products: {
@@ -687,7 +688,7 @@ async function createWindow() {
         "image:band",
         (_event, filePath: string, pluginId: string, band: number) =>
             documentAction(() => {
-                if (!scenario.current) {
+                if (!workspace.current) {
                     throw new Error(
                         "Open a source image before selecting a band or measurement."
                     );
@@ -706,9 +707,9 @@ async function createWindow() {
             band?: number
         ) =>
             documentAction(() => {
-                if (!scenario.current) {
+                if (!workspace.current) {
                     throw new Error(
-                        "Open a scenario before selecting image regions."
+                        "Open a workspace before selecting image regions."
                     );
                 }
 
@@ -740,9 +741,9 @@ async function createWindow() {
             band?: number
         ) =>
             documentAction(() => {
-                if (!scenario.current) {
+                if (!workspace.current) {
                     throw new Error(
-                        "Open a scenario before inspecting pixels."
+                        "Open a workspace before inspecting pixels."
                     );
                 }
 
@@ -768,7 +769,7 @@ async function createWindow() {
                 return await documentAction(async () => {
                     operation.signal.throwIfAborted();
                     if (
-                        !scenario.current ||
+                        !workspace.current ||
                         typeof source !== "string" ||
                         !path.isAbsolute(source) ||
                         !options ||
@@ -1089,8 +1090,8 @@ async function createWindow() {
         "image:edit",
         (_event, filePath: string, png: string) =>
             documentAction(async () => {
-                if (!scenario.current) {
-                    throw new Error("Open a scenario before editing images.");
+                if (!workspace.current) {
+                    throw new Error("Open a workspace before editing images.");
                 }
                 if (
                     (!standardImageFormat(filePath) &&
@@ -1150,8 +1151,8 @@ async function createWindow() {
             height: number
         ) =>
             documentAction(async () => {
-                if (!scenario.current) {
-                    throw new Error("Open a scenario before editing images.");
+                if (!workspace.current) {
+                    throw new Error("Open a workspace before editing images.");
                 }
                 const directory = path.join(
                     app.getPath("userData"),
@@ -1180,8 +1181,8 @@ async function createWindow() {
             band?: number
         ) =>
             documentAction(async () => {
-                if (!scenario.current) {
-                    throw new Error("Open a scenario before cropping images.");
+                if (!workspace.current) {
+                    throw new Error("Open a workspace before cropping images.");
                 }
 
                 const directory = path.join(
@@ -1212,7 +1213,7 @@ async function createWindow() {
             band?: number
         ) =>
             documentAction(() => {
-                if (!scenario.current) {
+                if (!workspace.current) {
                     throw new Error(
                         "Open an image before changing its color scale."
                     );
@@ -1238,8 +1239,8 @@ async function createWindow() {
             band?: number
         ) =>
             documentAction(() => {
-                if (!scenario.current) {
-                    throw new Error("Open a scenario before scaling images.");
+                if (!workspace.current) {
+                    throw new Error("Open a workspace before scaling images.");
                 }
 
                 return imagePlugins.rescale(
@@ -1263,8 +1264,8 @@ async function createWindow() {
             band?: number
         ) =>
             documentAction(() => {
-                if (!scenario.current) {
-                    throw new Error("Open a scenario before slicing images.");
+                if (!workspace.current) {
+                    throw new Error("Open a workspace before slicing images.");
                 }
 
                 return imagePlugins.readSlice(
@@ -1281,9 +1282,9 @@ async function createWindow() {
         "image:attach-metadata",
         (_event, imagePath: string, context?: MetadataImageContext) =>
             documentAction(async () => {
-                if (!scenario.current) {
+                if (!workspace.current) {
                     throw new Error(
-                        "Open a scenario before attaching metadata."
+                        "Open a workspace before attaching metadata."
                     );
                 }
 
@@ -1327,9 +1328,9 @@ async function createWindow() {
         "image:import",
         (_event, paths?: string | string[]) =>
             documentAction(async () => {
-                if (!scenario.current) {
+                if (!workspace.current) {
                     throw new Error(
-                        "Open or create a scenario before opening images."
+                        "Open or create a workspace before opening images."
                     );
                 }
 
@@ -1495,9 +1496,9 @@ async function createWindow() {
         "image:open",
         (_event, droppedPath?: string) =>
             documentAction(async () => {
-                if (!scenario.current) {
+                if (!workspace.current) {
                     throw new Error(
-                        "Open or create a scenario before opening images."
+                        "Open or create a workspace before opening images."
                     );
                 }
 
@@ -1557,17 +1558,17 @@ async function createWindow() {
             })
     );
     mainWindow.webContents.ipc.handle(
-        "scenario:open",
+        "workspace:open",
         (_event, droppedPath?: string) =>
             documentAction(async () => {
                 const result =
                     droppedPath === undefined
                         ? await dialog.showOpenDialog(mainWindow, {
-                              title: "Open scenario",
+                              title: "Open workspace",
                               filters: [
                                   {
-                                      name: "Scenario database",
-                                      extensions: ["scenario"]
+                                      name: "Nova workspace",
+                                      extensions: ["nova"]
                                   }
                               ],
                               properties: ["openFile"]
@@ -1579,22 +1580,22 @@ async function createWindow() {
                     return null;
                 }
 
-                const opened = await scenario.open(filePath);
+                const opened = await workspace.open(filePath);
 
-                await rememberScenario(filePath);
+                await rememberWorkspace(filePath);
 
                 return restoreWorkspace(opened);
             })
     );
     mainWindow.webContents.ipc.handle(
-        "scenario:read",
+        "workspace:read",
         (_event, table: string, offset: number) =>
-            scenario.readTable(table, offset)
+            workspace.readTable(table, offset)
     );
-    mainWindow.webContents.ipc.handle("scenario:close", () =>
+    mainWindow.webContents.ipc.handle("workspace:close", () =>
         documentAction(async () => {
-            await rememberScenario(null);
-            scenario.close();
+            await rememberWorkspace(null);
+            workspace.close();
         })
     );
 

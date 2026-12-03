@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -9,7 +9,7 @@ test("comparison supports wipe, swapping, shared zoom and independent source win
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const compare = page.getByRole("button", { name: "Compare", exact: true });
 

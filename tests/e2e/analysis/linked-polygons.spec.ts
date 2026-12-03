@@ -1,6 +1,6 @@
 import { test, expect } from "../support/fixtures";
 import { previewPluginFiles } from "../support/preview-plugin";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -11,7 +11,7 @@ test("linked polygon drafts, saved selections and comparison statistics follow r
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
 
     for (const [name, size, color] of [
         ["first", 8, "black"],
@@ -170,7 +170,7 @@ test("linked polygon drafts, saved selections and comparison statistics follow r
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(

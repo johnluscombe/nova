@@ -15,10 +15,10 @@
                         "label": "Image",
                         "buttons": [
                             {
-                                "id": "scenario-info",
-                                "label": "Scenario info",
+                                "id": "workspace-info",
+                                "label": "Workspace info",
                                 "icon": "info",
-                                "requiresScenario": true
+                                "requiresWorkspace": true
                             }
                         ]
                     },
@@ -45,9 +45,9 @@
                         "buttons": [
                             {
                                 "id": "check",
-                                "label": "Check scenario",
+                                "label": "Check workspace",
                                 "icon": "fact_check",
-                                "requiresScenario": true
+                                "requiresWorkspace": true
                             }
                         ]
                     }

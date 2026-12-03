@@ -17,7 +17,7 @@ test("working products get unique paths and survive action completion", async ()
         await store.finish([first]);
         assert.equal(await readFile(first, "utf8"), "completed NITF");
         await assert.rejects(stat(path.dirname(second)), { code: "ENOENT" });
-        // A later action must not delete products referenced by saved scenarios.
+        // A later action must not delete products referenced by saved workspaces.
         await store.finish([]);
         assert.equal(await readFile(first, "utf8"), "completed NITF");
     } finally {

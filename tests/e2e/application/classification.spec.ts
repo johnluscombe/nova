@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { validateClassificationPolicy } from "../../../src/types/classification";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -50,7 +50,7 @@ test("administrator banners surround the workspace and products without obscurin
         await page.evaluate(() => Object.isFrozen(window.classificationPolicy))
     ).toBe(true);
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     for (const name of ["product.marked", "unmarked.marked"]) {
         const file = path.join(profile, name);

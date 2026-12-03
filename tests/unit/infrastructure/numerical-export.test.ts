@@ -5,7 +5,8 @@ import {
     readFile,
     readdir,
     rm,
-    link
+    link,
+    mkdir
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -92,6 +93,54 @@ test("cancellation before commit cleans staging and leaves an existing destinati
         expect(
             (await readdir(directory)).filter(file => file.startsWith(".nova-"))
         ).toEqual([]);
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
+test("exports reject the original source and non-file outputs, and support new destinations", async () => {
+    const directory = await mkdtemp(
+        path.join(tmpdir(), "nova-export-boundaries-")
+    );
+    try {
+        const source = path.join(directory, "source.csv");
+        await writeFile(source, "original");
+        await expect(
+            saveNumericalExport(
+                source,
+                async () => source,
+                async () => {}
+            )
+        ).rejects.toThrow("must not replace");
+        await expect(
+            saveNumericalExport(
+                source,
+                async () => path.join(directory, "folder.npz"),
+                async temporary => {
+                    await mkdir(temporary);
+                }
+            )
+        ).rejects.toThrow("did not produce");
+        const destination = path.join(directory, "new");
+        await saveNumericalExport(
+            source,
+            async () => destination,
+            async temporary => {
+                await writeFile(temporary, "values");
+            }
+        );
+        expect(await readFile(destination + ".npz", "utf8")).toBe("values");
+        await writeFile(path.join(directory, "not-directory"), "file");
+        await expect(
+            saveNumericalExport(
+                source,
+                async () => path.join(directory, "not-directory", "output.npz"),
+                async () => {}
+            )
+        ).rejects.toMatchObject({ code: "ENOTDIR" });
+        expect(
+            (await readdir(directory)).some(file => file.startsWith(".nova-"))
+        ).toBe(false);
     } finally {
         await rm(directory, { recursive: true, force: true });
     }

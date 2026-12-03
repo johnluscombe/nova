@@ -31,7 +31,7 @@ and **Home** or **0** to fit. Polygon and crop modes keep their drawing controls
 Positions are matched relative to each image’s dimensions; this does not
 geographically register different products. Unlinking keeps the window’s current
 view and lets you navigate independently. Link membership and views are saved
-with the scenario; hover crosshairs are temporary. Graphs and intermediate
+with the workspace; hover crosshairs are temporary. Graphs and intermediate
 diagnostic previews cannot join the group.
 
 Zoom controls are available for ordinary and scientific images, even when no
@@ -64,7 +64,7 @@ a snapped or maximized position restores the free-window size. **Restore Window*
 also returns it to its saved free rectangle.
 
 Snapped and tiled regions follow workspace resizing, including sidebar changes,
-and persist in scenarios together with free-window restore sizes. Arranging
+and persist in workspaces together with free-window restore sizes. Arranging
 windows keeps their image navigation, content, and link membership. For a linked
 comparison pair, use Side by Side to fill both halves in one action.
 
@@ -84,5 +84,5 @@ together. **Fit** restores the full images.
 Comparison uses the current displayed scaling and colors. Navigation is matched
 relative to image dimensions; this does not geographically register products or
 compute numerical differences. Closing comparison leaves source windows and
-scenario navigation unchanged. Comparison controls are temporary and are not
-saved in scenarios.
+workspace navigation unchanged. Comparison controls are temporary and are not
+saved in workspaces.

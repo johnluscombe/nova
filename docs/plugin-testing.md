@@ -3,7 +3,7 @@
 External plugins own their product-specific unit, Python, and Playwright tests.
 Nova owns shared host behavior and built-in Raster, SVG, and Video tests. Host
 integration tests may still install packaged readers to exercise shared analysis,
-IPC, scenario persistence, and plugin API contracts.
+IPC, workspace persistence, and plugin API contracts.
 
 ## Download a GUI build
 
@@ -35,6 +35,9 @@ Python environments, and Nova's node_modules. Each plugin pins its own Electron
 and Playwright dependencies; use the versions recorded in `.nova-host/host.json`
 when updating the host. The host is test infrastructure, not a distributed Nova
 installer.
+
+Workspace-enabled plugins require host schema version 2. Rebuild a local host
+or select a newer Nova CI run if preparation reports an older host schema.
 
 The fixture creates an isolated temporary profile, copies the plugin's current
 `dist` directory there, configures its Python interpreter, launches the GUI,

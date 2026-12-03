@@ -36,7 +36,7 @@ export interface ImageInfo extends ImagePluginResult {
     /** Active per-window coordinate choices. */
     axisSelection?: AxisSelection;
 
-    /** Host-issued streaming URL, recreated when a scenario reloads the source file. */
+    /** Host-issued streaming URL, recreated when a workspace reloads the source file. */
     mediaUrl?: string;
 
     /** Host-validated family processing label from the owning manifest. */

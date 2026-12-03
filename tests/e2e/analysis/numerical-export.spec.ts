@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
@@ -50,7 +50,7 @@ fixture['SicdPreviewTests']().fixture(pathlib.Path(sys.argv[2]),(np.arange(64,dt
     const before = await readFile(source);
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await chooseFile(application, source);
     await clickRibbon(page, "Add Image");
 

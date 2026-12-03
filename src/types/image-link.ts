@@ -16,7 +16,7 @@ export const DEFAULT_IMAGE_VIEW: Readonly<ImageLinkView> = {
     zoom: 1
 };
 
-/** Accept only bounded, finite scenario navigation state. */
+/** Accept only bounded, finite workspace navigation state. */
 export function isImageLinkView(value: unknown): value is ImageLinkView {
     if (!value || typeof value !== "object") {
         return false;

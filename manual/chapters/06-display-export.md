@@ -24,7 +24,7 @@ A crop creates a separate file and keeps the original source intact. Source-capa
 
 ## Save an image
 
-Available formats depend on the source and reader. Visual raster exports apply the selected display scaling and color mapping. Native scientific saves preserve scientific data rather than baking a display palette into source samples. Saving an image does not replace scenario autosaving.
+Available formats depend on the source and reader. Visual raster exports apply the selected display scaling and color mapping. Native scientific saves preserve scientific data rather than baking a display palette into source samples. Saving an image does not replace workspace autosaving.
 
 1. Activate the image to export.
 2. Choose Home → Image → Save.
@@ -41,7 +41,7 @@ size. Axes and Slice are reserved for scientific/numerical imagery.
 **Transform → Rotate → Rotate Left/Right** turns an image 90 degrees; **Transform → Flip → Flip Horizontal/Vertical**
 reflects it. Each edit updates the current window and leaves the original file intact.
 Raster edits use full-resolution pixels and produce lossless PNGs; SVG edits
-remain vector SVGs. Edited images persist with the scenario and can be exported
+remain vector SVGs. Edited images persist with the workspace and can be exported
 using **Home → Image → Save**. Crop is also available. Statistics, Color Scale, Attach Metadata, and polygon tools are reserved for scientific/numerical imagery.
 
 The Metadata panel includes format, image type, MIME type, file size, and dimensions
@@ -75,7 +75,7 @@ You can switch tools and combine adjustments in one session. The checkerboard
 shows transparency. **Reset All** restores the current source; **Cancel** leaves
 the image unchanged. **Apply** updates the same window and keeps its display name,
 zoom, and link membership. The original file remains untouched. Applied changes
-persist with the scenario and export through **Home → Image → Save**.
+persist with the workspace and export through **Home → Image → Save**.
 
 Adjustments produce a lossless PNG, including when the source is JPEG or SVG.
 SVGs rasterize at their intrinsic rendered size (or the chosen resized dimensions);
@@ -123,7 +123,7 @@ slider changes are grouped into one edit, and each drag creates one drawing or
 erasing action. Text inputs keep their normal native text undo/redo behavior.
 
 A new edit after undo clears the redo branch. History retains up to 50 actions
-per window or dialog and lasts for the current session; reopening a scenario
+per window or dialog and lasts for the current session; reopening a workspace
 restores its final image state, without the undo stack. Scientific processing
 and crops that open new product windows retain their existing behavior.
 

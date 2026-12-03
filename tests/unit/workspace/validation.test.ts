@@ -6,7 +6,7 @@ const button = {
     id: "inspect",
     label: "Inspect",
     icon: "info",
-    requiresScenario: true
+    requiresWorkspace: true
 };
 const group = { id: "tools", label: "Tools", buttons: [button] };
 const tab = { id: "home", label: "Home", groups: [group] };
@@ -35,7 +35,7 @@ test("ribbon action IDs are unique across tabs and controls have bounded plain l
         { ...button, id: "1bad" },
         { ...button, label: "x".repeat(101) },
         { ...button, icon: "https://icon" },
-        { ...button, requiresScenario: "true" }
+        { ...button, requiresWorkspace: "true" }
     ]) {
         expect(() =>
             validateRibbon({

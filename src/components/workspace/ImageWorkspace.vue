@@ -59,10 +59,11 @@
             <div ref="canvas" class="image-canvas">
                 <div v-if="!windows.length" class="canvas-empty">
                     <q-icon
-                        :name="activeScenario ? 'image' : 'description'"
+                        :name="activeWorkspace ? 'image' : 'description'"
                         size="48px" />
-                    <p v-if="!activeScenario">
-                        Create or open a scenario from the File group to begin.
+                    <p v-if="!activeWorkspace">
+                        Create or open a workspace from the Workspace group to
+                        begin.
                     </p>
                     <p v-else>Open an image from the ribbon to begin.</p>
                 </div>
@@ -324,7 +325,7 @@ import LineGraph from "@/components/charts/LineGraph.vue";
 import { sliceAxes, slicePosition } from "@/utils/slice-axes";
 import type { ScalingState } from "@/types/scaling";
 import type { ImageInfo } from "@/types/image";
-import { activeScenario } from "@/composables/useScenario";
+import { activeWorkspace } from "@/composables/useWorkspace";
 import { fitWindow } from "@/utils/window-geometry.ts";
 
 const savingImage = ref(false);
@@ -531,7 +532,7 @@ const videoViews = new Map<
 >();
 const videoAdjustment = ref<{ widget: ImageWindow; preview: string }>();
 
-/** Keep handles to decoded players without serializing DOM references into scenarios. */
+/** Keep handles to decoded players without serializing DOM references into workspaces. */
 function setVideoRef(id: number, value: unknown) {
     if (
         value &&
@@ -1443,7 +1444,7 @@ function fail(id: number, message: string) {
 }
 
 /**
- * Serialize persistent image and diagnostic windows for the scenario.
+ * Serialize persistent image and diagnostic windows for the workspace.
  *
  * @returns Detached geometry, source paths, and analysis selections.
  * Transient graphs and unfinished loading placeholders are excluded.

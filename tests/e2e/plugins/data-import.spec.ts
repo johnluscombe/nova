@@ -1,7 +1,7 @@
 import path from "node:path";
-import { readdir, readFile, rm } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { test, expect } from "../support/fixtures";
-import { chooseFile, clickRibbon, createScenario } from "../support/helpers";
+import { chooseFile, clickRibbon, createWorkspace } from "../support/helpers";
 
 // The importer is a base Nova feature, independent of proprietary product readers.
 test.use({
@@ -24,12 +24,12 @@ for (const name of [
     "columns.csv",
     "big-endian.bin"
 ]) {
-    test(`Data Import opens ${name} with exact values and durable scenario settings`, async ({
+    test(`Data Import opens ${name} with exact values and durable workspace settings`, async ({
         application,
         profile
     }) => {
         const page = await application.firstWindow();
-        const scenario = await createScenario(application, page, profile);
+        const workspace = await createWorkspace(application, page, profile);
         const source = path.resolve("examples/data/numeric", name);
         await chooseFile(application, source);
         await clickRibbon(page, "Add Image");
@@ -201,10 +201,10 @@ for (const name of [
         await clickRibbon(page, "Metadata");
         await expect(widget).toContainText(source);
 
-        // The scenario embeds settings; deleting the disposable descriptor is recoverable.
+        // The workspace embeds settings; deleting the disposable descriptor is recoverable.
         await clickRibbon(page, "Close");
         await rm(cache, { recursive: true, force: true });
-        await chooseFile(application, scenario);
+        await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
         await expect(
             widget.getByRole("img", { name, exact: true })
@@ -221,7 +221,7 @@ test("cancelling Data Import leaves the workspace available for another file", a
     profile
 }) => {
     const page = await application.firstWindow();
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await chooseFile(
         application,
         path.resolve("examples/data/numeric/matrix.npy")
@@ -238,4 +238,62 @@ test("cancelling Data Import leaves the workspace available for another file", a
     await expect(
         page.getByRole("button", { name: "Add Image", exact: true })
     ).toBeEnabled();
+});
+
+test("CSV import recovers from text columns without closing the dialog", async ({
+    application,
+    profile
+}) => {
+    const page = await application.firstWindow();
+    await createWorkspace(application, page, profile);
+    const source = path.join(profile, "labelled.csv");
+    await writeFile(source, "label,value\nfirst,2\nsecond,4\nthird,6\n");
+    await chooseFile(application, source);
+    await clickRibbon(page, "Add Image");
+    const dialog = page.getByRole("dialog", {
+        name: "Data Import",
+        exact: true
+    });
+    const preview = dialog.getByRole("button", {
+        name: "Preview",
+        exact: true
+    });
+    await expect(preview).toBeEnabled({ timeout: 30000 });
+
+    // A numeric matrix cannot represent the label column; preserve controls for repair.
+    await preview.click();
+    await expect(dialog).toContainText("nonnumeric data");
+    await expect(
+        dialog.getByRole("button", { name: "Open Data", exact: true })
+    ).toBeDisabled();
+    await dialog
+        .getByRole("combobox", { name: "CSV layout", exact: true })
+        .click();
+    await page
+        .getByRole("option", { name: "Value column", exact: true })
+        .click();
+    await dialog
+        .getByRole("combobox", { name: "Value column", exact: true })
+        .click();
+    await page.getByRole("option", { name: "1: value", exact: true }).click();
+    await dialog
+        .getByRole("button", { name: "Read CSV settings", exact: true })
+        .click();
+    await expect(preview).toBeEnabled({ timeout: 30000 });
+
+    // Re-run the real worker and open the corrected numeric data in the same workspace.
+    await preview.click();
+    await expect(
+        dialog.getByRole("img", { name: "Data import preview", exact: true })
+    ).toBeVisible({ timeout: 30000 });
+    await dialog
+        .getByRole("button", { name: "Open Data", exact: true })
+        .click();
+    await expect(dialog).toHaveCount(0);
+    await expect(
+        page
+            .getByRole("article", { name: "labelled.csv", exact: true })
+            .getByRole("img", { name: "labelled.csv", exact: true })
+    ).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole("alert")).toHaveCount(0);
 });

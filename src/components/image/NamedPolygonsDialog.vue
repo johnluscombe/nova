@@ -16,7 +16,7 @@
             </q-card-section>
             <q-card-section class="nova-dialog-body polygon-list">
                 <p>
-                    Closed polygons are saved with this image in the scenario.
+                    Closed polygons are saved with this image in the workspace.
                     Select a region to use it for statistics.
                 </p>
                 <p v-if="error" role="alert" class="text-negative">

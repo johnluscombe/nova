@@ -1,6 +1,6 @@
 # Getting started
 
-Open your first scenario, add imagery, and find your way around Nova.
+Open your first workspace, add imagery, and find your way around Nova.
 
 ![Nova workspace with a radar image, metadata, and statistics panels](../../docs/images/nova-workspace.png)
 
@@ -8,9 +8,9 @@ _An image workspace with Metadata and Statistics open._
 
 ## Your first workspace
 
-Nova is a desktop workspace for viewing images, inspecting source values, and analyzing radar imagery. A scenario keeps track of the images you are working with and how their windows are arranged.
+Nova is a desktop workspace for viewing images, inspecting source values, and analyzing radar imagery. A workspace keeps track of the images you are working with and how their windows are arranged.
 
-1. On the Home tab, choose Scenario → New. Choose a name and location for the .scenario file.
+1. On the Home tab, choose Workspace → New. Choose a name and location for the .nova file.
 2. Choose Image → Add Image and select one or more files. PNG, JPEG, and SVG are useful starting points; scientific products need the runtime described in [Scientific imagery](08-scientific-imagery.md).
 3. Click an image window to make it active. A shared Image tab appears in the ribbon.
 4. Choose Image → View → Metadata to inspect the active image. Scientific imagery also has an Analysis tab, with Statistics, Histogram, regions, slices, and measurements.
@@ -20,7 +20,7 @@ Nova is a desktop workspace for viewing images, inspecting source values, and an
 
 | Location                | What you can do                                             |
 | ----------------------- | ----------------------------------------------------------- |
-| Home → Scenario         | Create, open, and close scenarios.                          |
+| Home → Workspace        | Create, open, and close workspaces.                         |
 | Home → Image            | Add images or save the active image to another file.        |
 | Active image tab → View | Show metadata, axes, and pixel values.                      |
 | Active image tab → Edit | Change scaling or color scale, or crop an image.            |

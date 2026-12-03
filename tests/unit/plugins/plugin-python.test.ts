@@ -1,7 +1,15 @@
 import { zipSync, strToU8 } from "fflate";
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import { existsSync } from "node:fs";
-import { mkdtemp, writeFile, rm, readdir } from "node:fs/promises";
+import {
+    mkdtemp,
+    writeFile,
+    rm,
+    readdir,
+    realpath,
+    mkdir,
+    chmod
+} from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { PluginPythonService } from "../../../src-electron/plugin-python";
@@ -17,8 +25,8 @@ const python =
 test.skipIf(!existsSync(python))(
     "plugin environments are isolated, cached, and safe for concurrent first use",
     async () => {
-        const directory = await mkdtemp(
-            path.join(tmpdir(), "nova plugin python ")
+        const directory = await realpath(
+            await mkdtemp(path.join(tmpdir(), "nova plugin python "))
         );
         try {
             const environments = path.join(directory, "environments");
@@ -211,4 +219,77 @@ test.skipIf(!existsSync(python))(
         }
     },
     10_000
+);
+
+test("Python entry points reject absolute, escaped and non-string script arguments", async () => {
+    const directory = await mkdtemp(
+        path.join(tmpdir(), "nova-python-boundaries-")
+    );
+    try {
+        const plugin = path.join(directory, "plugin");
+        await mkdir(plugin);
+        await writeFile(path.join(plugin, "worker.py"), "print('safe')");
+        await writeFile(path.join(directory, "outside.py"), "print('outside')");
+        const api = new PluginPythonService(
+            path.join(directory, "envs")
+        ).forPlugin("test.boundaries", plugin, {});
+        for (const script of ["", path.join(plugin, "worker.py")]) {
+            await expect(api.run(script)).rejects.toThrow("must be relative");
+        }
+        await expect(api.run("../outside.py")).rejects.toThrow("remain inside");
+        await expect(api.run("worker.py", [1] as never)).rejects.toThrow(
+            "arguments must be strings"
+        );
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
+test.skipIf(process.platform === "win32" || !existsSync(python))(
+    "cancelling a setup waiter aborts and removes its unfinished environment",
+    async () => {
+        const directory = await realpath(
+            await mkdtemp(path.join(tmpdir(), "nova-setup-cancel-"))
+        );
+        try {
+            const marker = path.join(directory, "venv-started");
+            const interpreter = path.join(directory, "python-wrapper");
+            const executable = await realpath(python);
+            await writeFile(
+                interpreter,
+                `#!${executable}\nimport os,sys,time,pathlib\nif sys.argv[1:3] == ['-m','venv']:\n pathlib.Path(${JSON.stringify(marker)}).write_text('ready')\n time.sleep(30)\nos.execv(${JSON.stringify(executable)}, [${JSON.stringify(executable)}, *sys.argv[1:]])\n`
+            );
+            await chmod(interpreter, 0o700);
+            await writeFile(
+                path.join(directory, "requirements.txt"),
+                "# no downloads\n"
+            );
+            const api = new PluginPythonService(
+                path.join(directory, "environments")
+            ).forPlugin("test.setup-cancel", directory, {
+                python: interpreter
+            });
+            const controller = new AbortController();
+            const pending = api.resolve({
+                requirements: "requirements.txt",
+                signal: controller.signal
+            });
+            const assertion = expect(pending).rejects.toMatchObject({
+                name: "AbortError"
+            });
+            await vi.waitFor(() => expect(existsSync(marker)).toBe(true), {
+                timeout: 10000
+            });
+            controller.abort();
+            await assertion;
+            expect(
+                await readdir(
+                    path.join(directory, "environments", "test.setup-cancel")
+                )
+            ).toEqual([]);
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    },
+    15000
 );

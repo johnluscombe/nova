@@ -76,10 +76,12 @@ try {
         await readFile(path.join(stage, "host.json"), "utf8")
     );
     if (
-        manifest.schemaVersion !== 1 ||
+        manifest.schemaVersion !== 2 ||
         !existsSync(path.join(stage, "app/electron-main.js"))
     ) {
-        throw new Error("Unsupported or incomplete Nova GUI test host.");
+        throw new Error(
+            "This plugin requires a workspace-enabled Nova GUI test host (schema 2). Rebuild Nova locally or download a newer successful CI run."
+        );
     }
     await rm(destination, { recursive: true, force: true });
     await rename(stage, destination);

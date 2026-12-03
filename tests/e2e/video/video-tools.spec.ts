@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile } from "../support/helpers";
+import { createWorkspace, chooseFile } from "../support/helpers";
 import path from "node:path";
 
 const modifier = process.platform === "darwin" ? "Meta" : "Control";
@@ -9,7 +9,7 @@ test("video tools support sampling, zoom, non-destructive transforms/history, ad
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
 
     await chooseFile(
         application,
@@ -106,7 +106,7 @@ test("video tools support sampling, zoom, non-destructive transforms/history, ad
 
     await page.getByRole("tab", { name: "Home", exact: true }).click();
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await page.getByRole("button", { name: "Open", exact: true }).click();
 
     await expect(video).toBeVisible();

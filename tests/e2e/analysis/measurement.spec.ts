@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -22,7 +22,7 @@ test("distance, angle and area use source axes and can be cleared or closed", as
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "grid.measure");
 

@@ -87,7 +87,7 @@ export function resizeWindow(
 /** A normalized workspace region that follows canvas resizing, including half-window snaps. */
 export type WindowRegion = WindowRect;
 
-/** Validate normalized arrangement geometry stored in a scenario. */
+/** Validate normalized arrangement geometry stored in a workspace. */
 export function isWindowRegion(value: unknown): value is WindowRegion {
     if (!value || typeof value !== "object") {
         return false;

@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -9,7 +9,7 @@ test("portrait adjustment previews fit completely, zoom and pan independently, a
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "portrait.svg");
 
@@ -114,7 +114,7 @@ test("drawing while zoomed preserves source coordinates and full-size output", a
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "zoom-draw.svg");
 

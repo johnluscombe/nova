@@ -121,7 +121,7 @@ test("tiling has no overlapping cells even when space is smaller than normal win
     expect(isWindowRegion({ x: NaN, y: 0, width: 0.5, height: 1 })).toBe(false);
 });
 
-test("minimize/restore all and cascade preserve every window and layout history clears with the scenario", () => {
+test("minimize/restore all and cascade preserve every window and layout history clears with the workspace", () => {
     const { windows, layout } = workspace();
     layout.arrange("minimize-all");
     expect(layout.state.value.hasActive).toBe(false);

@@ -1,6 +1,6 @@
 import { test, expect } from "../support/fixtures";
 import type { Page, Locator } from "@playwright/test";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -52,7 +52,7 @@ test("background removal, erasing and opacity preserve alpha and persist in one 
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const source = path.join(profile, "adjust.png");
     const png = await page.evaluate(() => {
         const canvas = document.createElement("canvas");
@@ -120,7 +120,7 @@ test("background removal, erasing and opacity preserve alpha and persist in one 
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(image).toBeVisible();
@@ -133,7 +133,7 @@ test("SVG resize upscales to PNG in place and adjustment sessions support reset 
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const source = path.join(profile, "resize.svg");
 

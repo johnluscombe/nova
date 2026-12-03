@@ -70,7 +70,7 @@ export function useImageEditHistory(
         }
     }
 
-    /** Scenario replacement starts a new editing session. */
+    /** Workspace replacement starts a new editing session. */
     function clear() {
         histories = new WeakMap();
         revision.value++;

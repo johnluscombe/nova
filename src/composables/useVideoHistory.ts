@@ -45,7 +45,7 @@ export function useVideoHistory() {
         revision.value++;
     }
 
-    /** Reopening a scenario restores settings with a fresh history. */
+    /** Reopening a workspace restores settings with a fresh history. */
     function clear() {
         histories = new WeakMap();
         revision.value++;

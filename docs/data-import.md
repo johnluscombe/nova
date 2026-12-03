@@ -2,7 +2,7 @@
 
 The built-in Raster plugin can open raw binary data, NumPy arrays, MATLAB numeric
 variables, generic HDF5 datasets, and CSV tables. Use **Home → Add Image** or drag
-files into an open scenario. Nova opens **Data Import** when interpretation is
+files into an open workspace. Nova opens **Data Import** when interpretation is
 required. Installed native product readers take precedence, and existing ENVI
 header/data pairs continue opening through ENVI.
 
@@ -58,12 +58,12 @@ selected source plane and scaling.
 
 ## Persistence and saving
 
-The original source is read-only. Its configuration is embedded in the scenario,
+The original source is read-only. Its configuration is embedded in the workspace,
 including the selected dataset, dimension mapping, fixed indices, and coordinate
 choices. Small `.novaarray` descriptors are disposable files under the profile's
-`imports/data` directory. Reopening a scenario recreates a missing descriptor
+`imports/data` directory. Reopening a workspace recreates a missing descriptor
 from the saved configuration and does not ask the import questions again.
-Keep the original source files available: a scenario does not embed their data.
+Keep the original source files available: a workspace does not embed their data.
 Changed source dimensions require a fresh import.
 
 Save offers a visual raster export; it does not copy an internal descriptor as

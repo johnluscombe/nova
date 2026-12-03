@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import path from "node:path";
 
 for (const [extension, format] of [
@@ -14,7 +14,7 @@ for (const [extension, format] of [
         profile
     }) => {
         const page = await application.firstWindow();
-        const scenario = await createScenario(application, page, profile);
+        const workspace = await createWorkspace(application, page, profile);
         const name = `color-pattern.${extension}`;
         const file = path.resolve("examples/data/raster", name);
 
@@ -87,7 +87,7 @@ for (const [extension, format] of [
             .toEqual({ width: dimensions[1], height: dimensions[0] });
         // Reopen from disk to verify persistence beyond the current widget state.
         await clickRibbon(page, "Close");
-        await chooseFile(application, scenario);
+        await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
 
         await expect(image).toBeVisible();
@@ -109,7 +109,7 @@ test("animated GIF imports as a stable still frame without leaving a decoder win
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await chooseFile(
         application,
         path.resolve("examples/data/raster/color-pattern-animated.gif")

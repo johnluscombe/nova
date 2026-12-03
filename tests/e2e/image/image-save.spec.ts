@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { clickRibbon, createScenario, chooseFile } from "../support/helpers";
+import { clickRibbon, createWorkspace, chooseFile } from "../support/helpers";
 import { writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -14,7 +14,7 @@ test("Save always prompts and preserves native bytes or converts the selected ou
     const contents =
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><rect width="16" height="12" fill="red"/></svg>';
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await writeFile(source, contents);
     await chooseFile(application, source);
     await clickRibbon(page, "Add Image");

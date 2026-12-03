@@ -172,8 +172,8 @@ coordination:
 
 | Owner                                        | Responsibility                                                         |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
-| `IndexPage`                                  | Scenario lifecycle, import progress, persistence, and desktop errors   |
-| `ScenarioRibbon`                             | Ribbon layout, contextual tabs, and action intents                     |
+| `IndexPage`                                  | Workspace lifecycle, import progress, persistence, and desktop errors  |
+| `WorkspaceRibbon`                            | Ribbon layout, contextual tabs, and action intents                     |
 | `ImageWorkspace`                             | Window state, selections, and the public workspace controller          |
 | `ImageWidget`                                | Window frame, controls, resize handles, and slots for content          |
 | `ImageMetadataPanel`, `ImageStatisticsPanel` | Panel rendering and close/selection events                             |
@@ -182,7 +182,7 @@ coordination:
 
 The workspace delegates statistics and stale-response protection to `useImageStatistics`, processing
 operations to `useImageProcessing`, and canvas geometry to `useWidgetGestures`.
-Children emit intents instead of owning scenario persistence or mutating window
+Children emit intents instead of owning workspace persistence or mutating window
 state. Selection overlays receive the viewport's source-coordinate mapper so
 image fitting remains consistent across interactions.
 

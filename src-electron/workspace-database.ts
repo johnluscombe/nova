@@ -9,20 +9,23 @@ import {
     validateWorkspace,
     type SavedImageWindow
 } from "../src/types/workspace.ts";
-import { workspaceState } from "./scenario-schema.ts";
-import { getScenarioTables } from "./scenario-schema.ts";
-import type { ScenarioInfo, ScenarioRows } from "../src/types/scenario";
+import { workspaceState } from "./workspace-schema.ts";
+import { getWorkspaceTables } from "./workspace-schema.ts";
+import type {
+    WorkspaceInfo,
+    WorkspaceRows
+} from "../src/types/workspace-document";
 
 // SQLite's built-in catalog is used only to validate files, not discover app tables.
 const sqliteCatalog = sqliteTable("sqlite_schema", { name: text("name") });
 
 /**
- * Bind the scenario schema helpers to an existing SQLite connection.
+ * Bind the workspace schema helpers to an existing SQLite connection.
  */
 const connect = (client: DatabaseSync) => drizzle({ client });
 
 /**
- * Ensure the workspace table exists in a new or migrated scenario
+ * Ensure the workspace table exists in a new or migrated workspace
  * database.
  */
 function migrate(client: DatabaseSync) {
@@ -32,19 +35,19 @@ function migrate(client: DatabaseSync) {
 }
 
 /**
- * Own a writable scenario copy and publish explicit saves to its SQLite file.
+ * Own a writable workspace copy and publish explicit saves to its SQLite file.
  */
-export class ScenarioDatabase {
+export class WorkspaceDatabase {
     private database: ReturnType<typeof connect> | undefined;
 
     private workingDirectory: string | undefined;
-    private info: ScenarioInfo | undefined;
+    private info: WorkspaceInfo | undefined;
 
     /**
-     * Return a detached description of the open scenario, or undefined
+     * Return a detached description of the open workspace, or undefined
      * when none is open.
      */
-    get current(): ScenarioInfo | undefined {
+    get current(): WorkspaceInfo | undefined {
         return this.info
             ? { ...this.info, tables: [...this.info.tables] }
             : undefined;
@@ -52,9 +55,9 @@ export class ScenarioDatabase {
 
     /**
      * Replace the current working database with a new, unsaved in-memory
-     * scenario.
+     * workspace.
      */
-    create(): ScenarioInfo {
+    create(): WorkspaceInfo {
         const client = new DatabaseSync(":memory:");
 
         migrate(client);
@@ -63,17 +66,17 @@ export class ScenarioDatabase {
 
         this.close();
         this.database = database;
-        this.info = { name: "Untitled scenario", path: null, tables: [] };
+        this.info = { name: "Untitled workspace", path: null, tables: [] };
 
         return this.current!;
     }
 
     /**
-     * Create and save a scenario before replacing the current database
+     * Create and save a workspace before replacing the current database
      * connection.
      */
-    async createFile(filePath: string): Promise<ScenarioInfo> {
-        const candidate = new ScenarioDatabase();
+    async createFile(filePath: string): Promise<WorkspaceInfo> {
+        const candidate = new WorkspaceDatabase();
 
         try {
             candidate.create();
@@ -92,15 +95,15 @@ export class ScenarioDatabase {
     }
 
     /**
-     * Validate a scenario and switch to an isolated writable working copy.
+     * Validate a workspace and switch to an isolated writable working copy.
      *
      * The existing connection is retained until the new copy and persisted
      * workspace validate. The source file is opened read-only and is changed
      * only by a later save.
      */
-    async open(filePath: string): Promise<ScenarioInfo> {
-        if (path.extname(filePath).toLowerCase() !== ".scenario") {
-            throw new Error("Choose a .scenario file.");
+    async open(filePath: string): Promise<WorkspaceInfo> {
+        if (path.extname(filePath).toLowerCase() !== ".nova") {
+            throw new Error("Choose a .nova file.");
         }
 
         const source = new DatabaseSync(filePath, {
@@ -131,7 +134,7 @@ export class ScenarioDatabase {
                 validateWorkspace(JSON.parse(workspace.windows));
             }
 
-            const tables = getScenarioTables().map(getTableName).sort();
+            const tables = getWorkspaceTables().map(getTableName).sort();
 
             this.close();
             this.database = database;
@@ -158,21 +161,21 @@ export class ScenarioDatabase {
 
     /**
      * Back up the working database and atomically replace the requested
-     * scenario.
+     * workspace.
      *
-     * @param filePath - Destination with a .scenario extension.
-     * @returns Updated scenario information after the completed backup has
+     * @param filePath - Destination with a .nova extension.
+     * @returns Updated workspace information after the completed backup has
      * been published.
-     * @throws Error when no scenario is open, the extension is invalid, or a
+     * @throws Error when no workspace is open, the extension is invalid, or a
      * disk operation fails.
      */
-    async save(filePath: string): Promise<ScenarioInfo> {
+    async save(filePath: string): Promise<WorkspaceInfo> {
         if (!this.database || !this.info) {
-            throw new Error("Open a scenario first.");
+            throw new Error("Open a workspace first.");
         }
 
-        if (path.extname(filePath).toLowerCase() !== ".scenario") {
-            throw new Error("Choose a .scenario file.");
+        if (path.extname(filePath).toLowerCase() !== ".nova") {
+            throw new Error("Choose a .nova file.");
         }
 
         // Finish the SQLite backup before replacing an existing destination.
@@ -181,7 +184,7 @@ export class ScenarioDatabase {
         );
 
         try {
-            const stagedPath = path.join(directory, "saved.scenario");
+            const stagedPath = path.join(directory, "saved.nova");
 
             await backup(this.database.$client, stagedPath);
             renameSync(stagedPath, filePath);
@@ -203,7 +206,7 @@ export class ScenarioDatabase {
      */
     readWorkspace(): SavedImageWindow[] {
         if (!this.database) {
-            throw new Error("Open a scenario first.");
+            throw new Error("Open a workspace first.");
         }
 
         const row = this.database.select().from(workspaceState).get();
@@ -213,11 +216,11 @@ export class ScenarioDatabase {
 
     /**
      * Validate window state, update the workspace row, and save the
-     * working scenario to disk.
+     * working workspace to disk.
      */
     async saveWorkspace(windows: unknown): Promise<void> {
         if (!this.database || !this.info?.path) {
-            throw new Error("Open a scenario first.");
+            throw new Error("Open a workspace first.");
         }
 
         const checked = validateWorkspace(windows);
@@ -234,20 +237,20 @@ export class ScenarioDatabase {
     }
 
     /**
-     * Read a bounded page from a declared scenario table using a
+     * Read a bounded page from a declared workspace table using a
      * nonnegative row offset.
      */
-    readTable(table: string, offset: number): ScenarioRows {
+    readTable(table: string, offset: number): WorkspaceRows {
         if (!this.database) {
-            throw new Error("Open a scenario first.");
+            throw new Error("Open a workspace first.");
         }
 
-        const definition = getScenarioTables().find(
+        const definition = getWorkspaceTables().find(
             definition => getTableName(definition) === table
         );
 
         if (!definition) {
-            throw new Error("Unknown scenario table.");
+            throw new Error("Unknown workspace table.");
         }
 
         if (!Number.isSafeInteger(offset) || offset < 0) {
@@ -283,7 +286,7 @@ export class ScenarioDatabase {
 
     /**
      * Close the working database and remove its temporary directory,
-     * clearing current scenario state.
+     * clearing current workspace state.
      */
     close(): void {
         this.database?.$client.close();

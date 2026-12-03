@@ -13,7 +13,7 @@ test("startup reports plugin discovery and session restoration errors", async ({
     await application.evaluate(({ BrowserWindow }) => {
         const ipc = BrowserWindow.getAllWindows()[0]!.webContents.ipc;
 
-        for (const channel of ["image:plugins", "scenario:restore-last"]) {
+        for (const channel of ["image:plugins", "workspace:restore-last"]) {
             ipc.removeHandler(channel);
             ipc.handle(channel, () => {
                 throw new Error("Session unavailable");

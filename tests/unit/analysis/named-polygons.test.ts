@@ -74,7 +74,7 @@ test("named regions retain independent vertices, unique names, selection and del
     expect(widget.polygons).toEqual([]);
 });
 
-test("scenario libraries validate names, IDs, geometry and active references", () => {
+test("workspace libraries validate names, IDs, geometry and active references", () => {
     const { widget, library } = fixture();
     library.record(widget, points);
     library.open();

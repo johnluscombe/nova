@@ -1,8 +1,8 @@
 # Video playback
 
-Open local videos in movable player windows, alongside images in a scenario.
+Open local videos in movable player windows, alongside images in a workspace.
 
-Use **Home → Image → Add Image**, drag videos into an open scenario, or import a
+Use **Home → Image → Add Image**, drag videos into an open workspace, or import a
 ZIP. The built-in Video plugin recognizes MP4, M4V, WebM, Ogg video, MOV, and MKV.
 Playback depends on the codecs inside the file; H.264 MP4 and VP8/VP9 WebM are
 useful starting points. Some MOV/MKV/Ogg codecs may not be supported. Nova reports
@@ -25,12 +25,12 @@ and copying. Zoom provides wheel zoom, drag-to-pan, and ribbon Zoom In/Out/Fit.
 Rotate/Flip and Adjust change the display without changing the source movie.
 Adjust includes brightness, contrast, saturation, opacity, and color effects.
 Undo/Redo restores these viewing edits, including Ctrl/Cmd+Z and
-Ctrl/Cmd+Shift+Z (or Ctrl+Y). Display settings and zoom persist in scenarios.
+Ctrl/Cmd+Shift+Z (or Ctrl+Y). Display settings and zoom persist in workspaces.
 
 **Home → Image → Save** copies the original video in its existing format.
 Transcoding and changing containers are not supported. **Tools → Capture Frame**
 pauses playback and opens an adjusted full-frame PNG with its source time in the
 title. Zoom/pan are excluded. The captured image supports drawing, erasing, crop,
 resize, and other standard editing tools.
-Scenarios remember video references and window geometry. Videos reopen paused at
+Workspaces remember video references and window geometry. Videos reopen paused at
 the beginning; playback position, speed, and loop preferences are not saved.

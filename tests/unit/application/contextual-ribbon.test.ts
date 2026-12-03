@@ -16,7 +16,7 @@ const tab: RibbonTab = {
                     label: "Form",
                     sourcePlugins: ["reader"],
                     sourceProductTypes: ["cphd", "sicd"],
-                    requiresScenario: true
+                    requiresWorkspace: true
                 },
                 { id: "chain", label: "Chain", requiresProcessingChain: true },
                 { id: "runtime", label: "Check Runtime" }

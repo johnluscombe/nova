@@ -1,6 +1,6 @@
 export {
     chooseFile,
     clickRibbon,
-    createScenario,
+    createWorkspace,
     selectRibbonFor
 } from "../../../testing/plugin-host/helpers";

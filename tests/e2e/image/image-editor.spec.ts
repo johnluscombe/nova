@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -9,7 +9,7 @@ test("ordinary images offer color sampling and persistent vector-preserving tran
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const source = path.join(profile, "editor.svg");
 
@@ -113,7 +113,7 @@ test("PNG edits rotate original pixels and sample RGB colors", async ({
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const source = path.join(profile, "pixels.png");
     const png = await application.evaluate(({ nativeImage }) =>
         nativeImage
@@ -183,7 +183,7 @@ test("PNG edits rotate original pixels and sample RGB colors", async ({
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(rotated).toBeVisible();

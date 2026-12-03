@@ -7,7 +7,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 import ImageWidget from "../../../src/components/workspace/ImageWidget.vue";
 import ImageWorkspace from "../../../src/components/workspace/ImageWorkspace.vue";
-import { activeScenario } from "../../../src/composables/useScenario.ts";
+import { activeWorkspace } from "../../../src/composables/useWorkspace.ts";
 import {
     widgetWindowSize,
     defaultWidgetWindowSize
@@ -61,7 +61,7 @@ beforeEach(() => {
 afterEach(() => {
     wrapper?.unmount();
     vi.unstubAllGlobals();
-    activeScenario.value = null;
+    activeWorkspace.value = null;
 });
 
 /**
@@ -136,8 +136,8 @@ test("new widgets use preferred sizes without resizing existing or restored wind
 test("panels follow image readiness and closing a widget ignores late completion", async () => {
     const api = workspace();
 
-    expect(wrapper.text()).toContain("Create or open a scenario");
-    activeScenario.value = { name: "Test", path: "/test.scenario", tables: [] };
+    expect(wrapper.text()).toContain("Create or open a workspace");
+    activeWorkspace.value = { name: "Test", path: "/test.nova", tables: [] };
     await nextTick();
     expect(wrapper.text()).toContain("Open an image");
 

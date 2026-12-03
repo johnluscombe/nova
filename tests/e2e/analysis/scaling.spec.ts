@@ -1,6 +1,6 @@
 import { clickRibbon, selectRibbonFor } from "../support/helpers";
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile } from "../support/helpers";
+import { createWorkspace, chooseFile } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -40,7 +40,7 @@ test("scaling updates previews, statistics and graphs, preserves failures and re
 
     await expect(page.getByRole("tab", { name: /^Image$/ })).toHaveCount(0);
 
-    const scenarioPath = await createScenario(application, page, profile);
+    const workspacePath = await createWorkspace(application, page, profile);
     const file = path.join(profile, "radar.complex");
 
     await writeFile(file, "complex fixture");
@@ -126,7 +126,7 @@ test("scaling updates previews, statistics and graphs, preserves failures and re
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenarioPath);
+    await chooseFile(application, workspacePath);
     await clickRibbon(page, "Open");
 
     await expect(preview).toHaveAttribute("src", real!);
@@ -152,7 +152,7 @@ test("pixel inspection follows fitted coordinates, selected scaling and preview 
 
     await expect(toggle).toHaveCount(0);
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "hover.complex");
 
@@ -270,7 +270,7 @@ test("image axes display source distances and remain aligned with slicing and ho
 
     await expect(toggle).toHaveCount(0);
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "axes.complex");
 

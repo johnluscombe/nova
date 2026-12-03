@@ -1,9 +1,9 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
-test("selected image windows link zoom, pan and cursor, and retain membership in scenarios", async ({
+test("selected image windows link zoom, pan and cursor, and retain membership in workspaces", async ({
     application,
     profile
 }) => {
@@ -13,7 +13,7 @@ test("selected image windows link zoom, pan and cursor, and retain membership in
     );
 
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const canvas = (await page
         .getByRole("region", { name: "Image workspace" })
         .locator(".image-canvas")
@@ -177,7 +177,7 @@ test("selected image windows link zoom, pan and cursor, and retain membership in
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(
@@ -219,7 +219,7 @@ test.describe("scientific image navigation", () => {
     }) => {
         const page = await application.firstWindow();
 
-        await createScenario(application, page, profile);
+        await createWorkspace(application, page, profile);
 
         const file = path.join(profile, "radar.zoom");
 

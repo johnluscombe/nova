@@ -5,189 +5,133 @@
 [![Build and tests](https://github.com/johnluscombe/nova/actions/workflows/ci.yml/badge.svg)](https://github.com/johnluscombe/nova/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjohnluscombe%2Fnova%2Fcoverage%2Fcoverage.json)](https://github.com/johnluscombe/nova/actions/workflows/ci.yml)
 
-An Electron workspace for radar imagery, built with Vue, Quasar, and SQLite.
+**Images, data, and context. One desktop workspace.**
 
-**Included:** Raster, SVG, and Video.
+Nova brings images, scientific arrays, and video into a flexible windowed
+workspace. Inspect source values, compare linked views, and return to your work
+with saved workspaces. Start with the built-in tools, then add specialized readers
+and processing through plugins.
 
-**Optional:** [NGA Imagery Reader](../nova-nga-imagery-reader/README.md) adds SICD, SIDD, CPHD, and CRSD; [NASA Airborne SAR Reader](../nova-nasa-airborne-sar-reader/README.md) adds UAVSAR; [NISAR Reader](../nova-nisar-reader/README.md) adds NISAR; [Capella Reader](../nova-capella-reader/README.md) adds native Capella products.
+![Nova displaying a color-mapped terrain raster with coordinate axes, metadata, and percentile statistics](docs/images/nova-workspace.png)
 
-The built-in [Data Import dialog](docs/data-import.md) also opens raw binary,
-NumPy (`.npy`/`.npz`), MATLAB (`.mat`), generic HDF5, and CSV data with explicit
-array, layout, dimension, and coordinate controls. Import settings persist in
-scenarios; original source data remains read-only.
+_Explore the image and its underlying data together. Synthetic GeoTIFF shown with built-in Raster support._
 
-NISAR RSLC/GSLC imagery and GCOV diagonal backscatter layers are supported through
-the optional NISAR Reader, with saved frequency/polarization selection. See
-[NISAR support](docs/nisar-plugin.md) for setup, examples, and processing limits.
+## From a quick look to a closer analysis
 
-![Nova workspace displaying a synthetic radar image with metadata and percentile statistics](docs/images/nova-workspace.png)
+- **Keep the context.** Arrange independent windows, snap related views side by
+  side, and save file references, layouts, links, regions, and import settings in
+  a SQLite-backed `.nova` file.
+- **Inspect the source.** View readable raw metadata, pixel values, coordinate
+  axes, percentile statistics, and histograms where the reader provides them.
+- **Compare related products.** Link navigation, pixel inspection, slice previews,
+  and polygon selections across images. Open a shared slice graph to compare
+  profiles at corresponding relative image positions.
+- **Focus on what matters.** Draw named polygon regions, measure features, adjust
+  display scaling and color maps, and export numerical values as CSV or NPZ.
+- **Edit everyday images.** Crop, resize, rotate, flip, draw, erase, and adjust
+  appearance with previews and undo/redo. Use the eyedropper to inspect colors.
+- **Work with motion too.** Open video in the same workspace with seeking, volume,
+  playback speed, loop, and display tools.
 
-_Nova displaying synthetic SICD radar data with the Metadata and Statistics panels open._
+Available tools follow the active product. Ordinary images get editor controls;
+numerical and scientific products get data inspection and analysis tools.
 
-ENVI header/data pairs also open through Raster, with named band selection,
-source values, and available spectral/geographic metadata. See
-[Raster format support](docs/raster-plugin.md#envi-headerdata-pairs) and the
-[synthetic ENVI example](examples/data/README.md#synthetic-envi-cube).
+## See related views together
 
-Built-in video playback opens MP4/M4V, WebM, Ogg video, MOV, and MKV containers
-with seeking, volume, fullscreen, speed, and loop controls. Codec support depends
-on the bundled decoder; see [Video support](docs/video-plugin.md).
+![Two linked Nova image windows showing the same synthetic terrain in color and grayscale with synchronized slice previews](docs/images/nova-linked-analysis.png)
 
-## Development
+_Keep complementary views side by side. Linked slice previews follow relative source coordinates in both windows._
+
+Zoom and pan stay within reach in the ribbon. Linked pixel inspection, polygons,
+slices, and comparison tools help explore relationships between products without
+repeatedly setting up each window.
+
+## Bring your arrays into view
+
+![Nova's Data Import dialog previewing a MATLAB elevation array with dimension controls and original sample values](docs/images/nova-data-import.png)
+
+The shared **Data Import** dialog opens raw binary, NumPy, MATLAB, generic HDF5,
+and CSV sources. Choose the dataset, map dimensions to rows and columns, select
+slices, and define coordinates. Preview the result and original sample values
+before opening it. Import settings are saved with the workspace.
+
+[Explore Data Import](docs/data-import.md) · [Try the sample datasets](examples/data/README.md)
+
+## Everyday image editing, in the same workspace
+
+![Nova's image editor with drawing controls and a rectangular annotation over a synthetic terrain illustration](docs/images/nova-image-editor.png)
+
+Use strokes and shapes with outline/fill colors, or adjust brightness, contrast,
+transparency, recoloring, and artistic effects. Resize and upscale with a preview,
+then apply the result to the current window. Save to a new destination and choose
+an output format when you are ready.
+
+[Image and raster formats](docs/raster-plugin.md) · [Video support](docs/video-plugin.md)
+
+## Built in, with room to extend
+
+| Included in Nova  | Examples                                                                    |
+| ----------------- | --------------------------------------------------------------------------- |
+| Standard images   | PNG, JPEG, WebP, GIF, BMP, AVIF, ICO, SVG                                   |
+| Numerical rasters | TIFF, BigTIFF, GeoTIFF, local COG, JPEG 2000, ENVI header/data pairs        |
+| Data Import       | Raw binary, `.npy`, `.npz`, MATLAB `.mat`, HDF5, CSV                        |
+| Video             | MP4/M4V, WebM, Ogg video, MOV, MKV; playback depends on the available codec |
+
+Separately installed plugins add product-specific readers and processing:
+
+| Plugin                   | Capabilities                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| NGA Imagery Reader       | SICD, SIDD, CPHD, and CRSD imagery and signals                                                     |
+| NASA Airborne SAR Reader | UAVSAR polarimetric products                                                                       |
+| NISAR Reader             | SLC, covariance, interferometric, and offset products                                              |
+| Capella Reader           | Native complex SLC and detected/geocoded products                                                  |
+| SAR Processing           | CPHD-to-SICD formation, SICD-to-SIDD creation, and processing chains; used with NGA Imagery Reader |
+
+Open **Home → Settings → Plugins → Open Plugins Folder** to find the current
+profile's plugin directory. Build your own integration with the
+[Nova Plugin SDK](https://github.com/johnluscombe/nova-plugin-sdk).
+
+[Plugin development](docs/image-plugins.md) · [Working across plugin repos](docs/plugin-sdk-development.md) · [Plugin GUI testing](docs/plugin-testing.md)
+
+## Pick up where you left off
+
+Create a workspace, then add files through the ribbon, drag and drop, multi-file
+selection, or ZIP import. Nova saves the workspace as you work and restores the
+last workspace on startup. Original source files remain separate from the
+workspace; keep them available when reopening it.
+
+Numerical export preserves selected source quantities in CSV or NPZ. Image Save
+exports a display image or preserves the native container where supported.
+These are distinct workflows: choose the one that fits the next step in your
+analysis. See the bundled manual for format-specific behavior and limitations.
+
+Open **Home → Help** for the searchable offline manual. More details:
+
+[Metadata and coordinates](docs/metadata.md) · [Polygon regions](docs/regions.md) · [Runtime setup](docs/python-runtime.md) · [Classification policy](docs/classification-policy.md)
+
+## Run from source
+
+Nova is under active development. Use Node.js 24 for the development workflow.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Use Node.js 24 or newer. Electron dependencies are installed in `src-electron`
-by Quasar when running or building the app.
+Quasar installs Electron dependencies in `src-electron`. Packaged builds prepare
+a private Python runtime; development interpreter setup is documented in
+[Python runtime setup](docs/python-runtime.md).
 
 ```sh
-npm run build       # Package Electron with its private scientific Python runtime
+npm run build                 # Package the Electron application
 npm run typecheck
 npm run lint:check
-npm test            # Vitest unit tests
-npm run test:e2e    # Build and test Electron with Playwright
-npm run test:coverage:all
+npm test                      # Vitest unit tests
+npm run test:e2e              # Playwright Electron tests
+npm run test:coverage:all     # Combined unit and renderer coverage
+npm run docs:screenshots      # Rebuild and capture the README screenshots
 ```
 
-Combined coverage is available at `coverage/combined/index.html`.
-See [testing and coverage](docs/testing.md) for setup and reporting details, and
-[code documentation and readability](docs/code-style.md) for method documentation
-and formatting conventions.
+Built with Electron, Vue, Quasar, TypeScript, Python, and SQLite.
 
-## User manual
-
-Choose **Help → Help** in the ribbon to open the bundled, offline user manual in
-its own window. The guide includes searchable chapters for scenarios, image
-inspection and analysis, scientific processing, settings, and troubleshooting.
-
-The manual is a separate Vue/Vite app in `manual/`. Nova builds it automatically
-before development startup and Electron builds, then packages it with the app.
-Use `npm run manual:dev` for live editing in a browser, or `npm run manual:build`
-to generate the offline files. Edit the Markdown files in `manual/chapters/`;
-the filename's numeric prefix controls chapter order, its remaining name supplies
-the stable chapter link, the first `#` heading is the title, and the first
-paragraph is the summary. New chapter files are discovered automatically.
-Markdown supports headings, lists, tables, code blocks, blockquotes, and relative
-local images. A link such as `[Scientific imagery](08-scientific-imagery.md)`
-opens that chapter. Markdown is compiled during the Vite build, so the packaged
-manual needs neither a Markdown parser nor a web server at runtime.
-
-Generated files under `src-electron/electron-assets/help/` are ignored by Git.
-
-## Scenarios and images
-
-GeoTIFF and local Cloud Optimized GeoTIFF files open through Raster. Choose a
-band in **View → Metadata → GeoTIFF band**; source inspection, statistics, and
-visual exports follow that band. Supported grids provide projected or geographic
-axes, and NoData/masked samples are excluded from measurements. Band selections
-persist in scenarios; crops retain raw bands and affine georeferencing.
-Packaged Nova includes Python and the scientific reader dependencies; no Python
-setup is needed after installation. Development/custom environments still require
-the reader packages. See [runtime packaging](docs/python-runtime.md) and
-[Raster and GeoTIFF support](docs/raster-plugin.md).
-
-Create or open a `.scenario` SQLite file from the Scenario ribbon group. Image widgets
-autosave their file references, positions, sizes, and window states. Nova restores
-the last scenario on startup; explicitly closing it clears that preference.
-Source images remain separate from the scenario file. **Home → Window** offers
-Tile, Side by Side, Cascade, minimize/restore, and left/right half snapping.
-Dragging a window against a workspace side previews a half-window snap; reaching
-the top maximizes it. Snapping uses actual window-edge contact, so the cursor can stay inside the workspace. Dragging away restores its free-window size.
-Side by Side prefers a linked partner; snapped regions resize with the workspace
-and persist in scenarios.
-
-Use **Home → Image → Save** to save the active image. Save opens a destination
-dialog every time, letting you choose the filename and output format.
-The destination extension selects the output encoding: PNG, JPEG, TIFF, BMP,
-or WebP. Scientific images export the first image/channel at source resolution
-as an 8-bit display raster using the selected scaling and preview contrast
-mapping. SVGs rasterize at their intrinsic dimensions. Scientific raster export,
-and BMP/TIFF/WebP conversions, require a configured Python environment. TIFF and
-ordinary raster conversions use Raster's settings; radar sources use Scientific
-Imagery's settings. Exported rasters do not retain complex/calibrated sample
-values or scientific metadata; keep the native source for further analysis.
-
-Saving in the original format preserves the file's data and embedded metadata.
-Axes, polygons, and attached JSON sidecars are not baked into exported images.
-SIDD/SICD files already stored in NITF 2.1 can also be saved with a `.nitf` or
-`.ntf` extension; Nova checks the container header before copying. This does not
-convert non-NITF sources into NITF.
-Graphs and intermediate diagnostic previews cannot be saved with these controls.
-
-Drag a `.scenario` file into Nova to open it, or drop images into an open scenario
-to create image widgets. Multiple images can be dropped together. When dropping
-a scenario and images together, Nova opens the scenario first.
-
-Bundled plugins support JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, SVG, TIFF (`.tif`/`.tiff`), and JPEG 2000 (`.jp2`/`.j2k`/`.j2c`/`.jpc`). Install Capella Reader for native Capella products. Install NISAR Reader for NISAR HDF5 products. Install NASA Airborne SAR Reader for UAVSAR. Install NGA Imagery Reader for SICD/SIDD-in-NITF, CPHD phase history, and CRSD receive signals.
-See [image plugins](docs/image-plugins.md), [Raster/TIFF setup](docs/raster-plugin.md),
-and [Scientific Imagery setup](docs/scientific-imagery-plugin.md).
-The Settings dialog configures the percentiles displayed in Statistics.
-
-Use the image tab's **Edit → Color Scale** to set clipping limits and colors for
-the active image. Choose Grayscale, Viridis, Inferno, Rainbow, or Blue–white–red, or edit
-2–8 color stops. The dialog lists colors from maximum at the top to minimum at
-the bottom, with labeled endpoints and a matching vertical preview. Blank limits
-use the 1st–99th percentiles for scientific data and 0–255 luminance for ordinary
-images. Scientific limits use the selected
-scaling's units; amplitude retains its logarithmic display mapping. Values
-outside the range clip to the endpoint colors. Reset restores the original
-preview. Color settings are saved per image with the scenario, leave analysis
-values unchanged, and are included in raster exports. Choose a different output
-filename when exporting a color-mapped raster to preserve the source.
-
-Application and test sources use TypeScript. Plugins use Electron's native type
-stripping and must use erasable TypeScript syntax. Scenario schema definitions
-live in `src-electron/scenario-schema.ts`.
-
-Enable Slice in the contextual image tab’s Analysis group to reveal selection strips on the left and
-bottom of the image. Hover over the left strip to preview a horizontal slice, or
-the bottom strip for a vertical slice; click to open its graph. SICD plots the selected source quantity; SIDD plots derived intensity or RGB luminance. Other formats plot preview luminance.
-Graphs open as independent temporary widgets and are not saved to scenarios.
-
-Use **Image → Edit → Scaling** on SICD images or their slice graphs to select amplitude,
-complex components, phase, power, or calibrated radar quantities when available.
-Image scaling is saved with the scenario. See [SICD scaling](docs/scientific-imagery-plugin.md#scaling).
-
-For standard raster images and SVGs, **Image → View → Eyedropper** shows HEX/RGBA
-colors and lets you pin and copy samples. **History** contains Undo/Redo;
-**Transform** contains Crop, Resize, and Rotate/Flip menus; **Tools** contains
-Draw, Erase, and Adjust. Draw supports freehand strokes, lines, rectangles, and
-ellipses with outline/fill colors. Adjust provides background removal, brightness,
-contrast, recoloring, artistic effects, and transparency. Editing dialogs offer
-preview and Apply/Cancel controls. Undo/Redo supports Ctrl/Cmd+Z and
-Ctrl/Cmd+Shift+Z (Ctrl+Y also redoes). Edits update the current window; raster
-transforms produce full-resolution PNGs and SVG rotation/flip retain vectors.
-
-For scientific imagery, enable **View → Pixel Values** to see pixel coordinates and values while hovering
-over an image. SICD reads exact source values in the selected scaling mode;
-SIDD and TIFF read source intensity or RGB luminance. Other formats report preview luminance.
-
-Enable **View → Axes** to display image coordinates. SICD range grids show
-cross-range and down-range in meters relative to the scene center; ordinary
-images use pixel coordinates.
-
-Add Image supports multi-file selection and ZIP imports. JSON metadata can be
-associated during import or added later using the image tab’s **Data → Attach Metadata**.
-Recognized JSON axes can supply physical coordinates or explicitly override
-embedded axes. See [metadata and axis sources](docs/metadata.md).
-
-Every active image uses the shared **Image** tab for **View** (Metadata, Axes,
-Pixel Values, Statistics), **Edit** (Scaling, Crop), **Data** (Attach Metadata),
-and **Analysis** (Polygon, Clear Region, Slice). Image tools remain available for slice graphs where applicable.
-
-Use **Analysis → Polygon** to select an image region. Closing it updates Statistics
-with regional percentiles; **Clear Region** restores whole-image statistics.
-Selections follow scaling changes and are saved in scenarios. See
-[polygon regions](docs/regions.md).
-
-Standard display formats use editor tools rather than scientific axes, slicing,
-statistics, or metadata attachment. Animated GIF/WebP/AVIF imports use the first
-frame; edited output is a still PNG. See [Raster formats](docs/raster-plugin.md).
-
-CRSD support initially covers the first receive channel of uncompressed CRSD 1.0
-SAR/receive products: complex scaling, source inspection, statistics, slicing,
-and color/export controls. It requires SARkit in the Scientific Imagery Python
-environment. See [CRSD support and limitations](docs/scientific-imagery-plugin.md#crsd-receive-signals).
+[Testing and coverage](docs/testing.md) · [Code style](docs/code-style.md) · [Manual development](docs/manual-development.md) · [Screenshot capture](docs/images/README.md)

@@ -39,7 +39,7 @@ await writeFile(
     path.join(host, "host.json"),
     JSON.stringify(
         {
-            schemaVersion: 1,
+            schemaVersion: 2,
             commit: execFileSync("git", ["rev-parse", "HEAD"], {
                 encoding: "utf8"
             }).trim(),

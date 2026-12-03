@@ -2,7 +2,7 @@
 import { expect, test, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import type { Component } from "vue";
-import Ribbon from "../../../src/components/application/ScenarioRibbon.vue";
+import Ribbon from "../../../src/components/application/WorkspaceRibbon.vue";
 
 test("ribbon commands, scaling choices, and plugin actions retain their declared identities", async () => {
     const container = { template: "<div><slot /></div>" };
@@ -38,7 +38,7 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
     const wrapper = mount(Ribbon, {
         props: {
             busy: false,
-            hasScenario: true,
+            hasWorkspace: true,
             hasActiveWidget: true,
             hasSliceImage: true,
             hasActiveStatistics: true,
@@ -117,7 +117,7 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
                                                 {
                                                     id: "extra-action",
                                                     label: "Plugin extra",
-                                                    requiresScenario: true
+                                                    requiresWorkspace: true
                                                 }
                                             ]
                                         }
@@ -164,9 +164,9 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
         }
 
         for (const [label, event] of [
-            ["New", "newScenario"],
-            ["Open", "openScenario"],
-            ["Close", "closeScenario"],
+            ["New", "newWorkspace"],
+            ["Open", "openWorkspace"],
+            ["Close", "closeWorkspace"],
             ["Add Image", "openImage"],
             ["Save", "saveImage"],
             ["Settings", "settings"],
@@ -266,7 +266,7 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             unknown
         >);
         expect(
-            wrapper.find('[aria-labelledby="scenario-group-label"]').exists()
+            wrapper.find('[aria-labelledby="workspace-group-label"]').exists()
         ).toBe(true);
     } finally {
         wrapper.unmount();

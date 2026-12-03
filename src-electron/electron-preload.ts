@@ -2,7 +2,7 @@ import type { PluginActionProgress } from "@nova/plugin-sdk";
 import type { RibbonActionImage } from "@nova/plugin-sdk";
 import type { ImageImportUpdate } from "../src/types/image-import";
 import type { HelpAPI } from "../src/types/help";
-import type { RestoredImageUpdate } from "../src/types/scenario";
+import type { RestoredImageUpdate } from "../src/types/workspace-document";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { quasarRuntime } from "#q-app/electron/preload";
 import type { SavedImageWindow } from "../src/types/workspace";
@@ -295,7 +295,7 @@ contextBridge.exposeInMainWorld("windowControls", {
     }
 } satisfies WindowControlsAPI);
 
-contextBridge.exposeInMainWorld("scenario", {
+contextBridge.exposeInMainWorld("workspace", {
     loadImages: async (onRestored: (update: RestoredImageUpdate) => void) => {
         const seen = new Set<number>();
 
@@ -321,21 +321,21 @@ contextBridge.exposeInMainWorld("scenario", {
             update: RestoredImageUpdate
         ) => deliver(update);
 
-        ipcRenderer.on("scenario:image-restored", listener);
+        ipcRenderer.on("workspace:image-restored", listener);
 
         try {
-            const updates = await ipcRenderer.invoke("scenario:load-images");
+            const updates = await ipcRenderer.invoke("workspace:load-images");
 
             for (const update of updates ?? []) {
                 deliver(update);
             }
         } finally {
-            ipcRenderer.removeListener("scenario:image-restored", listener);
+            ipcRenderer.removeListener("workspace:image-restored", listener);
         }
     },
-    restoreLast: () => ipcRenderer.invoke("scenario:restore-last"),
+    restoreLast: () => ipcRenderer.invoke("workspace:restore-last"),
     saveWorkspace: (path: string, windows: SavedImageWindow[]) =>
-        ipcRenderer.invoke("scenario:workspace", path, windows),
+        ipcRenderer.invoke("workspace:save", path, windows),
     onFlushRequested: (callback: () => void) => {
         /**
          * Forward an IPC event payload to the renderer callback registered
@@ -343,14 +343,14 @@ contextBridge.exposeInMainWorld("scenario", {
          */
         const listener = () => callback();
 
-        ipcRenderer.on("scenario:flush", listener);
+        ipcRenderer.on("workspace:flush", listener);
 
-        return () => ipcRenderer.removeListener("scenario:flush", listener);
+        return () => ipcRenderer.removeListener("workspace:flush", listener);
     },
-    confirmClose: () => ipcRenderer.invoke("scenario:confirm-close"),
-    create: () => ipcRenderer.invoke("scenario:new"),
-    open: (filePath?: string) => ipcRenderer.invoke("scenario:open", filePath),
+    confirmClose: () => ipcRenderer.invoke("workspace:confirm-close"),
+    create: () => ipcRenderer.invoke("workspace:new"),
+    open: (filePath?: string) => ipcRenderer.invoke("workspace:open", filePath),
     readTable: (table: string, offset: number) =>
-        ipcRenderer.invoke("scenario:read", table, offset),
-    close: () => ipcRenderer.invoke("scenario:close")
+        ipcRenderer.invoke("workspace:read", table, offset),
+    close: () => ipcRenderer.invoke("workspace:close")
 });

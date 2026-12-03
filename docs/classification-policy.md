@@ -2,7 +2,7 @@
 
 Nova can display an application-wide classification marking and optional product
 markings. This is a machine-level startup configuration, separate from Settings,
-scenarios, plugin parameters, and user preferences. Nova has no policy write API
+workspaces, plugin parameters, and user preferences. Nova has no policy write API
 or environment/command-line policy-path override. Restart Nova after edits.
 
 ## Install the policy

@@ -38,7 +38,7 @@ export interface ImageWindow {
     /** Source view retained when temporarily unlinked or minimized. */
     navigation?: import("./image-link").ImageLinkView;
 
-    /** Per-image scalar clipping and display palette, preserved with the scenario. */
+    /** Per-image scalar clipping and display palette, preserved with the workspace. */
     colorScale?: ColorScale;
 
     /** Colored standard-image preview; source preview remains available for analysis. */

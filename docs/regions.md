@@ -40,7 +40,7 @@ sampled results. Preview sampling is bounded to 1600 pixels per dimension. Empty
 regions report no finite samples and show unavailable percentiles.
 
 Changing image scaling recomputes the selected region. Closed polygons are saved
-in the scenario and their statistics are recomputed when the image is reopened.
+in the workspace and their statistics are recomputed when the image is reopened.
 Unfinished drafts are temporary. Late results after clearing or closing a region
 are ignored. Preview stretching and original image bytes are unchanged.
 

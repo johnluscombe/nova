@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
 
@@ -11,7 +11,7 @@ test("applied edits support per-window keyboard undo, redo and branching", async
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "history.svg");
 
@@ -98,7 +98,7 @@ test("dialog shortcuts undo drawing and control adjustments before Apply, then a
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "dialog-history.svg");
 

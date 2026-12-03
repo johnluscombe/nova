@@ -65,7 +65,7 @@ bands are currently rejected. The existing `maxTiffPixels` setting also bounds
 ENVI width × height.
 
 Use **Image → View → Metadata → ENVI band** to choose a named band. Selection
-persists with scenarios and remains independent for each widget and existing
+persists with workspaces and remains independent for each widget and existing
 slice graph. Metadata includes interleave, band names, wavelengths and units,
 FWHM and good-band flags when present, and GDAL's CRS/affine information.
 Bad-band flags are informational; those bands can still be inspected.
@@ -75,7 +75,7 @@ applied. NoData values become unavailable readouts and slice gaps and are
 excluded from statistics. Supported unrotated CRS grids supply geographic or
 projected axes; other datasets retain pixel axes.
 
-ZIP imports retain both parts and open one widget per header. Scenarios reference
+ZIP imports retain both parts and open one widget per header. Workspaces reference
 the imported copy, or the original pair for files opened directly. **Save** exports
 the selected band's visual raster using its current color mapping. Native pair
 copying is disabled. **Crop** creates a lossless GeoTIFF containing all source
@@ -102,14 +102,14 @@ internally, so source decoding memory depends on the TIFF size and compression.
 
 Multi-page ordinary TIFF files open the first page, identified in Metadata. Axes use pixel
 coordinates unless a GeoTIFF supplies supported georeferencing. Complex scaling remains
-disabled. Files work with Add Image, drag and drop, and scenario restoration.
+disabled. Files work with Add Image, drag and drop, and workspace restoration.
 
 ## GeoTIFF and local COG files
 
 Open `.tif`/`.tiff` files with Add Image or drag and drop. Georeferenced TIFFs,
 including local Cloud Optimized GeoTIFFs and BigTIFFs, use Rasterio's windowed
 source reads. **View → Metadata → GeoTIFF band** selects a one-based band for
-that widget; the default is band 1. Band selection is saved with the scenario.
+that widget; the default is band 1. Band selection is saved with the workspace.
 Other widgets and existing slice graphs retain their own selected bands.
 Changing bands resets that image's custom color scale and recalculates its region.
 
@@ -163,7 +163,7 @@ parameter in **Raster**'s `plugin.json` and restart Nova:
 `maxTiffPixels` is a nonnegative integer measuring width × height, not file size.
 Set it to `0` to remove the limit for TIFF files you trust. The limit is checked
 before pixel decoding and applies to previews, source slices, pixel inspection,
-and scenario restoration. This does not change the 1600-pixel preview limit.
+and workspace restoration. This does not change the 1600-pixel preview limit.
 Pillow can still decode the full TIFF internally, so larger files require more
 memory even when their preview is small.
 
@@ -171,7 +171,7 @@ memory even when their preview is small.
 
 Ordinary TIFFs belong to Raster. Recognized scientific TIFFs belong to their
 product-family plugin, whose content probe takes precedence over Raster.
-Development scenarios using the former all-formats `nova.sicd` identity should
+Development workspaces using the former all-formats `nova.sicd` identity should
 be recreated; no legacy decoder migration is performed.
 
 ## Color and export
@@ -222,5 +222,5 @@ for source precision, color, alpha, metadata, limits, exports, and crop checks.
 dense MATLAB variables, generic HDF5 datasets, and CSV. It shares dimension,
 slice, coordinate, preview, and persistence controls across source types. These
 imports use the existing source-based analysis tools and visual/numerical
-exports. Original source files are read-only; scenario settings regenerate small
+exports. Original source files are read-only; workspace settings regenerate small
 internal descriptors as needed.

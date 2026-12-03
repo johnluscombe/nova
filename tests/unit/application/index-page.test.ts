@@ -5,10 +5,10 @@ import type { VueWrapper } from "@vue/test-utils";
 import type { Component } from "vue";
 import type { Mocked } from "vitest";
 import type { ImageAPI } from "../../../src/types/image.ts";
-import type { ScenarioAPI } from "../../../src/types/scenario.ts";
+import type { WorkspaceAPI } from "../../../src/types/workspace-document.ts";
 import { mount, flushPromises } from "@vue/test-utils";
 import { defineComponent, h } from "vue";
-import { activeScenario } from "../../../src/composables/useScenario.ts";
+import { activeWorkspace } from "../../../src/composables/useWorkspace.ts";
 
 const workspace = vi.hoisted(() => ({
     add: vi.fn(() => 1),
@@ -48,9 +48,9 @@ import IndexPage from "../../../src/pages/IndexPage.vue";
 
 let wrapper: VueWrapper<InstanceType<typeof IndexPage>> | undefined;
 let flush: () => void;
-let scenarioMock: Mocked<ScenarioAPI>;
+let workspaceMock: Mocked<WorkspaceAPI>;
 let imagesMock: Mocked<ImageAPI>;
-const scenario = { name: "Test", path: "/test.scenario", tables: [] };
+const workspaceInfo = { name: "Test", path: "/test.nova", tables: [] };
 const image = {
     name: "image",
     path: "/image",
@@ -97,7 +97,7 @@ stubs.QDialog = {
 stubs.QBanner = { template: '<div><slot /><slot name="action" /></div>' };
 beforeEach(() => {
     vi.clearAllMocks();
-    activeScenario.value = null;
+    activeWorkspace.value = null;
     imagesMock = {
         onDataImportRequest: vi.fn(() => () => {}),
         inspectDataImport: vi.fn(),
@@ -153,39 +153,39 @@ beforeEach(() => {
         open: vi.fn<ImageAPI["open"]>(async () => image),
         executeRibbonAction: vi.fn(async () => ({}))
     };
-    scenarioMock = {
-        restoreLast: vi.fn<ScenarioAPI["restoreLast"]>(async () => null),
+    workspaceMock = {
+        restoreLast: vi.fn<WorkspaceAPI["restoreLast"]>(async () => null),
         saveWorkspace: vi.fn(async () => {}),
-        onFlushRequested: vi.fn<ScenarioAPI["onFlushRequested"]>(callback => {
+        onFlushRequested: vi.fn<WorkspaceAPI["onFlushRequested"]>(callback => {
             flush = callback;
 
             return vi.fn();
         }),
         confirmClose: vi.fn(async () => {}),
-        create: vi.fn(async () => scenario),
-        open: vi.fn(async () => scenario),
+        create: vi.fn(async () => workspaceInfo),
+        open: vi.fn(async () => workspaceInfo),
         close: vi.fn(async () => {}),
-        loadImages: vi.fn<ScenarioAPI["loadImages"]>(async () => {}),
+        loadImages: vi.fn<WorkspaceAPI["loadImages"]>(async () => {}),
         readTable: vi.fn(async () => ({
             columns: [],
             rows: [],
             hasMore: false
         }))
     };
-    window.scenario = scenarioMock;
+    window.workspace = workspaceMock;
     window.images = imagesMock;
 });
 afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
-    activeScenario.value = null;
+    activeWorkspace.value = null;
     delete window.images;
     delete window.help;
-    Reflect.deleteProperty(window, "scenario");
+    Reflect.deleteProperty(window, "workspace");
 });
 
 /**
- * Mount the scenario page with stubbed workspace and Quasar controls.
+ * Mount the workspace page with stubbed workspace and Quasar controls.
  */
 async function page() {
     wrapper = mount(IndexPage, { global: { stubs } });
@@ -206,8 +206,8 @@ async function click(label: string) {
 }
 
 test("restored image updates complete or fail the saved widgets", async () => {
-    scenarioMock.restoreLast.mockResolvedValue({
-        ...scenario,
+    workspaceMock.restoreLast.mockResolvedValue({
+        ...workspaceInfo,
         workspace: [
             {
                 id: 1,
@@ -222,7 +222,7 @@ test("restored image updates complete or fail the saved widgets", async () => {
             }
         ]
     });
-    scenarioMock.loadImages.mockImplementation(async callback => {
+    workspaceMock.loadImages.mockImplementation(async callback => {
         callback({ id: 1, image });
         callback({ id: 2 });
     });
@@ -232,14 +232,14 @@ test("restored image updates complete or fail the saved widgets", async () => {
     expect(workspace.fail).toHaveBeenCalledWith(2, "Unable to restore image.");
     flush();
     await flushPromises();
-    expect(scenarioMock.confirmClose).toHaveBeenCalledOnce();
+    expect(workspaceMock.confirmClose).toHaveBeenCalledOnce();
 });
 
 test("image opening handles plugins that return directly or announce loading first", async () => {
     await page();
     await click("New");
     await click("Open");
-    expect(scenarioMock.open).toHaveBeenCalledOnce();
+    expect(workspaceMock.open).toHaveBeenCalledOnce();
     await wrapper!.get('[aria-label="Add Image"]').trigger("click");
     await flushPromises();
     expect(workspace.add).toHaveBeenCalledWith(image);
@@ -260,45 +260,47 @@ test("image opening handles plugins that return directly or announce loading fir
     await flushPromises();
     expect(workspace.fail).toHaveBeenCalledWith(1, "Unable to open image.");
     await click("Close");
-    expect(activeScenario.value).toBeNull();
+    expect(activeWorkspace.value).toBeNull();
 });
 
 test("missing desktop APIs provide actionable errors", async () => {
     delete window.images;
-    Reflect.deleteProperty(window, "scenario");
+    Reflect.deleteProperty(window, "workspace");
     await page();
     await click("New");
     expect(wrapper!.text()).toContain(
-        "Use the Nova desktop app to create scenarios"
+        "Use the Nova desktop app to create workspaces"
     );
     await click("Open");
-    expect(wrapper!.text()).toContain("Open scenarios in the Nova desktop app");
+    expect(wrapper!.text()).toContain(
+        "Open workspaces in the Nova desktop app"
+    );
 });
 
 test("unknown error values have readable plugin and session error messages", async () => {
     imagesMock.plugins.mockRejectedValue("plugins failed");
-    scenarioMock.restoreLast.mockRejectedValue("restore failed");
+    workspaceMock.restoreLast.mockRejectedValue("restore failed");
     await page();
-    expect(wrapper!.text()).toContain("Unable to restore scenario.");
-    scenarioMock.create.mockRejectedValue("create failed");
+    expect(wrapper!.text()).toContain("Unable to restore workspace.");
+    workspaceMock.create.mockRejectedValue("create failed");
     await click("New");
-    expect(wrapper!.text()).toContain("Unable to create scenario.");
-    scenarioMock.open.mockRejectedValue("open failed");
+    expect(wrapper!.text()).toContain("Unable to create workspace.");
+    workspaceMock.open.mockRejectedValue("open failed");
     await click("Open");
-    expect(wrapper!.text()).toContain("Unable to open scenario.");
+    expect(wrapper!.text()).toContain("Unable to open workspace.");
 });
 
 test("failed saves keep work open and prevent confirming application shutdown", async () => {
-    scenarioMock.restoreLast.mockResolvedValue(scenario);
+    workspaceMock.restoreLast.mockResolvedValue(workspaceInfo);
     await page();
-    scenarioMock.saveWorkspace.mockRejectedValue("disk full");
+    workspaceMock.saveWorkspace.mockRejectedValue("disk full");
     flush();
     await flushPromises();
-    expect(scenarioMock.confirmClose).not.toHaveBeenCalled();
+    expect(workspaceMock.confirmClose).not.toHaveBeenCalled();
     expect(wrapper!.text()).toContain("Unable to save before closing");
     await click("Close");
-    expect(scenarioMock.close).not.toHaveBeenCalled();
-    expect(activeScenario.value).toEqual(scenario);
+    expect(workspaceMock.close).not.toHaveBeenCalled();
+    expect(activeWorkspace.value).toEqual(workspaceInfo);
 });
 
 /**
@@ -315,10 +317,10 @@ async function drop(...names: string[]) {
     expect(event.defaultPrevented).toBe(true);
 }
 
-test("file drops open the scenario first and then each image without dialogs", async () => {
+test("file drops open the workspace first and then each image without dialogs", async () => {
     await page();
-    await drop("first.test", "workspace.SCENARIO", "second.test");
-    expect(scenarioMock.open).toHaveBeenCalledWith("workspace.SCENARIO");
+    await drop("first.test", "workspace.NOVA", "second.test");
+    expect(workspaceMock.open).toHaveBeenCalledWith("workspace.NOVA");
     expect(imagesMock.open).toHaveBeenNthCalledWith(
         1,
         expect.any(Function),
@@ -332,22 +334,22 @@ test("file drops open the scenario first and then each image without dialogs", a
     expect(workspace.add).toHaveBeenCalledTimes(2);
 });
 
-test("drops explain the missing scenario and reject multiple scenarios", async () => {
+test("drops explain the missing workspace and reject multiple workspaces", async () => {
     await page();
     await drop("image.test");
     expect(wrapper!.text()).toContain(
-        "Open or create a scenario before opening images."
+        "Open or create a workspace before opening images."
     );
     expect(imagesMock.open).not.toHaveBeenCalled();
-    await drop("a.scenario", "b.scenario");
-    expect(wrapper!.text()).toContain("Drop one scenario at a time.");
-    expect(scenarioMock.open).not.toHaveBeenCalled();
-    await drop("a.scenario");
-    expect(scenarioMock.open).toHaveBeenCalledWith("a.scenario");
+    await drop("a.nova", "b.nova");
+    expect(wrapper!.text()).toContain("Drop one workspace at a time.");
+    expect(workspaceMock.open).not.toHaveBeenCalled();
+    await drop("a.nova");
+    expect(workspaceMock.open).toHaveBeenCalledWith("a.nova");
 });
 
 test("image drops keep the existing loading and failure behavior", async () => {
-    scenarioMock.restoreLast.mockResolvedValue(scenario);
+    workspaceMock.restoreLast.mockResolvedValue(workspaceInfo);
     imagesMock.open.mockImplementation(async onLoading => {
         onLoading?.(image);
 
@@ -363,7 +365,7 @@ test("image drops keep the existing loading and failure behavior", async () => {
     wrapper!.unmount();
     wrapper = undefined;
     window.dispatchEvent(new Event("drop"));
-    expect(scenarioMock.open).not.toHaveBeenCalled();
+    expect(workspaceMock.open).not.toHaveBeenCalled();
 });
 
 test("contextual image tabs organize View, Edit, and Analysis controls", async () => {
@@ -458,7 +460,7 @@ test("contextual image tabs organize View, Edit, and Analysis controls", async (
 
 test("toolbar operations dispatch to the workspace without community formation actions", async () => {
     await page();
-    const ribbon = wrapper!.getComponent({ name: "ScenarioRibbon" });
+    const ribbon = wrapper!.getComponent({ name: "WorkspaceRibbon" });
     for (const [event, callback] of [
         ["colorScale", workspace.openColorScale],
         ["saveImage", workspace.saveImage],
@@ -480,7 +482,7 @@ test("toolbar operations dispatch to the workspace without community formation a
 
 test("plugin action messages can be dismissed and action errors have readable fallbacks", async () => {
     await page();
-    const ribbon = wrapper!.getComponent({ name: "ScenarioRibbon" });
+    const ribbon = wrapper!.getComponent({ name: "WorkspaceRibbon" });
     imagesMock.executeRibbonAction.mockResolvedValueOnce({
         message: "Product exported"
     });
@@ -524,11 +526,11 @@ test("missing decoder notices and metadata errors can be dismissed", async () =>
     expect(wrapper!.text()).toContain("Invalid JSON");
 });
 
-test("file drops advertise copy semantics and stop after a scenario fails to open", async () => {
+test("file drops advertise copy semantics and stop after a workspace fails to open", async () => {
     await page();
     const transfer = {
         dropEffect: "",
-        files: [new File([""], "scene.scenario"), new File([""], "image.test")]
+        files: [new File([""], "scene.nova"), new File([""], "image.test")]
     };
     const drag = new Event("dragover", { cancelable: true });
     Object.defineProperty(drag, "dataTransfer", { value: transfer });
@@ -536,23 +538,23 @@ test("file drops advertise copy semantics and stop after a scenario fails to ope
     expect(drag.defaultPrevented).toBe(true);
     expect(transfer.dropEffect).toBe("copy");
     window.dispatchEvent(new Event("drop", { cancelable: true }));
-    scenarioMock.open.mockRejectedValueOnce(new Error("Corrupt scenario"));
+    workspaceMock.open.mockRejectedValueOnce(new Error("Corrupt workspace"));
     const drop = new Event("drop", { cancelable: true });
     Object.defineProperty(drop, "dataTransfer", { value: transfer });
     window.dispatchEvent(drop);
     await flushPromises();
-    expect(wrapper!.text()).toContain("Corrupt scenario");
+    expect(wrapper!.text()).toContain("Corrupt workspace");
     expect(imagesMock.importFiles).not.toHaveBeenCalled();
 });
 
-test("page guards ignore image actions without a scenario and report unavailable desktop APIs", async () => {
+test("page guards ignore image actions without a workspace and report unavailable desktop APIs", async () => {
     await page();
-    const ribbon = wrapper!.getComponent({ name: "ScenarioRibbon" });
+    const ribbon = wrapper!.getComponent({ name: "WorkspaceRibbon" });
     wrapper!.getComponent({ name: "ImageWorkspace" }).vm.$emit("change", []);
     ribbon.vm.$emit("openImage");
     await flushPromises();
     expect(imagesMock.importFiles).not.toHaveBeenCalled();
-    expect(scenarioMock.saveWorkspace).not.toHaveBeenCalled();
+    expect(workspaceMock.saveWorkspace).not.toHaveBeenCalled();
     await click("New");
     delete window.images;
     ribbon.vm.$emit("pluginAction", "test", "export");
@@ -562,9 +564,9 @@ test("page guards ignore image actions without a scenario and report unavailable
 });
 
 test("failed startup restoration and invalid native file paths stay recoverable", async () => {
-    scenarioMock.restoreLast.mockRejectedValueOnce("missing database");
+    workspaceMock.restoreLast.mockRejectedValueOnce("missing database");
     await page();
-    expect(wrapper!.text()).toContain("Unable to restore scenario.");
+    expect(wrapper!.text()).toContain("Unable to restore workspace.");
     imagesMock.pathForFile.mockReturnValueOnce("");
     const event = new Event("drop", { cancelable: true });
     Object.defineProperty(event, "dataTransfer", {
@@ -573,7 +575,7 @@ test("failed startup restoration and invalid native file paths stay recoverable"
     window.dispatchEvent(event);
     await flushPromises();
     expect(wrapper!.text()).toContain("Unable to read dropped file paths.");
-    expect(scenarioMock.open).not.toHaveBeenCalled();
+    expect(workspaceMock.open).not.toHaveBeenCalled();
 });
 
 test("Help opens the desktop manual and surfaces opening failures", async () => {

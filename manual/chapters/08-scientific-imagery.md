@@ -61,7 +61,7 @@ Requires the optional NISAR Reader plugin. The examples below live in that reade
 Add a local NISAR `.h5`/`.hdf5` file or a ZIP containing it. Nova supports RSLC
 and GSLC complex imagery plus GCOV real diagonal and complex off-diagonal covariance layers for L-SAR and
 S-SAR. Choose **View → Metadata → NISAR layer** to select the frequency and
-polarization. The scenario retains each widget's selection and display scaling.
+polarization. The workspace retains each widget's selection and display scaling.
 
 RSLC/GSLC offer complex scaling, with calibration/noise LUTs left unapplied.
 GCOV uses stored linear power directly. Explicit fill values and nonfinite samples
@@ -86,14 +86,14 @@ mission acquisitions.
 
 ENVI opens on the **Image** tab through the Raster plugin. Add the `.hdr` header
 or its matching binary data file, or import a ZIP containing both. Keep the header
-and data together when restoring a scenario. BSQ, BIL, and BIP layouts support
+and data together when restoring a workspace. BSQ, BIL, and BIP layouts support
 real-valued integer and floating-point bands.
 
 Open **View → Metadata → ENVI band** to select a band by name. Metadata shows
 available wavelength, spectral units, storage layout, and coordinate information.
 NoData samples are excluded from statistics. Values retain their stored units;
 gain, offset, and reflectance factors are not automatically applied. Band selection
-is saved with the scenario.
+is saved with the workspace.
 
 **Save** exports the displayed band as a visual image. **Crop** writes all source
 bands to a lossless GeoTIFF. Complex ENVI bands and 64-bit integer samples are
@@ -158,7 +158,7 @@ applied. Fill values and nonfinite samples are excluded from analysis.
 Pixel values, slices, polygon statistics, color scales and visual raster export
 use stored source values. These are image-matching offsets; Nova does not convert
 them into velocity or three-dimensional motion. Complex scaling and native
-product cropping are unavailable. Layer selections persist in scenarios.
+product cropping are unavailable. Layer selections persist in workspaces.
 
 ## Capella detected/geocoded imagery
 
@@ -180,7 +180,7 @@ complex scaling and native product cropping are unavailable.
 Open a CPHD file, then choose **Image → View → Metadata → CPHD channel**.
 The selector lists the channel identifiers supplied by the product. The first
 channel is selected initially; each image window retains its own selection,
-which is saved in the scenario.
+which is saved in the workspace.
 
 Selecting another channel updates the phase-history preview, dimensions,
 metadata, statistics, pixel values, slices, histograms, and numerical export
@@ -240,7 +240,7 @@ coordinate menu. **Vector index** and **Sample index** are zero-based; physical
 choices appear only when supported by valid metadata. Changes affect labels,
 pixel inspection, and existing/new slice graphs without resampling or reordering
 image pixels. Selections are independent per image window and are saved with the
-scenario, including when switching channels.
+workspace, including when switching channels.
 
 The vector-axis choices include:
 
@@ -296,7 +296,7 @@ units, and regular coordinate mapping or select coordinate arrays. Complex
 arrays initially display amplitude; use Scaling to choose another quantity.
 Vectors open as one-row images and can be sliced into line graphs.
 
-Scenario files retain the import interpretation and restore it without asking
+Workspace files retain the import interpretation and restore it without asking
 again. Keep the original source available. Save exports a visual raster; use
 Numerical Export for NPZ/CSV quantities. No optional product reader is required.
 Dense numeric MATLAB variables are supported, including classic and v7.3

@@ -2,9 +2,9 @@
 
 The bundled `nova.video` plugin opens local MP4 (`.mp4`), M4V (`.m4v`), WebM
 (`.webm`), Ogg video (`.ogv`/`.ogg`), QuickTime MOV (`.mov`), and Matroska MKV
-(`.mkv`) containers. Use **Home → Image → Add Image**, drag files into a scenario,
+(`.mkv`) containers. Use **Home → Image → Add Image**, drag files into a workspace,
 or import a ZIP containing videos. Videos open in their own movable/resizable
-windows and are restored when the scenario reopens.
+windows and are restored when the workspace reopens.
 
 ## Playback
 
@@ -12,7 +12,7 @@ The player provides play/pause, seeking, volume/mute, and fullscreen
 controls, plus playback speed (0.25×–2×) and Loop in each window. The Playback speed button opens a slider with a
 Normal (1×) reset. Playback starts paused.
 Minimizing or closing a video pauses it; closing releases its file stream.
-Reopened scenarios start their videos paused at the beginning. Playback position,
+Reopened workspaces start their videos paused at the beginning. Playback position,
 speed, and loop preferences are not currently saved.
 
 Container recognition does not guarantee codec compatibility. Playback uses the
@@ -49,7 +49,7 @@ URL for that opened file. Plugins cannot supply arbitrary renderer media URLs.
 The local protocol serves GET/HEAD requests, supports byte ranges and suffix
 ranges, and rejects unknown tokens and invalid/multiple ranges. Playback streams
 from disk rather than reading an entire video into renderer memory. URLs are
-recreated from file references when a scenario reloads.
+recreated from file references when a workspace reloads.
 
 ## Synthetic examples
 
@@ -80,7 +80,7 @@ upright. **Tools → Adjust** previews brightness, contrast, saturation, opacity
 and grayscale/sepia/invert effects. These edits do not alter the encoded movie.
 **History → Undo/Redo** and Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, or Ctrl+Y restore viewing
 edits independently per video. Histories last for the session; display settings
-and navigation are saved in scenarios. Playback position remains separate.
+and navigation are saved in workspaces. Playback position remains separate.
 
 **Tools → Capture Frame** pauses playback and opens a PNG of the complete current
 frame with display rotation, reflections, and filters applied. Zoom and pan are

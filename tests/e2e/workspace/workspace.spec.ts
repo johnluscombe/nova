@@ -1,19 +1,19 @@
 import {
     clickRibbon,
     selectRibbonFor,
-    createScenario,
+    createWorkspace,
     chooseFile
 } from "../support/helpers";
 import { test, expect } from "../support/fixtures";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
-test("creates a scenario, opens a raster widget, and shows metadata", async ({
+test("creates a workspace, opens a raster widget, and shows metadata", async ({
     application,
     profile
 }) => {
     const page = await application.firstWindow();
-    const ribbon = page.getByRole("region", { name: "Scenario ribbon" });
+    const ribbon = page.getByRole("region", { name: "Workspace ribbon" });
 
     // The ribbon is a labelled section and native dialogs are stubbed in main.
     await expect(page.getByRole("tab", { name: /^Image$/ })).toHaveCount(0);
@@ -21,11 +21,11 @@ test("creates a scenario, opens a raster widget, and shows metadata", async ({
         ribbon.getByRole("button", { name: "Add Image", exact: true })
     ).toBeDisabled();
 
-    const scenarioPath = path.join(profile, "test.scenario");
+    const workspacePath = path.join(profile, "test.nova");
 
     await application.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
-    }, scenarioPath);
+    }, workspacePath);
     await clickRibbon(page, "New");
 
     await expect(
@@ -92,12 +92,12 @@ test("creates a scenario, opens a raster widget, and shows metadata", async ({
     await expect(widget.getByText(imagePath, { exact: true })).toBeVisible();
 });
 
-test("JPEG editor tools remain available after scenario restore", async ({
+test("JPEG editor tools remain available after workspace restore", async ({
     application,
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const imagePath = path.join(profile, "gray.jpg");
     const jpeg = await application.evaluate(({ nativeImage }) => {
         const pixels = Buffer.alloc(8 * 8 * 4, 128);
@@ -130,7 +130,7 @@ test("JPEG editor tools remain available after scenario restore", async ({
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(

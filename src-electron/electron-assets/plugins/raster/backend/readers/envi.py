@@ -127,7 +127,7 @@ class EnviReader(GeoTiffReader):
         return info
 
     def output_info(self) -> JsonObject:
-        """Expose named bands without changing one-based scenario persistence."""
+        """Expose named bands without changing one-based workspace persistence."""
 
         return {
             "sourceSelectorLabel": "ENVI band",

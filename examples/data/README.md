@@ -6,7 +6,7 @@ Install that reader separately to open them.
 
 All samples are synthetic and may be redistributed with Nova. They contain no real
 acquisitions. Format aliases such as `.nitf`/`.ntf` and `.h5`/`.hdf5` do not need
-duplicate files. Create or open a scenario, then use **Add Image** or drag a sample
+duplicate files. Create or open a workspace, then use **Add Image** or drag a sample
 into Nova. Keep paired files and annotation-owned directories intact.
 
 | Folder      | Open                                                 | Demonstrates                                                               |
@@ -28,7 +28,7 @@ python examples/data/generate.py
 The generators run locally without downloads.
 
 To exercise ZIP import, ZIP a complete ENVI pair or UAVSAR annotation and its
-referenced rasters. Scenario files are workspace databases,
+referenced rasters. Workspace files are workspace databases,
 not image formats: create one locally so its source paths match your checkout.
 
 ## JPEG 2000
@@ -83,7 +83,7 @@ python examples/data/envi/generate-envi.py
 These are generated demonstration values, not actual terrain or calibrated radar
 measurements. The coordinates are illustrative.
 
-Create a scenario in Nova and add the TIFF. Open **View → Metadata** to select a
+Create a workspace in Nova and add the TIFF. Open **View → Metadata** to select a
 band and inspect its CRS and description. Turn on **Axes**, **Statistics**, and
 **Pixel Values** to explore source coordinates and values. The upper-left black
 rectangle should report unavailable values and be excluded from statistics.

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { test, expect } from "../support/fixtures";
-import { chooseFile, clickRibbon, createScenario } from "../support/helpers";
+import { chooseFile, clickRibbon, createWorkspace } from "../support/helpers";
 
 // JPEG 2000 belongs to the built-in Raster plugin, without optional readers.
 test.use({
@@ -18,7 +18,7 @@ for (const name of ["rgb.jp2", "georeferenced-uint16.jp2", "raw.j2k"]) {
         profile
     }) => {
         const page = await application.firstWindow();
-        const scenario = await createScenario(application, page, profile);
+        const workspace = await createWorkspace(application, page, profile);
         const source = path.resolve("examples/data/jpeg2000", name);
         await chooseFile(application, source);
         await clickRibbon(page, "Add Image");
@@ -107,7 +107,7 @@ for (const name of ["rgb.jp2", "georeferenced-uint16.jp2", "raw.j2k"]) {
         }
 
         await clickRibbon(page, "Close");
-        await chooseFile(application, scenario);
+        await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
         await expect(preview).toBeVisible();
         if (name === "rgb.jp2") {

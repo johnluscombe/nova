@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 
 // Opt in to testing a real external repository's compiled artifact.
 const external = process.env.NOVA_EXTERNAL_PLUGIN;
@@ -29,7 +29,7 @@ test("an SDK-built external plugin runs through injected Python and raw metadata
     expect(status.plugins.some(plugin => plugin.id === "example.sdk")).toBe(
         true
     );
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     const source = path.join(profile, "example.sdkdemo");
     await writeFile(
         source,

@@ -1,6 +1,13 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
+import {
+    mkdtemp,
+    mkdir,
+    writeFile,
+    readFile,
+    rm,
+    symlink
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ImagePlugins } from "../../../src-electron/image-plugins.ts";
@@ -342,7 +349,7 @@ test("ribbon-only plugins contribute controls and dispatch only declared actions
                                     id: "run",
                                     label: "Run",
                                     icon: "info",
-                                    requiresScenario: true
+                                    requiresWorkspace: true
                                 }
                             ]
                         }
@@ -354,7 +361,7 @@ test("ribbon-only plugins contribute controls and dispatch only declared actions
         await plugin(
             directory,
             "ribbon",
-            `export default {executeRibbonAction(id, context, parameters) {if (parameters.python !== '/custom/python') throw new Error('Missing parameters'); return {message: id + ':' + context.scenarioPath};}};`,
+            `export default {executeRibbonAction(id, context, parameters) {if (parameters.python !== '/custom/python') throw new Error('Missing parameters'); return {message: id + ':' + context.workspacePath};}};`,
             { extensions: [], ribbon, parameters: { python: "/custom/python" } }
         );
 
@@ -364,23 +371,23 @@ test("ribbon-only plugins contribute controls and dispatch only declared actions
         assert.deepEqual(state.plugins[0]!.ribbon, ribbon);
         assert.deepEqual(host.filters, []);
         await assert.rejects(
-            host.executeRibbonAction("ribbon", "run", { scenarioPath: null }),
-            /Open a scenario/
+            host.executeRibbonAction("ribbon", "run", { workspacePath: null }),
+            /Open a workspace/
         );
         assert.deepEqual(
             await host.executeRibbonAction("ribbon", "run", {
-                scenarioPath: "/test.scenario"
+                workspacePath: "/test.nova"
             }),
-            { message: "run:/test.scenario" }
+            { message: "run:/test.nova" }
         );
         await assert.rejects(
             host.executeRibbonAction("ribbon", "unknown", {
-                scenarioPath: null
+                workspacePath: null
             }),
             /Unknown plugin/
         );
         await assert.rejects(
-            host.executeRibbonAction("missing", "run", { scenarioPath: null }),
+            host.executeRibbonAction("missing", "run", { workspacePath: null }),
             /Unknown plugin/
         );
     }));
@@ -485,12 +492,14 @@ test("plugin action exceptions and invalid results are reported", () =>
         );
         await host.reload();
         await assert.rejects(
-            host.executeRibbonAction("actions", "fail", { scenarioPath: null }),
+            host.executeRibbonAction("actions", "fail", {
+                workspacePath: null
+            }),
             /action failed/
         );
         await assert.rejects(
             host.executeRibbonAction("actions", "invalid", {
-                scenarioPath: null
+                workspacePath: null
             }),
             /Invalid plugin action result/
         );
@@ -660,7 +669,7 @@ test("ignores loose files, rejects plugins with no contribution, and permits sil
         );
         assert.deepEqual(
             await host.executeRibbonAction("silent", "run", {
-                scenarioPath: null
+                workspacePath: null
             }),
             {}
         );
@@ -1434,7 +1443,7 @@ test("ribbon workflows receive desktop services and return validated product pat
         const source = path.join(directory, "processed.sicd");
         const execute = (selected: string) =>
             host.executeRibbonAction("processing", "process", {
-                scenarioPath: null,
+                workspacePath: null,
                 files: {
                     async open() {
                         return selected;
@@ -1499,7 +1508,7 @@ test("ribbon processing validates opened source identity and selected band", () 
             activeImage: import("@nova/plugin-sdk").RibbonActionImage | null
         ) =>
             host.executeRibbonAction("processor", "run", {
-                scenarioPath: null,
+                workspacePath: null,
                 activeImage
             });
         await assert.rejects(execute(null), /compatible image window/);
@@ -1589,4 +1598,302 @@ test("reader companions are limited to the import batch and native-copy policy s
             host.importCompanions([path.join(directory, "bad.test")]),
             /Invalid plugin companion/
         );
+    }));
+
+test("host rejects malformed coordinate, metadata, and export responses without losing the opened source", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "contract",
+            `import {readFile,writeFile} from 'node:fs/promises';
+const state = async file => JSON.parse(await readFile(file, 'utf8'));
+export default {
+ open: async file => (await state(file)).image,
+ readPixel: async file => (await state(file)).pixel,
+ readMetadata: async file => (await state(file)).metadata,
+ exportNumerical: async (file,output,options) => writeFile(output, JSON.stringify({scaling:options.scaling,compressed:options.compressed,polygon:options.polygon,peakPower:options.peakPower})),
+ readSlice: async file => (await state(file)).slice,
+ readRegion: async file => (await state(file)).region
+};`
+        );
+        await host.reload();
+        const source = path.join(directory, "source.test");
+        const image = {
+            width: 4,
+            height: 4,
+            supportsSourcePixels: true,
+            supportsSourceSlices: true,
+            supportsSourceRegions: true,
+            scaling: "real",
+            scalingOptions: ["real"]
+        };
+        const state: Record<string, unknown> = { image };
+        const update = async (field: string, value: unknown) => {
+            state[field] = value;
+            await writeFile(source, JSON.stringify(state));
+        };
+        await update("image", image);
+        await host.open(source, "contract");
+        for (const [coordinates, message] of [
+            [{}, /invalid pixel coordinates/],
+            [Array(17).fill({}), /invalid pixel coordinates/],
+            [[{ dimension: "depth" }], /coordinate dimension/],
+            [[{ axisId: "Invalid identifier" }], /coordinate identifier/]
+        ] as const) {
+            await update("pixel", {
+                value: 1,
+                valueLabel: "Power",
+                coordinates
+            });
+            await assert.rejects(
+                host.readPixel(source, "contract", 0, 0),
+                message
+            );
+        }
+        await update("pixel", {
+            value: null,
+            valueLabel: "Unavailable",
+            coordinates: [
+                {
+                    dimension: "row",
+                    axisId: "time",
+                    label: "Time",
+                    unit: "s",
+                    value: 1
+                }
+            ]
+        });
+        assert.equal(
+            (await host.readPixel(source, "contract", 0, 0)).value,
+            null
+        );
+        for (const metadata of [
+            null,
+            { format: "yaml", content: "data" },
+            { format: "text", content: 42 },
+            { format: "text", content: "x".repeat(16 * 1024 * 1024 + 1) }
+        ]) {
+            await update("metadata", metadata);
+            await assert.rejects(
+                host.rawMetadata(source, "contract"),
+                /invalid metadata|16 MB/
+            );
+        }
+        await update("metadata", { format: "json", content: "{}" });
+        assert.deepEqual(await host.rawMetadata(source, "contract"), {
+            format: "json",
+            content: "{}"
+        });
+        await assert.rejects(
+            host.rawMetadata(source, "missing"),
+            /unavailable/
+        );
+        await assert.rejects(
+            host.exportNumerical(source, "out.npz", { pluginId: "missing" }),
+            /does not support/
+        );
+        await assert.rejects(
+            host.exportNumerical(source, "out.npz", {
+                pluginId: "contract",
+                scaling: "power"
+            }),
+            /Scaling is unavailable/
+        );
+        await assert.rejects(
+            host.exportNumerical(source, "out.txt", { pluginId: "contract" }),
+            /Choose .npz or .csv/
+        );
+        await update("region", {
+            statistics: {},
+            valueLabel: "Power",
+            sampleCount: 1,
+            sampled: false
+        });
+        const region = [
+            { row: 0, column: 0 },
+            { row: 0, column: 3 },
+            { row: 3, column: 0 }
+        ];
+        await assert.rejects(
+            host.readRegion(source, "contract", region),
+            /invalid region statistics/
+        );
+        await update("region", {
+            statistics: { "50": 2 },
+            valueLabel: "Power",
+            sampleCount: 2,
+            sampled: false,
+            histogram: { counts: [1, 1], edges: [0, 1, 2] }
+        });
+        assert.deepEqual(
+            (await host.readRegion(source, "contract", region)).histogram,
+            { counts: [1, 1], edges: [0, 1, 2] }
+        );
+        const output = path.join(directory, "values.npz");
+        const polygon = [
+            { row: 0, column: 0 },
+            { row: 0, column: 3 },
+            { row: 3, column: 0 }
+        ];
+        await host.exportNumerical(source, output, {
+            pluginId: "contract",
+            scaling: "real",
+            compressed: false,
+            polygon
+        });
+        assert.deepEqual(JSON.parse(await readFile(output, "utf8")), {
+            scaling: "real",
+            compressed: false,
+            polygon,
+            peakPower: 0
+        });
+        for (const [axis, message] of [
+            [
+                {
+                    label: "Time",
+                    unit: "s",
+                    origin: 0,
+                    spacing: 1,
+                    values: [0, 1]
+                },
+                /coordinate dimensions/
+            ],
+            [
+                { label: "Time", unit: "s", origin: 1e308, spacing: 1e308 },
+                /invalid slice coordinates/
+            ]
+        ] as const) {
+            await update("slice", {
+                points: [{ position: 0, value: 1 }],
+                positionLabel: "Time",
+                valueLabel: "Power",
+                positionAxis: axis
+            });
+            await assert.rejects(
+                host.readSlice(source, "contract", "horizontal", 0),
+                message
+            );
+        }
+    }));
+
+test("image results validate original sources, coordinate dimensions and bounded importer configuration", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "output",
+            `import {readFile} from 'node:fs/promises'; export default {open: async file => JSON.parse(await readFile(file, 'utf8'))};`
+        );
+        await host.reload();
+        const source = path.join(directory, "source.test");
+        const axis = { label: "Position", unit: "m", origin: 0, spacing: 1 };
+        for (const [result, message] of [
+            [{ sourcePath: "relative.npy" }, /original source path/],
+            [{ rasterBand: 2, rasterBandCount: 1 }, /band information/],
+            [{ sourceSelectorLabel: " " }, /source selector/],
+            [
+                { rasterBand: 1, rasterBandCount: 2, rasterBandNames: ["one"] },
+                /measurement names/
+            ],
+            [
+                { rasterBand: 1, rasterBandCount: 1, rasterBandNames: [""] },
+                /measurement names/
+            ],
+            [
+                { media: { kind: "video", mimeType: "video/unknown" } },
+                /video media descriptor/
+            ],
+            [{ productType: "Uppercase Invalid" }, /product type/],
+
+            [{ sourcePath: 1 }, /original source path/],
+            [{ sourceConfiguration: null }, /source configuration/],
+            [{ sourceConfiguration: [] }, /source configuration/],
+            [
+                { sourceConfiguration: { data: "x".repeat(65536) } },
+                /source configuration/
+            ],
+            [{ axisOptions: [] }, /axis options/],
+            [
+                { axes: { row: { ...axis, values: [0, 1] }, column: axis } },
+                /axis dimensions/
+            ],
+            [
+                {
+                    axes: {
+                        row: { ...axis, origin: 1e308, spacing: 1e308 },
+                        column: axis
+                    }
+                },
+                /axis dimensions/
+            ]
+        ] as const) {
+            await writeFile(
+                source,
+                JSON.stringify({ width: 4, height: 4, ...result })
+            );
+            await assert.rejects(host.open(source, "output"), message);
+        }
+        await writeFile(
+            source,
+            JSON.stringify({
+                width: 4,
+                height: 4,
+                sourcePath: path.join(directory, "original.npy"),
+                sourceConfiguration: { dataset: "image" },
+                axes: { row: axis, column: axis },
+                axisOptions: { row: [{ id: "position", axis }] }
+            })
+        );
+        const image = await host.open(source, "output");
+        assert.deepEqual(image.sourceConfiguration, { dataset: "image" });
+        assert.equal(image.axisOptions?.row?.[0]?.id, "position");
+    }));
+
+test("metadata interpretation isolates malformed schemas, invalid numeric ranges and prior errors", () =>
+    fixture(async (directory, host) => {
+        await plugin(
+            directory,
+            "a-no-interpreter",
+            "export default {open() {return {}}};"
+        );
+        await plugin(
+            directory,
+            "b-interpreter",
+            "export default {open() {return {}}, interpretMetadataAxes(data) {return data;}};"
+        );
+        await host.reload();
+        const image = { width: 4, height: 4, name: "Image" };
+        const axis = { label: "Position", unit: "m", origin: 0, spacing: 1 };
+        const prior = {
+            path: "/invalid.json",
+            name: "invalid",
+            error: "Invalid JSON"
+        };
+        assert.deepEqual(await host.interpretMetadata([prior], image), [prior]);
+        for (const [data, error] of [
+            [
+                {
+                    axes: { row: axis, column: axis },
+                    schema: 1,
+                    automatic: true
+                },
+                /Invalid metadata axis interpretation/
+            ],
+            [
+                {
+                    axes: {
+                        row: { ...axis, origin: 1e308, spacing: 1e308 },
+                        column: axis
+                    },
+                    schema: "Grid",
+                    automatic: true
+                },
+                /numeric range/
+            ]
+        ] as const) {
+            const [result] = await host.interpretMetadata(
+                [{ path: "/metadata.json", name: "Metadata", data }],
+                image
+            );
+            assert.match(result!.axesError!, error);
+        }
     }));

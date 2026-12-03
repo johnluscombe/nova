@@ -14,7 +14,7 @@
                     :src="titlebarLogo"
                     alt=""
                     draggable="false" />
-                <span class="text-caption scenario-name" :title="windowTitle">
+                <span class="text-caption workspace-name" :title="windowTitle">
                     {{ windowTitle }}
                 </span>
                 <q-space />
@@ -117,7 +117,7 @@ import { computed, onMounted, onBeforeUnmount, ref } from "vue";
 import ClassificationBanner from "@/components/classification/ClassificationBanner.vue";
 import { DEFAULT_CLASSIFICATION_POLICY } from "@/types/classification";
 import type { WindowState } from "@/types/window-controls";
-import { activeScenario } from "@/composables/useScenario";
+import { activeWorkspace } from "@/composables/useWorkspace";
 
 const policy = window.classificationPolicy ?? DEFAULT_CLASSIFICATION_POLICY;
 const classificationTop = ref<HTMLElement>();
@@ -128,7 +128,7 @@ const isMac = controls?.platform === "darwin";
 const isWindows = controls?.platform === "win32";
 const titlebarLogo = `${import.meta.env.BASE_URL}icons/nova-32.png`;
 const windowTitle = computed(() =>
-    activeScenario.value ? `${activeScenario.value.name} - Nova` : "Nova"
+    activeWorkspace.value ? `${activeWorkspace.value.name} - Nova` : "Nova"
 );
 const maximized = ref(false);
 const fullscreen = ref(false);
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
     border-radius: 0;
 }
 
-.nova-toolbar-windows .scenario-name {
+.nova-toolbar-windows .workspace-name {
     text-align: left;
     font-family: "Segoe UI", sans-serif;
 }
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
     color: white;
 }
 
-.scenario-name {
+.workspace-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

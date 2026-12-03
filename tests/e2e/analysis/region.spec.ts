@@ -1,6 +1,6 @@
 import { previewPluginFiles } from "../support/preview-plugin";
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -12,7 +12,7 @@ test("polygon drawing supports undo/cancel and preview region statistics", async
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "region.preview");
 

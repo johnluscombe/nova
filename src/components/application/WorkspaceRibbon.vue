@@ -1,5 +1,5 @@
 <template>
-    <section class="ribbon" aria-label="Scenario ribbon">
+    <section class="ribbon" aria-label="Workspace ribbon">
         <q-tabs
             v-model="activeTab"
             dense
@@ -28,7 +28,7 @@
                 <div
                     class="ribbon-group"
                     role="group"
-                    aria-labelledby="scenario-group-label">
+                    aria-labelledby="workspace-group-label">
                     <div class="ribbon-actions">
                         <q-btn
                             flat
@@ -36,16 +36,18 @@
                             no-caps
                             icon="note_add"
                             label="New"
+                            title="New workspace"
                             :disable="busy"
-                            @click="$emit('newScenario')" />
+                            @click="$emit('newWorkspace')" />
                         <q-btn
                             flat
                             stack
                             no-caps
                             icon="folder_open"
                             label="Open"
+                            title="Open workspace"
                             :disable="busy"
-                            @click="$emit('openScenario')" />
+                            @click="$emit('openWorkspace')" />
                         <q-separator vertical inset class="q-mx-sm" />
                         <q-btn
                             flat
@@ -53,8 +55,9 @@
                             no-caps
                             icon="close"
                             label="Close"
-                            :disable="busy || !hasScenario"
-                            @click="$emit('closeScenario')" />
+                            title="Close workspace"
+                            :disable="busy || !hasWorkspace"
+                            @click="$emit('closeWorkspace')" />
                         <q-btn
                             v-for="button in homeButtons('file')"
                             :key="button.key"
@@ -72,8 +75,8 @@
                                 )
                             " />
                     </div>
-                    <div id="scenario-group-label" class="ribbon-group-label">
-                        Scenario
+                    <div id="workspace-group-label" class="ribbon-group-label">
+                        Workspace
                     </div>
                 </div>
                 <div
@@ -88,7 +91,9 @@
                             icon="add_photo_alternate"
                             label="Add Image"
                             aria-label="Add Image"
-                            :disable="busy || !hasScenario || !hasImageDecoders"
+                            :disable="
+                                busy || !hasWorkspace || !hasImageDecoders
+                            "
                             @click="$emit('openImage')" />
                         <q-btn
                             flat
@@ -825,7 +830,7 @@ import {
 const props = defineProps<{
     busy: boolean;
 
-    hasScenario: boolean;
+    hasWorkspace: boolean;
 
     pluginStatus: ImagePluginStatus | null;
 
@@ -872,11 +877,11 @@ defineEmits<{
 
     compare: [];
 
-    newScenario: [];
+    newWorkspace: [];
 
-    openScenario: [];
+    openWorkspace: [];
 
-    closeScenario: [];
+    closeWorkspace: [];
 
     openImage: [];
 
@@ -1013,7 +1018,7 @@ const hasImageDecoders = computed(
 function pluginButtonDisabled(button: RibbonButton): boolean {
     return (
         props.busy ||
-        !!(button.requiresScenario && !props.hasScenario) ||
+        !!(button.requiresWorkspace && !props.hasWorkspace) ||
         !ribbonButtonMatchesImage(
             button,
             props.imageContext.activeImage,

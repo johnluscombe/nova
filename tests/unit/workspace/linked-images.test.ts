@@ -64,7 +64,7 @@ test("cursor leave is source-aware and membership changes clear its transient cr
     expect(links.linkedCursor.value).toBeUndefined();
 });
 
-test("scenario views reject malformed coordinates and unbounded zoom", () => {
+test("workspace views reject malformed coordinates and unbounded zoom", () => {
     expect(isImageLinkView({ x: 0.5, y: 0.5, zoom: 2 })).toBe(true);
     for (const value of [
         null,

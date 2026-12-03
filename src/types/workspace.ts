@@ -26,7 +26,7 @@ import { isScaling } from "./scaling";
 import type { ImageInfo } from "./image";
 
 /**
- * Serializable image-widget state stored in the scenario. Transient loading,
+ * Serializable image-widget state stored in the workspace. Transient loading,
  * statistics, and graph data are excluded.
  */
 export interface SavedImageWindow {
@@ -54,7 +54,7 @@ export interface SavedImageWindow {
 
     /** Selected one-based source band/measurement, restored with the image. */
     rasterBand?: number;
-    /** Per-image scalar clipping and display palette, preserved with the scenario. */
+    /** Per-image scalar clipping and display palette, preserved with the workspace. */
     colorScale?: ColorScale;
 
     /** Closed polygon vertices in source pixel-edge coordinates. */
@@ -119,7 +119,7 @@ export interface RestoredImageWindow extends SavedImageWindow {
  */
 export function validateWorkspace(value: unknown): SavedImageWindow[] {
     if (!Array.isArray(value) || value.length > 1000) {
-        throw new Error("Invalid scenario workspace.");
+        throw new Error("Invalid workspace workspace.");
     }
 
     const ids = new Set<number>();
@@ -199,7 +199,7 @@ export function validateWorkspace(value: unknown): SavedImageWindow[] {
             item.rect.width <= 0 ||
             item.rect.height <= 0
         ) {
-            throw new Error("Invalid scenario window state.");
+            throw new Error("Invalid workspace window state.");
         }
 
         if (item.region !== undefined) {

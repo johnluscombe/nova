@@ -3,7 +3,7 @@ import type { ImageWindow } from "@/types/image-window";
 import { validatePolygon } from "@/types/region";
 import type { PolygonPoint } from "@nova/plugin-sdk";
 
-/** Manage per-window polygon libraries; statistics and scenario saving stay with the workspace. */
+/** Manage per-window polygon libraries; statistics and workspace saving stay with the workspace. */
 export function useNamedPolygons(
     windows: Ref<ImageWindow[]>,
     activeWidget: Ref<ImageWindow | undefined>,

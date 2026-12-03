@@ -1,6 +1,6 @@
 import { test, expect } from "../support/fixtures";
 import type { Locator, Page } from "@playwright/test";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -52,7 +52,7 @@ test("strokes, filled shapes, outlines and erasing compose in order and persist 
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const source = path.join(profile, "drawing.svg");
     const svg =
         '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="white"/></svg>';
@@ -158,7 +158,7 @@ test("strokes, filled shapes, outlines and erasing compose in order and persist 
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(image).toBeVisible();
@@ -171,7 +171,7 @@ test("clear, reset and cancel discard unapplied drawing", async ({
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const source = path.join(profile, "cancel.svg");
 

@@ -77,8 +77,8 @@ export function validateRibbon(value: unknown): PluginRibbon {
                         typeof button.requiresProcessingChain !== "boolean") ||
                     (button.progress !== undefined &&
                         typeof button.progress !== "boolean") ||
-                    (button.requiresScenario !== undefined &&
-                        typeof button.requiresScenario !== "boolean") ||
+                    (button.requiresWorkspace !== undefined &&
+                        typeof button.requiresWorkspace !== "boolean") ||
                     (button.sourceProductTypes !== undefined &&
                         (!Array.isArray(button.sourceProductTypes) ||
                             !button.sourceProductTypes.length ||

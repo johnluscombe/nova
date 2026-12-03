@@ -1,6 +1,6 @@
 import { test, expect } from "../support/fixtures";
 import type { Locator, Page } from "@playwright/test";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -39,7 +39,7 @@ test("Home arrangements prefer linked pairs, support tile/cascade/restore and pe
     );
 
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const canvas = page.locator(".image-canvas");
 
     for (let i = 1; i <= 3; i++) {
@@ -190,7 +190,7 @@ test("Home arrangements prefer linked pairs, support tile/cascade/restore and pe
         .toEqual({ x: 0.5, y: 0, width: 0.5, height: 1 });
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(first).toBeVisible();
@@ -210,7 +210,7 @@ test("edge overshoot and lost pointer capture still snap, and the top edge maxim
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "snap.svg");
 
@@ -311,7 +311,7 @@ test("window-edge contact snaps while the cursor stays inside the workspace, wit
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "contact.svg");
 

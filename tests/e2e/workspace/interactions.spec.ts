@@ -2,7 +2,7 @@ import { previewPluginFiles } from "../support/preview-plugin";
 import { clickRibbon, selectRibbonFor } from "../support/helpers";
 import { collectCoverage } from "../support/coverage";
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile } from "../support/helpers";
+import { createWorkspace, chooseFile } from "../support/helpers";
 import { writeFile, rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -19,7 +19,7 @@ const ribbon = {
                         {
                             id: "inspect",
                             label: "Inspect",
-                            requiresScenario: true
+                            requiresWorkspace: true
                         }
                     ]
                 },
@@ -77,9 +77,9 @@ test.use({
             readSlice(file: string, orientation: string, index: number) {
                 return { points: [{ position: 0, value: index }, { position: orientation === 'horizontal' ? 39 : 19, value: index + 1 }], positionLabel: orientation === 'horizontal' ? 'Column (pixel)' : 'Row (pixel)', valueLabel: 'Source amplitude' };
             },
-            executeRibbonAction(id: string, context: { scenarioPath: string | null }) {
+            executeRibbonAction(id: string, context: { workspacePath: string | null }) {
                 if (id === 'fail') throw new Error('Intentional action failure');
-                return { message: id === 'inspect' ? 'Inspected ' + context.scenarioPath : 'Action ' + id };
+                return { message: id === 'inspect' ? 'Inspected ' + context.workspacePath : 'Action ' + id };
             }
         };`
     }
@@ -91,7 +91,7 @@ test("widget loading, statistics, keyboard movement, dragging, resizing and wind
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "slow.test");
 
@@ -193,7 +193,7 @@ test("reopens saved widgets, preserves geometry and reports missing image refere
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const file = path.join(profile, "saved.test");
 
     await writeFile(file, "fixture");
@@ -217,7 +217,7 @@ test("reopens saved widgets, preserves geometry and reports missing image refere
 
     await expect(widget).toHaveCount(0);
 
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(widget.getByRole("img")).toBeVisible();
@@ -246,11 +246,11 @@ test("plugin ribbon contributions run declared actions and surface failures", as
     await expect(page.getByText("Action ping", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "OK", exact: true }).click();
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
 
     await expect(
-        page.getByText(`Inspected ${path.join(profile, "test.scenario")}`, {
+        page.getByText(`Inspected ${path.join(profile, "test.nova")}`, {
             exact: true
         })
     ).toBeVisible();
@@ -272,13 +272,13 @@ test("plugin ribbon contributions run declared actions and surface failures", as
     ).toBeVisible();
 });
 
-test("cancellation and invalid scenarios preserve the current document; decoder failures remain visible", async ({
+test("cancellation and invalid workspaces preserve the current document; decoder failures remain visible", async ({
     application,
     profile
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await application.evaluate(({ dialog }) => {
         dialog.showSaveDialog = async () => ({
             canceled: true,
@@ -297,7 +297,7 @@ test("cancellation and invalid scenarios preserve the current document; decoder 
         exact: true
     });
     const canvasBeforeError = await canvas.boundingBox();
-    const invalid = path.join(profile, "invalid.scenario");
+    const invalid = path.join(profile, "invalid.nova");
 
     await writeFile(invalid, "not sqlite");
     await chooseFile(application, invalid);
@@ -339,7 +339,7 @@ test("closing a loading widget does not recreate it when decoding completes", as
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "slow-close.test");
 
@@ -371,7 +371,7 @@ test("restores the last session on renderer startup", async ({
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "startup.test");
 
@@ -386,7 +386,7 @@ test("restores the last session on renderer startup", async ({
     ).toBeVisible();
 
     // Drain queued autosaves and preserve coverage before the renderer is replaced.
-    await page.evaluate(() => window.scenario.restoreLast());
+    await page.evaluate(() => window.workspace.restoreLast());
     await collectCoverage(application);
     await page.reload();
 
@@ -403,18 +403,18 @@ test("restores the last session on renderer startup", async ({
     ).toBeEnabled();
 });
 
-test("reports scenario creation and close failures without discarding the document", async ({
+test("reports workspace creation and close failures without discarding the document", async ({
     application,
     profile
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await application.evaluate(
         ({ dialog }, filePath) => {
             dialog.showSaveDialog = async () => ({ canceled: false, filePath });
         },
-        path.join(profile, "missing", "invalid.scenario")
+        path.join(profile, "missing", "invalid.nova")
     );
     await clickRibbon(page, "New");
 
@@ -426,8 +426,8 @@ test("reports scenario creation and close failures without discarding the docume
     await application.evaluate(({ BrowserWindow }) => {
         const ipc = BrowserWindow.getAllWindows()[0]!.webContents.ipc;
 
-        ipc.removeHandler("scenario:close");
-        ipc.handle("scenario:close", () => {
+        ipc.removeHandler("workspace:close");
+        ipc.handle("workspace:close", () => {
             throw new Error("Close failed");
         });
     });
@@ -445,12 +445,12 @@ test("surfaces autosave errors and prevents switching away from unsaved work", a
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await application.evaluate(({ BrowserWindow }) => {
         const ipc = BrowserWindow.getAllWindows()[0]!.webContents.ipc;
 
-        ipc.removeHandler("scenario:workspace");
-        ipc.handle("scenario:workspace", () => {
+        ipc.removeHandler("workspace:save");
+        ipc.handle("workspace:save", () => {
             throw new Error("Disk full");
         });
     });
@@ -477,8 +477,8 @@ test("surfaces autosave errors and prevents switching away from unsaved work", a
     await application.evaluate(({ BrowserWindow }) => {
         const ipc = BrowserWindow.getAllWindows()[0]!.webContents.ipc;
 
-        ipc.removeHandler("scenario:workspace");
-        ipc.handle("scenario:workspace", () => undefined);
+        ipc.removeHandler("workspace:save");
+        ipc.handle("workspace:save", () => undefined);
     });
 });
 
@@ -511,7 +511,7 @@ test("percentile settings validate, update open images, and persist after reload
     ).toBeVisible();
 
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "percentiles.test");
 
@@ -596,7 +596,7 @@ test("visual slice strips preview the selected source line and open independent 
 
     await expect(page.getByRole("tab", { name: /^Image$/ })).toHaveCount(0);
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "slice.test");
 
@@ -722,7 +722,7 @@ test("Scientific preview slices support keyboard selection and clearly label lum
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "preview.preview");
 
@@ -769,12 +769,12 @@ test("Scientific preview slices support keyboard selection and clearly label lum
     await expect(graph).toContainText("8 samples");
 });
 
-test("dropping native files opens a scenario and images without an open dialog", async ({
+test("dropping native files opens a workspace and images without an open dialog", async ({
     application,
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenarioPath = await createScenario(application, page, profile);
+    const workspacePath = await createWorkspace(application, page, profile);
 
     await clickRibbon(page, "Close");
 
@@ -801,7 +801,7 @@ test("dropping native files opens a scenario and images without an open dialog",
     });
     await page
         .locator("#drop-test-files")
-        .setInputFiles([imagePath, scenarioPath]);
+        .setInputFiles([imagePath, workspacePath]);
     await page.evaluate(() => {
         const input =
             document.querySelector<HTMLInputElement>("#drop-test-files")!;

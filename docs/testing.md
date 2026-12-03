@@ -8,8 +8,8 @@
 
 Playwright uses the Electron executable installed in `src-electron`; no browser
 installation is needed. A desktop session is required (use `xvfb-run` on headless
-Linux). Tests use a temporary user profile and scenario, stub native file dialogs,
-and remove their profile afterward. End-to-end tests cover scenario creation and reopening, loading widgets,
+Linux). Tests use a temporary user profile and workspace, stub native file dialogs,
+and remove their profile afterward. End-to-end tests cover workspace creation and reopening, loading widgets,
 metadata and statistics, movement and resizing, ribbon contributions, canceled
 dialogs, missing images, and save failures. Test plugins run inside the real
 Electron process and use release files to control slow decoding deterministically.
@@ -146,7 +146,7 @@ TypeScript tests are grouped by feature so related checks stay together:
 - `tests/unit/analysis/`: statistics, regions, slices, axes, and measurements.
 - `tests/unit/image/`: image editing, overlays, and saving.
 - `tests/unit/plugins/`: decoder contracts and plugin integration.
-- `tests/unit/workspace/`: scenarios, widget lifecycle, linking, and window layout.
+- `tests/unit/workspace/`: workspaces, widget lifecycle, linking, and window layout.
 - `tests/unit/video/`: video behavior and display settings.
 - `tests/unit/infrastructure/`: coverage, packaging, runtime, and export infrastructure.
 - `tests/unit/python/`: standalone Python reader and processing tests.
@@ -185,7 +185,7 @@ coordinate vectors, complex values, and precision limits. Run it with the
 configured scientific Python interpreter.
 
 `tests/e2e/plugins/data-import.spec.ts` tests the shared dialog, source values,
-cancellation, visual export, and scenario restoration after deleting the
+cancellation, visual export, and workspace restoration after deleting the
 disposable descriptor cache. Samples live in `examples/data/numeric/` and can
 be regenerated with `generate-numeric.py`.
 

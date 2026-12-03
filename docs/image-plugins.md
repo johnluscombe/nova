@@ -85,7 +85,7 @@ plugin leaves the bundled version available. A plugin may decline through
 `canOpen`; a failed decoder allows another matching plugin to try. If none can
 read the file, Nova reports the error and keeps the previously opened image.
 The file dialog and cancellation belong to the host; image file I/O belongs to
-the plugin. Scenario SQLite I/O remains separate.
+the plugin. Workspace SQLite I/O remains separate.
 
 ## Bundled plugins
 
@@ -142,9 +142,9 @@ tab disappears, the ribbon returns to Home.
                         "buttons": [
                             {
                                 "id": "inspect",
-                                "label": "Inspect scenario",
+                                "label": "Inspect workspace",
                                 "icon": "info",
-                                "requiresScenario": true
+                                "requiresWorkspace": true
                             }
                         ]
                     }
@@ -164,8 +164,8 @@ tab disappears, the ribbon returns to Home.
   start with a letter. Labels are plain text, up to 100 characters.
 - `icon` is an optional Material icon name, such as `info` or `folder_open`.
   The default is `extension`; image URLs and HTML are not accepted.
-- `requiresScenario` defaults to false. When true, the button is disabled without
-  a scenario and Electron also rejects the action without one.
+- `requiresWorkspace` defaults to false. When true, the button is disabled without
+  a workspace and Electron also rejects the action without one.
 - Empty `extensions` enables ribbon-only plugins, which need no `open` handler
   and do not enable Add Image. Existing image plugins need no ribbon changes.
 
@@ -175,15 +175,15 @@ The module's default export handles declared button IDs:
 export default {
     async executeRibbonAction(actionId, context, parameters) {
         if (actionId === "inspect") {
-            return { message: `Scenario: ${context.scenarioPath}` };
+            return { message: `Workspace: ${context.workspacePath}` };
         }
         throw new Error("Unknown action");
     }
 };
 ```
 
-The host supplies `context.scenarioPath` (a string or null). Handlers execute in
-Electron's main process, serialized with scenario operations; do not block the
+The host supplies `context.workspacePath` (a string or null). Handlers execute in
+Electron's main process, serialized with workspace operations; do not block the
 main thread with heavy processing. Return nothing, `{}`, or `{ message: "..." }`
 to display feedback. Unknown actions, handler errors, and invalid results are
 reported in the workspace. These actions do not expose arbitrary IPC channels or
@@ -199,7 +199,7 @@ the plugin remains responsible for safe output publication.
 Return `{ outputFiles: [absolutePath], message: "Created product" }` after all
 output files are complete. Nova validates the result and opens those files
 through its existing import workflow. Actions returning files should require
-a scenario. No format-specific processing code belongs in the host renderer.
+a workspace. No format-specific processing code belongs in the host renderer.
 
 Copy `examples/plugins/ribbon/` to the user plugins directory and restart Nova
 for a runnable example that adds a Home group, an Image button, and a new tab.
@@ -259,7 +259,7 @@ ribbon to choose which percentiles are shown; preferences persist across launche
 and apply immediately to open images.
 Large images use the preview's sampled data, so these are sampled percentiles.
 Nonfinite values are excluded. Percentiles are unavailable if no finite samples
-exist. Statistics are returned during decoding and scenario restoration without
+exist. Statistics are returned during decoding and workspace restoration without
 an additional file read.
 
 ## Image slices
@@ -271,7 +271,7 @@ line. Letterboxed margins are excluded, so the line tracks the actual image even
 when the widget is resized or its side panels are open. Keyboard users can focus
 a strip, use arrow keys (Shift for larger steps), and press Enter or Space.
 The result appears in a separate movable, resizable, minimizable widget. Graphs
-are temporary analysis windows and are not saved in the scenario layout.
+are temporary analysis windows and are not saved in the workspace layout.
 
 Plugins may implement:
 
@@ -407,7 +407,7 @@ samples. Otherwise Nova uses preview luminance. See the
 The built-in PNG/JPG and SVG readers get whole-image preview-luminance percentiles
 automatically in the workspace, without drawing a polygon. Calculations are
 bounded to 1600 preview pixels per dimension, exclude fully transparent pixels,
-and are repeated on scenario restoration. Statistics can be opened while this
+and are repeated on workspace restoration. Statistics can be opened while this
 initial calculation is pending; its pane shows a loading indicator. A closed
 polygon replaces these with regional percentiles, and clearing it restores the
 cached whole-preview values. Reader-provided source statistics remain preferred.
@@ -509,7 +509,7 @@ their own executable directory on PATH.
 
 See `examples/plugins/python/` for a complete Pillow-backed `.pyimg` plugin.
 Copy the entire folder to Nova's user plugins directory, restart, and open its
-`example.pyimg` file in a scenario. Its first open installs Pillow into its own
+`example.pyimg` file in a workspace. Its first open installs Pillow into its own
 cache; users do not need to install or configure Python themselves.
 
 ### Native filenames without conventional extensions
@@ -611,7 +611,7 @@ do not modify the application's private runtime. Reader code is trusted Python,
 not sandboxed code.
 
 User copies with the same plugin ID override that family only. Restart after
-installing or changing a plugin. Existing development scenarios referring to the
+installing or changing a plugin. Existing development workspaces referring to the
 old all-formats `nova.sicd` decoder should be recreated.
 
 ## Video sources
@@ -676,7 +676,7 @@ quantity, source axes, and available source metadata, including classification.
 Decoder `open(filePath, parameters, scaling, colorScale, onProgress)` receives an
 optional callback for integer percentages from 0 to 100. Report completed work
 when it can be measured; omit updates when progress is unknown. Nova displays
-these updates inside loading widgets during imports and scenario restores.
+these updates inside loading widgets during imports and workspace restores.
 The built-in scientific readers report sampled preview rows, then finish
 statistics and preview encoding; the percentage is not an elapsed-time estimate.
 
@@ -687,7 +687,7 @@ The CPHD provider uses the shared one-based source selector (`rasterBand`,
 worker maps image-zero reads onto the selected raw CPHD channel so previews,
 pixels, slices, regions, histograms and numerical exports share the same source
 selection. Selected dimensions and metadata are channel-specific; underlying
-CPHD metadata is not modified. The selector is retained in scenario window
+CPHD metadata is not modified. The selector is retained in workspace window
 state and is independent between widgets and worker requests.
 
 ## Plugin-owned presentation and metadata interpretation
@@ -712,7 +712,7 @@ The workspace uses these flags instead of checking built-in plugin IDs.
 The renderer retains the generic explicit `{ width, height, axes }` schema and
 coordinate-source selection policy. Native SICD and SIDD parsing lives in the
 scientific toolkit and is exposed by the respective plugins. Attachments are
-interpreted on import, attachment, and scenario restoration.
+interpreted on import, attachment, and workspace restoration.
 
 Product-specific creation settings, types, and renderer workflows live under
 `electron-assets/scientific/types` and `electron-assets/scientific/composables`.
@@ -812,7 +812,7 @@ to 65,536 entries at the shared boundary, must match the source dimension, and
 remain in original index order. Tick placement stays on that source grid;
 nonuniform or nonmonotonic values never warp or reorder pixels.
 
-The viewer stores only `axisSelection: { row?: id, column?: id }` in scenarios.
+The viewer stores only `axisSelection: { row?: id, column?: id }` in workspaces.
 It recreates coordinates from the decoder, reapplies available choices, and updates
 existing slice graphs from raw sample indices. An explicit choice overrides a
 slice's default `positionAxis`, allowing users to return to index coordinates.
@@ -873,7 +873,7 @@ without showing a dialog. Write the product, then return its path in
 `outputFiles`; omit `message` to open the window without a completion popup.
 The normal Image Save command can later export a copy to a chosen location.
 Failed and unused allocations are removed after the action. Successful working
-products persist across launches because saved scenarios can reference them,
+products persist across launches because saved workspaces can reference them,
 including after the original window closes.
 
 ### Long-running ribbon actions
@@ -889,7 +889,7 @@ Nova reserves the final 5% for opening generated products.
 Processing chains returned by actions are associated with each listed product
 in a profile-local registry. Opened products receive their recorded history
 from the host. The SAR Processing plugin's Processing Chain command restores the active
-product's history, including after reopening a scenario. Save copies preserve
+product's history, including after reopening a workspace. Save copies preserve
 the association; modified files invalidate stale entries. Registry data and
 working intermediate products must be retained together. No format-specific
 reader changes are needed to support this navigation.
@@ -911,6 +911,6 @@ instead of native-copy formats and enforces that capability during Save.
 An image result can provide `sourcePath` for the original file represented by a
 small descriptor. The host uses that original for names and filesystem metadata,
 while operations continue targeting the opened descriptor path. A bounded JSON
-`sourceConfiguration` can persist the interpretation with a scenario. It must
+`sourceConfiguration` can persist the interpretation with a workspace. It must
 contain settings, never sample arrays. The built-in data importer uses these
 fields to restore configured numeric sources without another dialog.

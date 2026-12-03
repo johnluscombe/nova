@@ -39,7 +39,7 @@ test("raw imports preserve ENVI pairs and allow installed specialized readers", 
     }
 });
 
-test("import questions validate settings, cancel workers, and rebuild descriptors from scenario settings", async () => {
+test("import questions validate settings, cancel workers, and rebuild descriptors from workspace settings", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "nova-data-import-"));
     const requests: DataImportRequest[] = [];
     const inspect = vi.fn(
@@ -119,5 +119,59 @@ test("configuration rejects incompatible dimensions and invalid coordinate mappi
         { ...config, columnUnit: "arbitrary" }
     ]) {
         expect(isDataImportConfiguration(invalid)).toBe(false);
+    }
+});
+
+test("import requests reject overlap, stale replies, oversized settings and cancellation races", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "nova-import-races-"));
+    const requests: DataImportRequest[] = [];
+    let finish!: () => void;
+    const inspectData = vi.fn(
+        () =>
+            new Promise<void>(resolve => {
+                finish = resolve;
+            })
+    );
+    const importer = new DataImporter(
+        path.join(root, "cache"),
+        { inspectData } as unknown as ImagePlugins,
+        request => requests.push(request)
+    );
+    const config = {
+        ...defaultImportConfiguration(path.join(root, "source.npy")),
+        shape: [2, 3],
+        indices: [0, 0],
+        rowAxis: 0,
+        columnAxis: 1
+    };
+    try {
+        const pending = importer.request(config.source);
+        expect(() => importer.request(config.source)).toThrow(
+            "Another data import"
+        );
+        await expect(
+            importer.inspect(requests[0]!.id, {}, true)
+        ).rejects.toThrow("Invalid data import settings");
+        const answering = importer.answer(requests[0]!.id, config);
+        importer.cancel();
+        finish();
+        await answering;
+        expect(await pending).toBeNull();
+        await importer.answer("old", null);
+        await expect(importer.answer("old", config)).rejects.toThrow(
+            "no longer active"
+        );
+        await expect(
+            importer.materialize({ ...config, source: "relative.npy" })
+        ).rejects.toThrow("Invalid saved");
+        await expect(
+            importer.materialize({
+                ...config,
+                source: "/" + "界".repeat(30000)
+            })
+        ).rejects.toThrow("64 KiB");
+    } finally {
+        importer.cancel();
+        await rm(root, { recursive: true, force: true });
     }
 });

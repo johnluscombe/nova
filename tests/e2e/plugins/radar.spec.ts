@@ -1,4 +1,4 @@
-import { clickRibbon, createScenario, chooseFile } from "../support/helpers";
+import { clickRibbon, createWorkspace, chooseFile } from "../support/helpers";
 import { test, expect } from "../support/fixtures";
 import { homedir } from "node:os";
 import { existsSync, readdirSync } from "node:fs";
@@ -46,7 +46,7 @@ file.with_suffix('.hdr').unlink()`,
     ]);
 
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
 
     await chooseFile(application, archive);
     await clickRibbon(page, "Add Image");
@@ -92,7 +92,7 @@ file.with_suffix('.hdr').unlink()`,
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(image.getByRole("img")).toBeVisible();
@@ -113,7 +113,7 @@ file.with_suffix('.hdr').unlink()`,
     await expect.poll(() => existsSync(output)).toBe(true);
 });
 
-test("GeoTIFF band selection preserves source values, NoData, coordinates and scenario restoration", async ({
+test("GeoTIFF band selection preserves source values, NoData, coordinates and workspace restoration", async ({
     application,
     profile
 }) => {
@@ -139,7 +139,7 @@ with rasterio.open(sys.argv[1],'w',driver='GTiff',width=8,height=4,count=2,dtype
     ]);
 
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
 
     await chooseFile(application, file);
     await clickRibbon(page, "Add Image");
@@ -243,7 +243,7 @@ with rasterio.open(sys.argv[1],'w',driver='GTiff',width=8,height=4,count=2,dtype
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(
@@ -323,7 +323,7 @@ with rasterio.open(sys.argv[1],'w',driver='GTiff',width=8,height=4,count=2,dtype
     expect(Number(exported.stdout.trim())).toBeGreaterThan(100);
 });
 
-test("Raster TIFF preserves source values, colors, and scenario restoration", async ({
+test("Raster TIFF preserves source values, colors, and workspace restoration", async ({
     application,
     profile
 }) => {
@@ -350,7 +350,7 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
     ]);
 
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
 
     await chooseFile(application, mono);
     await clickRibbon(page, "Add Image");
@@ -463,7 +463,7 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
         page.getByRole("button", { name: "Add Image", exact: true })
     ).toBeDisabled();
 
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(colorImage).toBeVisible();

@@ -5,7 +5,7 @@ import type { Component } from "vue";
 import type { WindowState } from "../../../src/types/window-controls.ts";
 import { mount, flushPromises } from "@vue/test-utils";
 import MainLayout from "../../../src/layouts/MainLayout.vue";
-import { activeScenario } from "../../../src/composables/useScenario.ts";
+import { activeWorkspace } from "../../../src/composables/useWorkspace.ts";
 
 const container = { template: "<div><slot /></div>" };
 const stubs: Record<string, Component> = Object.fromEntries(
@@ -31,7 +31,7 @@ afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
     delete window.windowControls;
-    activeScenario.value = null;
+    activeWorkspace.value = null;
 });
 
 /**

@@ -1,6 +1,6 @@
 import { test, expect } from "../support/fixtures";
 import type { Locator, Page } from "@playwright/test";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile, readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -80,12 +80,12 @@ for (const [extension, mime] of [
     ["mov", "video/mp4;codecs=avc1.42E01E"],
     ["mkv", "video/webm;codecs=vp8"]
 ]) {
-    test(`${extension} video streams, plays, seeks, saves and reopens in a scenario`, async ({
+    test(`${extension} video streams, plays, seeks, saves and reopens in a workspace`, async ({
         application,
         profile
     }) => {
         const page = await application.firstWindow();
-        const scenario = await createScenario(application, page, profile);
+        const workspace = await createWorkspace(application, page, profile);
         const file = path.join(profile, `movie.${extension}`);
         const base64 = await page.evaluate(recordVideo, mime!);
 
@@ -193,7 +193,7 @@ for (const [extension, mime] of [
             .toBe(true);
         // Reopen from disk to verify persistence beyond the current widget state.
         await clickRibbon(page, "Close");
-        await chooseFile(application, scenario);
+        await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
 
         await expect(video).toBeVisible();
@@ -214,7 +214,7 @@ test("unsupported video codecs show a dismissible player error", async ({
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
 
     const file = path.join(profile, "unsupported.mp4");
 
@@ -251,7 +251,7 @@ test("window playback controls retain independent video preferences", async ({
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await chooseFile(
         application,
         path.resolve("examples/data/video/moving-chart.webm")
@@ -272,7 +272,7 @@ test("window playback controls retain independent video preferences", async ({
 
     await expect(
         page
-            .getByRole("region", { name: "Scenario ribbon" })
+            .getByRole("region", { name: "Workspace ribbon" })
             .getByRole("button", { name: "Playback speed", exact: true })
     ).toHaveCount(0);
 
@@ -368,7 +368,7 @@ test("narrow players keep volume visible and collapse secondary controls", async
 }) => {
     const page = await application.firstWindow();
 
-    await createScenario(application, page, profile);
+    await createWorkspace(application, page, profile);
     await chooseFile(
         application,
         path.resolve("examples/data/video/moving-chart.webm")

@@ -672,7 +672,7 @@ export class ImagePlugins {
     }
 
     /**
-     * Validate a declared action and its scenario requirement before
+     * Validate a declared action and its workspace requirement before
      * invoking the owning plugin.
      */
     async executeRibbonAction(
@@ -691,8 +691,8 @@ export class ImagePlugins {
             throw new Error("Unknown plugin ribbon action.");
         }
 
-        if (button.requiresScenario && !context.scenarioPath) {
-            throw new Error("Open a scenario before using this action.");
+        if (button.requiresWorkspace && !context.workspacePath) {
+            throw new Error("Open a workspace before using this action.");
         }
 
         let activeImage = null;
@@ -758,7 +758,7 @@ export class ImagePlugins {
         const result = await plugin.implementation.executeRibbonAction(
             actionId,
             {
-                scenarioPath: context.scenarioPath,
+                workspacePath: context.workspacePath,
                 activeImage,
                 ...(processingChain ? { processingChain } : {}),
                 ...(context.files ? { files: context.files } : {}),

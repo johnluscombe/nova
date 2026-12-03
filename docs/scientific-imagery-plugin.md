@@ -19,7 +19,7 @@ The shared toolkit lives in `src-electron/electron-assets/scientific/`, outside
 plugin discovery. It owns the Python worker protocol, common source contracts,
 previews, statistics, scaling, color scales, pixel/region/slice operations, export,
 and shared processing algorithms. Raster also uses this toolkit. There is no
-monolithic Scientific Imagery decoder or legacy scenario routing.
+monolithic Scientific Imagery decoder or legacy workspace routing.
 
 The shared toolkit dispatches through provider capabilities, not format names.
 SICD owns radiometric-polynomial interpretation and native crop writing; SIDD owns
@@ -112,7 +112,7 @@ in memory. Source dimensions are retained for slicing.
 **Image → Edit → Scaling** changes the active image or slice graph. Images update their
 preview and percentile statistics; new slices inherit the image's mode. Each
 existing graph can also be scaled independently. Image modes are saved in the
-scenario; graph windows remain temporary.
+workspace; graph windows remain temporary.
 
 | Mode             | Quantity                                                  |
 | ---------------- | --------------------------------------------------------- |
@@ -196,7 +196,7 @@ interpreted as complex I/Q samples.
 SIDD pixels are already derived display/intensity data. Complex real/imaginary,
 phase, power, and SICD radiometric scaling options remain disabled; Nova does not
 infer physical calibration from display values. Image opening, drag and drop,
-loading widgets, and scenario restoration work the same way as other images.
+loading widgets, and workspace restoration work the same way as other images.
 
 Run the reader tests with the configured Python environment:
 
@@ -208,7 +208,7 @@ python tests/unit/python/sidd-reader.test.py
 ## TIFF images
 
 TIFF ownership has moved to the [Raster plugin](raster-plugin.md). Existing
-scenario references to `nova.sicd` for `.tif` and `.tiff` files resolve through
+workspace references to `nova.sicd` for `.tif` and `.tiff` files resolve through
 `nova.raster` and are saved with the new decoder ID on subsequent workspace saves.
 The TIFF reader lives in `../raster/backend/readers/tiff.py`; the shared worker loads it only
 when a TIFF operation is requested.
@@ -235,7 +235,7 @@ Crop**. Drag a rectangle over the image and click **Create Crop** or press Enter
 The overlay shows the selected dimensions in source pixels. Cancel or Escape
 leaves the source unchanged. A new loading widget opens for the cropped image;
 the completed file is stored in Nova's application-data `cropped-images`
-directory and reopens with the scenario.
+directory and reopens with the workspace.
 
 Cropping reads original pixels, not the contrast-stretched preview:
 
@@ -273,7 +273,7 @@ source-resolution visual raster export are supported. Axes remain **Vector** and
 **Sample** indices: no frequency, distance, or formed-image geometry is inferred.
 RCS-related quantities, cropping, image formation, and SIDD creation are disabled.
 CRSD source references, selected scaling, color settings, and polygon selections
-persist with the scenario; native Save preserves the original file bytes.
+persist with the workspace; native Save preserves the original file bytes.
 
 Tests generate both SAR and receive-only CRSD containers with SARkit's writer,
 using schema-validated example XML and synthetic numerical samples. They verify
@@ -292,7 +292,7 @@ with its MIT license retained alongside the file. It contains no collected signa
 data; the test writer generates those arrays locally.
 
 For manual testing, drag the reader repository’s `examples/data/crsd/synthetic.crsd` into an open Nova
-scenario. It is a complete binary file containing a 128-vector × 256-sample
+workspace. It is a complete binary file containing a 128-vector × 256-sample
 synthetic signal matrix, rather than a collected scene. Regenerate it using the
 configured Scientific Imagery Python environment:
 

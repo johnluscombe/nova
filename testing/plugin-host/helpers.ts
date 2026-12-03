@@ -3,15 +3,15 @@ import { expect } from "@playwright/test";
 import path from "node:path";
 
 /**
- * Stub the save dialog and create an isolated scenario for the desktop
+ * Stub the save dialog and create an isolated workspace for the desktop
  * test.
  */
-export async function createScenario(
+export async function createWorkspace(
     application: ElectronApplication,
     page: Page,
     profile: string
 ) {
-    const file = path.join(profile, "test.scenario");
+    const file = path.join(profile, "test.nova");
 
     await application.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });

@@ -32,7 +32,8 @@
         "coverage:report": "nyc report --temp-dir coverage/combined/merged --report-dir coverage/combined --exclude-after-remap=false --reporter=text-summary --reporter=html --reporter=lcovonly --reporter=json --reporter=json-summary",
         "runtime:prepare": "node scripts/prepare-python-runtime.ts",
         "sdk:refresh": "node scripts/refresh-plugin-sdk.ts",
-        "test:host:pack": "cross-env NOVA_COVERAGE=0 quasar build -m electron --skip-pkg && node scripts/package-plugin-test-host.ts"
+        "test:host:pack": "cross-env NOVA_COVERAGE=0 quasar build -m electron --skip-pkg && node scripts/package-plugin-test-host.ts",
+        "docs:screenshots": "quasar build -m electron --skip-pkg && node scripts/readme/capture.ts"
     },
     "dependencies": {
         "@quasar/extras": "^2.1.0",

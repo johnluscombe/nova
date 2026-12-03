@@ -43,7 +43,7 @@ test("clips and interpolates colors without changing alpha", () => {
     ).toThrow();
 });
 
-test("validates color mappings in saved scenarios", () => {
+test("validates color mappings in saved workspaces", () => {
     const window = {
         id: 1,
         path: "/image.png",

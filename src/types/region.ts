@@ -219,7 +219,7 @@ export function polygonIntervals(
     return merged;
 }
 
-/** A reusable named region, stored with its image window in the scenario. */
+/** A reusable named region, stored with its image window in the workspace. */
 export interface NamedPolygon {
     /** Stable selection key independent of the editable display name. */
     id: string;
@@ -231,7 +231,7 @@ export interface NamedPolygon {
     points: PolygonPoint[];
 }
 
-/** Validate and detach scenario polygon libraries before accepting saved data. */
+/** Validate and detach workspace polygon libraries before accepting saved data. */
 export function validateNamedPolygons(value: unknown): NamedPolygon[] {
     if (!Array.isArray(value) || value.length > 256) {
         throw new Error("An image can contain up to 256 named polygons.");

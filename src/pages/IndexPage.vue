@@ -1,8 +1,8 @@
 <template>
-    <q-page class="scenario-page">
-        <ScenarioRibbon
+    <q-page class="workspace-page">
+        <WorkspaceRibbon
             :busy="busy"
-            :has-scenario="!!scenario"
+            :has-workspace="!!workspaceDocument"
             :plugin-status="pluginStatus"
             :image-context="imageContext"
             :has-active-widget="hasActiveWidget"
@@ -14,9 +14,9 @@
             :crop-state="cropState"
             :region-state="regionState"
             :scaling-state="scalingState"
-            @new-scenario="newScenario"
-            @open-scenario="openScenario()"
-            @close-scenario="closeScenario"
+            @new-workspace="newWorkspace"
+            @open-workspace="openWorkspace()"
+            @close-workspace="closeWorkspace"
             @open-image="openImage()"
             @color-scale="workspace?.openColorScale()"
             @save-image="workspace?.saveImage()"
@@ -65,7 +65,7 @@
                 </q-card-actions>
             </q-card>
         </q-dialog>
-        <main class="scenario-content" :aria-busy="busy">
+        <main class="workspace-content" :aria-busy="busy">
             <div
                 v-if="
                     error ||
@@ -156,7 +156,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import ScenarioRibbon from "@/components/application/ScenarioRibbon.vue";
+import WorkspaceRibbon from "@/components/application/WorkspaceRibbon.vue";
 import DataImportDialog from "@/components/data-import/DataImportDialog.vue";
 import SettingsDialog from "@/components/application/SettingsDialog.vue";
 import PluginProgressDialog from "@/components/application/PluginProgressDialog.vue";
@@ -171,8 +171,8 @@ import type {
     ImageWorkspaceAPI,
     SavedImageWindow
 } from "../types/workspace";
-import type { ScenarioInfo } from "../types/scenario";
-import { activeScenario as scenario } from "@/composables/useScenario";
+import type { WorkspaceInfo } from "../types/workspace-document";
+import { activeWorkspace as workspaceDocument } from "@/composables/useWorkspace";
 import type { RegionState } from "@/types/region";
 import type { ScalingState } from "@/types/scaling";
 import type {} from "@/types/help";
@@ -387,14 +387,14 @@ let stopFlushListener: (() => void) | undefined;
  * Send the latest window layout for persistence and track pending save failures.
  */
 function saveLayout(windows: SavedImageWindow[]) {
-    const filePath = scenario.value?.path;
+    const filePath = workspaceDocument.value?.path;
 
     if (!filePath) {
         return;
     }
 
     // Send immediately; Electron serializes and finishes pending writes before closing.
-    const request = window.scenario.saveWorkspace(filePath, windows);
+    const request = window.workspace.saveWorkspace(filePath, windows);
 
     saves = Promise.all([saves, request])
         .then(() => {
@@ -414,7 +414,7 @@ function saveLayout(windows: SavedImageWindow[]) {
  * application.
  */
 async function flushLayout() {
-    if (scenario.value && workspace.value) {
+    if (workspaceDocument.value && workspace.value) {
         saveLayout(workspace.value.snapshot());
     }
 
@@ -426,32 +426,32 @@ async function flushLayout() {
 }
 
 onMounted(async () => {
-    stopFlushListener = window.scenario?.onFlushRequested(() => {
+    stopFlushListener = window.workspace?.onFlushRequested(() => {
         void flushLayout()
-            .then(() => window.scenario.confirmClose())
+            .then(() => window.workspace.confirmClose())
             .catch(cause => {
                 error.value = `Unable to save before closing: ${cause instanceof Error ? cause.message : String(cause)}`;
             });
     });
     await loadPlugins();
 
-    if (!window.scenario) {
+    if (!window.workspace) {
         return;
     }
 
     busy.value = true;
 
     try {
-        const restored = await window.scenario.restoreLast();
+        const restored = await window.workspace.restoreLast();
 
         if (restored) {
-            await showScenario(restored);
+            await showWorkspace(restored);
         }
     } catch (cause) {
         error.value =
             cause instanceof Error
                 ? cause.message
-                : "Unable to restore scenario.";
+                : "Unable to restore workspace.";
     } finally {
         busy.value = false;
     }
@@ -471,7 +471,7 @@ function allowFileDrop(event: DragEvent) {
 }
 
 /**
- * Resolve native dropped-file paths and route scenario files and imagery
+ * Resolve native dropped-file paths and route workspace files and imagery
  * to their import workflows.
  */
 async function dropFiles(event: DragEvent) {
@@ -493,26 +493,26 @@ async function dropFiles(event: DragEvent) {
             throw new Error("Unable to read dropped file paths.");
         }
 
-        const scenarios = paths.filter(file => /\.scenario$/i.test(file));
+        const workspaces = paths.filter(file => /\.nova$/i.test(file));
 
-        if (scenarios.length > 1) {
-            throw new Error("Drop one scenario at a time.");
+        if (workspaces.length > 1) {
+            throw new Error("Drop one workspace at a time.");
         }
 
-        if (scenarios[0]) {
-            await openScenario(scenarios[0]);
+        if (workspaces[0]) {
+            await openWorkspace(workspaces[0]);
         }
 
         if (error.value) {
             return;
         }
 
-        const images = paths.filter(file => !/\.scenario$/i.test(file));
+        const images = paths.filter(file => !/\.nova$/i.test(file));
 
         if (images.length) {
-            if (!scenario.value) {
+            if (!workspaceDocument.value) {
                 throw new Error(
-                    "Open or create a scenario before opening images."
+                    "Open or create a workspace before opening images."
                 );
             }
 
@@ -540,7 +540,7 @@ onBeforeUnmount(() => {
  * progress with final results.
  */
 async function openImage(paths?: string | string[]) {
-    if (!scenario.value || busy.value) {
+    if (!workspaceDocument.value || busy.value) {
         return;
     }
 
@@ -598,16 +598,16 @@ async function openImage(paths?: string | string[]) {
  * Replace the workspace with saved windows and complete their asynchronous
  * restoration.
  */
-async function showScenario(opened: ScenarioInfo) {
+async function showWorkspace(opened: WorkspaceInfo) {
     processingChain.value = null;
     processingChainOpen.value = false;
     workspaceSession.value++;
-    scenario.value = opened;
+    workspaceDocument.value = opened;
     await nextTick();
     workspace.value?.hydrate(opened.workspace ?? []);
 
     if (opened.workspace?.some(widget => widget.loading)) {
-        await window.scenario.loadImages(update => {
+        await window.workspace.loadImages(update => {
             if (update.image) {
                 workspace.value?.complete(update.id, update.image);
             } else {
@@ -622,56 +622,58 @@ async function showScenario(opened: ScenarioInfo) {
 
 /**
  * Flush the current layout, choose a destination, and create a new
- * scenario.
+ * workspace.
  */
-async function newScenario() {
+async function newWorkspace() {
     busy.value = true;
     error.value = "";
 
     try {
-        if (!window.scenario) {
-            throw new Error("Use the Nova desktop app to create scenarios.");
+        if (!window.workspace) {
+            throw new Error("Use the Nova desktop app to create workspaces.");
         }
 
         await flushLayout();
 
-        const created = await window.scenario.create();
+        const created = await window.workspace.create();
 
         if (created) {
-            await showScenario(created);
+            await showWorkspace(created);
         }
     } catch (cause) {
         error.value =
             cause instanceof Error
                 ? cause.message
-                : "Unable to create scenario.";
+                : "Unable to create workspace.";
     } finally {
         busy.value = false;
     }
 }
 
 /**
- * Flush pending changes and open a selected or supplied scenario path.
+ * Flush pending changes and open a selected or supplied workspace path.
  */
-async function openScenario(filePath?: string) {
+async function openWorkspace(filePath?: string) {
     busy.value = true;
     error.value = "";
 
     try {
-        if (!window.scenario) {
-            throw new Error("Open scenarios in the Nova desktop app.");
+        if (!window.workspace) {
+            throw new Error("Open workspaces in the Nova desktop app.");
         }
 
         await flushLayout();
 
-        const opened = await window.scenario.open(filePath);
+        const opened = await window.workspace.open(filePath);
 
         if (opened) {
-            await showScenario(opened);
+            await showWorkspace(opened);
         }
     } catch (cause) {
         error.value =
-            cause instanceof Error ? cause.message : "Unable to open scenario.";
+            cause instanceof Error
+                ? cause.message
+                : "Unable to open workspace.";
     } finally {
         busy.value = false;
     }
@@ -681,13 +683,13 @@ async function openScenario(filePath?: string) {
  * Save pending window state before closing the document and clearing the
  * workspace.
  */
-async function closeScenario() {
+async function closeWorkspace() {
     busy.value = true;
 
     try {
         await flushLayout();
-        await window.scenario.close();
-        scenario.value = null;
+        await window.workspace.close();
+        workspaceDocument.value = null;
         processingChain.value = null;
         processingChainOpen.value = false;
         workspaceSession.value++;
@@ -696,7 +698,7 @@ async function closeScenario() {
         error.value =
             cause instanceof Error
                 ? cause.message
-                : "Unable to close scenario.";
+                : "Unable to close workspace.";
     } finally {
         busy.value = false;
     }
@@ -704,7 +706,7 @@ async function closeScenario() {
 </script>
 
 <style scoped>
-.scenario-page {
+.workspace-page {
     background: var(--nova-workspace);
     height: calc(100dvh - 36px);
     display: flex;
@@ -712,7 +714,7 @@ async function closeScenario() {
     overflow: hidden;
 }
 
-.scenario-content {
+.workspace-content {
     position: relative;
     isolation: isolate;
     display: flex;

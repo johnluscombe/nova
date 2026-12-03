@@ -10,9 +10,9 @@ If Scientific Imagery settings are missing, check the plugin discovery notice. F
 
 ## A source or metadata file will not reopen
 
-Check that the original path is still accessible and that external drives or network locations are connected. Scenarios contain references to original files. A missing JSON sidecar affects its attachment rather than the image itself.
+Check that the original path is still accessible and that external drives or network locations are connected. Workspaces contain references to original files. A missing JSON sidecar affects its attachment rather than the image itself.
 
-For ZIP imports, Nova reopens the extracted application-data copy. Removing that copy can break the scenario's reference even if you kept the original archive. Add the image again from an available location if necessary.
+For ZIP imports, Nova reopens the extracted application-data copy. Removing that copy can break the workspace's reference even if you kept the original archive. Add the image again from an available location if necessary.
 
 ## Python or scientific reader errors
 

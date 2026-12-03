@@ -1,6 +1,6 @@
 import { clickRibbon } from "../support/helpers";
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile } from "../support/helpers";
+import { createWorkspace, chooseFile } from "../support/helpers";
 import { writeFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { zipSync, strToU8 } from "fflate";
@@ -36,12 +36,12 @@ test.use({
     }
 });
 
-test("multi-select shares JSON axes and late attachments persist with the scenario", async ({
+test("multi-select shares JSON axes and late attachments persist with the workspace", async ({
     application,
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const a = path.join(profile, "alpha.test"),
         b = path.join(profile, "beta.test"),
         shared = path.join(profile, "shared.json"),
@@ -93,7 +93,7 @@ test("multi-select shares JSON axes and late attachments persist with the scenar
 
     await clickRibbon(page, "Close");
     await rm(extra);
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(
@@ -121,7 +121,7 @@ test("JSON axis override is explicit, updates existing slices and persists", asy
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const file = path.join(profile, "embedded.test"),
         metadata = path.join(profile, "axes.json");
 
@@ -199,7 +199,7 @@ test("JSON axis override is explicit, updates existing slices and persists", asy
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(
@@ -230,7 +230,7 @@ test("ZIP images and JSON axes restore independently of the original archive", a
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const archive = path.join(profile, "collection.zip");
 
     await writeFile(
@@ -262,7 +262,7 @@ test("ZIP images and JSON axes restore independently of the original archive", a
 
     await clickRibbon(page, "Close");
     await rm(archive);
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(

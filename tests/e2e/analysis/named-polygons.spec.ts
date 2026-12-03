@@ -1,17 +1,17 @@
 import { test, expect } from "../support/fixtures";
 import { previewPluginFiles } from "../support/preview-plugin";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
 test.use({ pluginFiles: previewPluginFiles({ "50th percentile": 127.5 }) });
 
-test("named polygons survive scenario reopening and support selection, rename and deletion", async ({
+test("named polygons survive workspace reopening and support selection, rename and deletion", async ({
     application,
     profile
 }) => {
     const page = await application.firstWindow();
-    const scenario = await createScenario(application, page, profile);
+    const workspace = await createWorkspace(application, page, profile);
     const file = path.join(profile, "targets.preview");
 
     await writeFile(
@@ -97,7 +97,7 @@ test("named polygons survive scenario reopening and support selection, rename an
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(
@@ -125,7 +125,7 @@ test("named polygons survive scenario reopening and support selection, rename an
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(median).toHaveText("0");
@@ -147,7 +147,7 @@ test("named polygons survive scenario reopening and support selection, rename an
 
     // Reopen from disk to verify persistence beyond the current widget state.
     await clickRibbon(page, "Close");
-    await chooseFile(application, scenario);
+    await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
     await expect(

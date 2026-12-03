@@ -3,7 +3,7 @@ import path from "node:path";
 
 /**
  * Track working outputs allocated during one plugin action.
- * Completed products persist like cropped images so saved scenarios can reopen
+ * Completed products persist like cropped images so saved workspaces can reopen
  * them. Failed or unused allocations are discarded when the action finishes.
  */
 export class PluginProductStore {

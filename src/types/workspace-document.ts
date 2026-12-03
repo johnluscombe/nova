@@ -2,10 +2,10 @@ import type { ImageInfo } from "./image";
 import type { RestoredImageWindow, SavedImageWindow } from "./workspace";
 
 /**
- * Active scenario identity and optional restored window placeholders from its
+ * Active workspace identity and optional restored window placeholders from its
  * SQLite workspace.
  */
-export interface ScenarioInfo {
+export interface WorkspaceInfo {
     name: string;
 
     /** Native SQLite file path; null when no persistent path is available. */
@@ -18,10 +18,10 @@ export interface ScenarioInfo {
 }
 
 /**
- * A page of scenario table data with ordered column names and an indication of
+ * A page of workspace table data with ordered column names and an indication of
  * remaining rows.
  */
-export interface ScenarioRows {
+export interface WorkspaceRows {
     columns: string[];
 
     rows: Record<string, string | number | null>[];
@@ -42,10 +42,10 @@ export interface RestoredImageUpdate {
 }
 
 /**
- * Renderer-facing SQLite scenario lifecycle and persistence bridge exposed by
+ * Renderer-facing SQLite workspace lifecycle and persistence bridge exposed by
  * Electron preload.
  */
-export interface ScenarioAPI {
+export interface WorkspaceAPI {
     /**
      * Read saved image references and deliver each restored image or
      * failure through the callback.
@@ -55,13 +55,13 @@ export interface ScenarioAPI {
     ): Promise<void>;
 
     /**
-     * Restore the last remembered scenario when its file remains
+     * Restore the last remembered workspace when its file remains
      * available.
      */
-    restoreLast(): Promise<ScenarioInfo | null>;
+    restoreLast(): Promise<WorkspaceInfo | null>;
 
     /**
-     * Persist validated image window state to the named scenario file.
+     * Persist validated image window state to the named workspace file.
      */
     saveWorkspace(path: string, windows: SavedImageWindow[]): Promise<void>;
 
@@ -78,24 +78,24 @@ export interface ScenarioAPI {
     confirmClose(): Promise<void>;
 
     /**
-     * Choose a destination and create a scenario, returning null if the
+     * Choose a destination and create a workspace, returning null if the
      * picker is canceled.
      */
-    create(): Promise<ScenarioInfo | null>;
+    create(): Promise<WorkspaceInfo | null>;
 
     /**
-     * Open a supplied scenario path or ask the user to choose a file.
+     * Open a supplied workspace path or ask the user to choose a file.
      */
-    open(filePath?: string): Promise<ScenarioInfo | null>;
+    open(filePath?: string): Promise<WorkspaceInfo | null>;
 
     /**
-     * Fetch one page of a declared scenario table at a zero-based row
+     * Fetch one page of a declared workspace table at a zero-based row
      * offset.
      */
-    readTable(table: string, offset: number): Promise<ScenarioRows>;
+    readTable(table: string, offset: number): Promise<WorkspaceRows>;
 
     /**
-     * Close the active scenario after pending document operations have
+     * Close the active workspace after pending document operations have
      * finished.
      */
     close(): Promise<void>;
@@ -104,6 +104,6 @@ export interface ScenarioAPI {
 declare global {
     /** Electron preload additions to the renderer browser window. */
     interface Window {
-        scenario: ScenarioAPI;
+        workspace: WorkspaceAPI;
     }
 }

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test, expect } from "../support/fixtures";
-import { createScenario, chooseFile, clickRibbon } from "../support/helpers";
+import { createWorkspace, chooseFile, clickRibbon } from "../support/helpers";
 
 for (const [sample, expected] of [
     ["raster/color-pattern.png", '"EXIF"'],
@@ -11,7 +11,7 @@ for (const [sample, expected] of [
         profile
     }) => {
         const page = await application.firstWindow();
-        await createScenario(application, page, profile);
+        await createWorkspace(application, page, profile);
         await chooseFile(application, path.resolve("examples/data", sample!));
         await clickRibbon(page, "Add Image");
         const widget = page.getByRole("article", {

@@ -14,7 +14,7 @@ Changing axes changes coordinate labels, not image samples or polygon geometry. 
 
 GeoTIFF images open through Raster. In **View → Metadata**, use **GeoTIFF band**
 to choose a band. Each image window keeps its own selection, which is saved in
-the scenario. Band changes reset the image's color scale and recalculate any
+the workspace. Band changes reset the image's color scale and recalculate any
 selected polygon. Existing slice graphs keep the band they were created from.
 
 Metadata shows the CRS, affine transform, bounds, NoData value, and selected band.
@@ -78,4 +78,4 @@ Large products may be sampled. Older readers without histogram output use a
 bounded grid of source rows when possible; remaining readers use preview
 luminance. Every chart identifies source versus preview samples, quantity, sample
 count, and sampling. Preview luminance is not an original scientific quantity.
-Histograms are temporary views and are not saved into scenarios or exported.
+Histograms are temporary views and are not saved into workspaces or exported.

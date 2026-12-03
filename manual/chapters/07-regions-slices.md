@@ -17,14 +17,14 @@ Pixels whose centers lie inside or on the boundary contribute to the region. Tra
 - Choose **Analysis → Regions → Polygons** to rename, select, or delete saved polygons. Edit a name and click its checkmark to save it. Names must be unique within the image and contain 1–80 characters.
 - Selecting a polygon shows its outline and recalculates Statistics using the current scaling and band. Only the selected polygon contributes to Statistics.
 - **Clear Region** returns to whole-image statistics without deleting saved polygons. Deleting the selected polygon also clears its selection.
-- Each image window stores up to 256 named polygons in the scenario, including the current selection. Reopening restores their names and source-pixel vertices; statistics are recalculated. Closing the image window removes its library from the scenario.
+- Each image window stores up to 256 named polygons in the workspace, including the current selection. Reopening restores their names and source-pixel vertices; statistics are recalculated. Closing the image window removes its library from the workspace.
 - Unfinished drafts are temporary. Polygons belong to the source pixel grid; replacing pixels or switching to a band with different dimensions clears that window's saved polygons.
 
 ## Take a slice
 
 Arrow keys move the selected row or column; hold Shift for larger steps. Source-capable readers use original samples. Other readers plot preview luminance, identified by the graph's value label.
 
-A slice graph opens in its own widget and can be moved or closed independently. Supported scientific graphs can change scaling independently of the source image. Graph windows are temporary and are not restored with the scenario.
+A slice graph opens in its own widget and can be moved or closed independently. Supported scientific graphs can change scaling independently of the source image. Graph windows are temporary and are not restored with the workspace.
 
 1. Choose Analysis → Explore → Slice.
 2. Use the strip at the left to select a horizontal row, or the strip below the image to select a vertical column.
@@ -48,7 +48,7 @@ percentages. Different value quantities are identified in the legend.
 If every source supports a common scaling mode, the graph's Scaling control
 updates all traces together. Graphs capture the linked group at creation;
 unlinking or closing a source does not remove an existing trace. Slice graphs
-remain temporary and are not saved with the scenario.
+remain temporary and are not saved with the workspace.
 
 ## Polygons on linked images
 
@@ -69,5 +69,5 @@ Selecting a saved polygon applies it to the current linked group. **Clear Region
 deselects matching linked copies without deleting them. Renaming or deleting a
 saved polygon affects matching copies in the current linked group; unlinked
 images keep their independent copies. Names, source-grid vertices, shared
-identities, and active selections survive scenario reopening. Drafts remain
+identities, and active selections survive workspace reopening. Drafts remain
 temporary. Ordinary images, videos, and diagnostic plots are excluded.

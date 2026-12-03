@@ -3,7 +3,7 @@
 **Add Image** accepts multiple image files, ZIP archives, and JSON metadata files.
 Each image opens in a separate widget. ZIP images and JSON files are extracted
 under Nova's application-data `imports` directory. These extracted files remain
-there so scenarios can reopen them without the original ZIP. Drag and drop uses
+there so workspaces can reopen them without the original ZIP. Drag and drop uses
 the same import flow.
 
 A single selected JSON file is shared with all images in that import. With multiple
@@ -15,7 +15,7 @@ attached manually; it is not silently assigned to unrelated images.
 Select an image and choose **Data → Attach Metadata** in the active image's contextual tab to add one or more JSON
 files later. This opens its Metadata panel. Attached files appear in expandable
 sections, separately from embedded image metadata. Reattaching the same path
-updates that attachment. Their file paths are saved with the scenario; missing
+updates that attachment. Their file paths are saved with the workspace; missing
 JSON files are marked unavailable without preventing the image from opening.
 
 JSON files are limited to 5 MB, with at most 32 attachments per image/import.
@@ -34,7 +34,7 @@ coordinates, and slice graphs. The embedded metadata is retained:
 - Without embedded axes, one unambiguous valid image-axes definition is applied
   automatically. Conflicting definitions require **Use these axes**.
 - **Use embedded axes** or **Use pixel axes** restores the original coordinate
-  system. Explicit selections are saved with the scenario.
+  system. Explicit selections are saved with the workspace.
 - Unknown schemas, mismatched dimensions, invalid values, and unsupported units
   remain visible for reference but do not change the axes.
 

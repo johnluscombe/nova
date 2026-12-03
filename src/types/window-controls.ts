@@ -33,7 +33,7 @@ export interface WindowControlsAPI {
     toggleMaximize(): Promise<WindowState>;
 
     /**
-     * Request a native close, allowing the scenario save guard to finish.
+     * Request a native close, allowing the workspace save guard to finish.
      */
     close(): Promise<void>;
 
