@@ -58,7 +58,7 @@
             @update:model-value="actionMessage = ''">
             <q-card class="nova-dialog-card">
                 <q-card-section class="nova-dialog-body">
-                    {{ actionMessage }}
+                    <NotificationMessage :text="actionMessage" />
                 </q-card-section>
                 <q-card-actions align="right">
                     <q-btn flat label="OK" @click="actionMessage = ''" />
@@ -79,7 +79,7 @@
                     class="bg-red-1 text-negative q-mb-sm shadow-3"
                     inline-actions
                     role="alert">
-                    {{ error }}
+                    <NotificationMessage :text="error" />
                     <template #action>
                         <q-btn
                             flat
@@ -108,7 +108,7 @@
                         v-for="issue in pluginStatus.errors"
                         :key="issue"
                         class="text-negative">
-                        {{ issue }}
+                        <NotificationMessage :text="issue" />
                     </div>
                     <div class="text-caption">
                         Restart Nova after installing or changing a plugin.
@@ -155,6 +155,7 @@
 </template>
 
 <script setup lang="ts">
+import NotificationMessage from "@/components/application/NotificationMessage.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import WorkspaceRibbon from "@/components/application/WorkspaceRibbon.vue";
 import DataImportDialog from "@/components/data-import/DataImportDialog.vue";
@@ -733,7 +734,7 @@ async function closeWorkspace() {
     top: 12px;
     left: 50%;
     transform: translateX(-50%);
-    text-align: center;
+    text-align: left;
     z-index: 100000;
     width: min(560px, calc(100% - 32px));
     max-height: calc(100% - 24px);
