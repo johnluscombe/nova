@@ -163,12 +163,13 @@ test("ribbon commands, scaling choices, and plugin actions retain their declared
             vi.unstubAllEnvs();
         }
 
+        expect(wrapper.find('[title="Close workspace"]').exists()).toBe(false);
         for (const [label, event] of [
             ["New", "newWorkspace"],
             ["Open", "openWorkspace"],
-            ["Close", "closeWorkspace"],
             ["Add Image", "openImage"],
-            ["Save", "saveImage"],
+            ["Save", "saveWorkspace"],
+            ["Export", "saveImage"],
             ["Settings", "settings"],
             ["Help", "help"],
             ["About", "about"]

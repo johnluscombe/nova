@@ -62,10 +62,13 @@
                         :name="activeWorkspace ? 'image' : 'description'"
                         size="48px" />
                     <p v-if="!activeWorkspace">
-                        Create or open a workspace from the Workspace group to
-                        begin.
+                        Add images to get started. Workspace → Save keeps your
+                        layout for later.
                     </p>
-                    <p v-else>Open an image from the ribbon to begin.</p>
+                    <p v-else>
+                        Add images or drop files here. Use Workspace → Save when
+                        you want to keep your layout.
+                    </p>
                 </div>
                 <div
                     v-if="snapPreview"

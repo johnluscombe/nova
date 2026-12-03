@@ -34,7 +34,7 @@
                         dense />
                     <p>
                         Display adjustments affect playback and captured frames.
-                        Save keeps the original video bytes.
+                        Export keeps the original video bytes.
                     </p>
                 </q-card-section>
             </div>

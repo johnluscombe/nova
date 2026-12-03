@@ -3,7 +3,7 @@ import { clickRibbon, createWorkspace, chooseFile } from "../support/helpers";
 import { writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 
-test("Save always prompts and preserves native bytes or converts the selected output format", async ({
+test("Export always prompts and preserves native bytes or converts the selected output format", async ({
     application,
     profile
 }) => {
@@ -24,7 +24,7 @@ test("Save always prompts and preserves native bytes or converts the selected ou
     await application.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, first);
-    await clickRibbon(page, "Save");
+    await clickRibbon(page, "Export");
     await expect
         .poll(async () => readFile(first, "utf8").catch(() => ""))
         .toBe(contents);
@@ -36,10 +36,10 @@ test("Save always prompts and preserves native bytes or converts the selected ou
             filePath: ""
         });
     });
-    await clickRibbon(page, "Save");
+    await clickRibbon(page, "Export");
 
     await expect(
-        page.getByRole("button", { name: "Save", exact: true })
+        page.getByRole("button", { name: "Export", exact: true })
     ).toBeEnabled();
     expect(await readFile(first, "utf8")).toBe("replace me");
     await expect(
@@ -49,7 +49,7 @@ test("Save always prompts and preserves native bytes or converts the selected ou
     await application.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, second);
-    await clickRibbon(page, "Save");
+    await clickRibbon(page, "Export");
     await expect
         .poll(async () => readFile(second, "utf8").catch(() => ""))
         .toBe(contents);
@@ -62,7 +62,7 @@ test("Save always prompts and preserves native bytes or converts the selected ou
         await application.evaluate(({ dialog }, filePath) => {
             dialog.showSaveDialog = async () => ({ canceled: false, filePath });
         }, output);
-        await clickRibbon(page, "Save");
+        await clickRibbon(page, "Export");
         await expect
             .poll(async () =>
                 readFile(output)

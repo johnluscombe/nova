@@ -25,7 +25,7 @@ is included. Python and FFmpeg are not needed to open supported media.
 See [Chromium's codec/container documentation](https://www.chromium.org/audio-video/)
 for the distinction between container and codec support.
 
-## Metadata and Save
+## Metadata and export
 
 The contextual **Video → View → Metadata** panel shows container, MIME type, file
 size, filesystem timestamps, decoded width/height, and duration when available.
@@ -33,9 +33,9 @@ The Video ribbon offers Eyedropper, Zoom, History, Transform, and Tools for
 non-destructive viewing changes.
 Videos cannot join linked image navigation groups.
 
-**Home → Image → Save** copies the original video bytes to a new destination in
+**Home → Image → Export** copies the original video bytes to a new destination in
 the same container, without re-encoding. Changing container, exporting frames,
-and re-encoding video are not supported by Save. **Capture Frame** exports the
+and re-encoding video are not supported by Export. **Capture Frame** exports the
 current adjusted frame to an editable PNG window.
 
 ## Plugin and streaming contract

@@ -48,16 +48,15 @@
                             title="Open workspace"
                             :disable="busy"
                             @click="$emit('openWorkspace')" />
-                        <q-separator vertical inset class="q-mx-sm" />
                         <q-btn
                             flat
                             stack
                             no-caps
-                            icon="close"
-                            label="Close"
-                            title="Close workspace"
+                            icon="save"
+                            label="Save"
+                            title="Save workspace (Ctrl/Cmd+S)"
                             :disable="busy || !hasWorkspace"
-                            @click="$emit('closeWorkspace')" />
+                            @click="$emit('saveWorkspace')" />
                         <q-btn
                             v-for="button in homeButtons('file')"
                             :key="button.key"
@@ -99,8 +98,9 @@
                             flat
                             stack
                             no-caps
-                            icon="save"
-                            label="Save"
+                            icon="ios_share"
+                            label="Export"
+                            title="Export image"
                             :disable="busy || !imageContext.canSave"
                             @click="$emit('saveImage')" />
                         <q-btn
@@ -881,7 +881,7 @@ defineEmits<{
 
     openWorkspace: [];
 
-    closeWorkspace: [];
+    saveWorkspace: [];
 
     openImage: [];
 

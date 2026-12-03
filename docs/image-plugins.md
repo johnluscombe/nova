@@ -871,7 +871,7 @@ The prerelease SDK provides `context.products.allocate(filename)`. It allocates 
 absolute destination under Nova's application-data `generated-products` cache
 without showing a dialog. Write the product, then return its path in
 `outputFiles`; omit `message` to open the window without a completion popup.
-The normal Image Save command can later export a copy to a chosen location.
+The normal Image Export command can later export a copy to a chosen location.
 Failed and unused allocations are removed after the action. Successful working
 products persist across launches because saved workspaces can reference them,
 including after the original window closes.

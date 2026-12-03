@@ -1,6 +1,6 @@
 # Scaling, colors, crops, and export
 
-Adjust the display, create a cropped product, and save an image.
+Adjust the display, create a cropped product, and export an image.
 
 ## Scaling and color scale
 
@@ -22,12 +22,12 @@ A crop creates a separate file and keeps the original source intact. Source-capa
 2. Drag a rectangle over the image. Adjust the selection before confirming it.
 3. Confirm the crop to create another image window, or cancel to leave the source as it was.
 
-## Save an image
+## Export an image
 
-Available formats depend on the source and reader. Visual raster exports apply the selected display scaling and color mapping. Native scientific saves preserve scientific data rather than baking a display palette into source samples. Saving an image does not replace workspace autosaving.
+Available formats depend on the source and reader. Visual raster exports apply the selected display scaling and color mapping. Native scientific saves preserve scientific data rather than baking a display palette into source samples. Exporting an image does not replace saving the workspace.
 
 1. Activate the image to export.
-2. Choose Home → Image → Save.
+2. Choose Home → Image → Export.
 3. Choose an offered output format and destination. Confirm any overwrite prompt.
 
 ## Ordinary image editing
@@ -42,7 +42,7 @@ size. Axes and Slice are reserved for scientific/numerical imagery.
 reflects it. Each edit updates the current window and leaves the original file intact.
 Raster edits use full-resolution pixels and produce lossless PNGs; SVG edits
 remain vector SVGs. Edited images persist with the workspace and can be exported
-using **Home → Image → Save**. Crop is also available. Statistics, Color Scale, Attach Metadata, and polygon tools are reserved for scientific/numerical imagery.
+using **Home → Image → Export**. Crop is also available. Statistics, Color Scale, Attach Metadata, and polygon tools are reserved for scientific/numerical imagery.
 
 The Metadata panel includes format, image type, MIME type, file size, and dimensions
 for standard images. All image families also show readable file sizes (kB, MB, GB,
@@ -75,7 +75,7 @@ You can switch tools and combine adjustments in one session. The checkerboard
 shows transparency. **Reset All** restores the current source; **Cancel** leaves
 the image unchanged. **Apply** updates the same window and keeps its display name,
 zoom, and link membership. The original file remains untouched. Applied changes
-persist with the workspace and export through **Home → Image → Save**.
+persist with the workspace and export through **Home → Image → Export**.
 
 Adjustments produce a lossless PNG, including when the source is JPEG or SVG.
 SVGs rasterize at their intrinsic rendered size (or the chosen resized dimensions);

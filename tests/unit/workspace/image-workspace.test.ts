@@ -136,10 +136,10 @@ test("new widgets use preferred sizes without resizing existing or restored wind
 test("panels follow image readiness and closing a widget ignores late completion", async () => {
     const api = workspace();
 
-    expect(wrapper.text()).toContain("Create or open a workspace");
+    expect(wrapper.text()).toContain("Add images to get started");
     activeWorkspace.value = { name: "Test", path: "/test.nova", tables: [] };
     await nextTick();
-    expect(wrapper.text()).toContain("Open an image");
+    expect(wrapper.text()).toContain("Add images or drop files here");
 
     const id = api.add({ ...image, previewDataUrl: "" }, true);
 

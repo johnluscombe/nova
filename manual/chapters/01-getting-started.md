@@ -2,7 +2,7 @@
 
 Open your first workspace, add imagery, and find your way around Nova.
 
-![Nova workspace with a radar image, metadata, and statistics panels](../../docs/images/nova-workspace.png)
+![Nova workspace with a terrain raster, metadata, and statistics panels](../../docs/images/nova-workspace.png)
 
 _An image workspace with Metadata and Statistics open._
 
@@ -10,18 +10,18 @@ _An image workspace with Metadata and Statistics open._
 
 Nova is a desktop workspace for viewing images, inspecting source values, and analyzing radar imagery. A workspace keeps track of the images you are working with and how their windows are arranged.
 
-1. On the Home tab, choose Workspace → New. Choose a name and location for the .nova file.
+1. Launch Nova. An untitled workspace is ready immediately; there is no need to create a file first.
 2. Choose Image → Add Image and select one or more files. PNG, JPEG, and SVG are useful starting points; scientific products need the runtime described in [Scientific imagery](08-scientific-imagery.md).
 3. Click an image window to make it active. A shared Image tab appears in the ribbon.
 4. Choose Image → View → Metadata to inspect the active image. Scientific imagery also has an Analysis tab, with Statistics, Histogram, regions, slices, and measurements.
-5. Move and resize the image windows. Nova saves their layout automatically.
+5. Move and resize the image windows. Choose Home → Workspace → Save (Ctrl/Cmd+S) to select a name and location for the .nova file. Subsequent layout changes autosave.
 
 ## Find the right tool
 
 | Location                | What you can do                                             |
 | ----------------------- | ----------------------------------------------------------- |
-| Home → Workspace        | Create, open, and close workspaces.                         |
-| Home → Image            | Add images or save the active image to another file.        |
+| Home → Workspace        | Start, open, and save workspaces.                           |
+| Home → Image            | Add images or export the active image to another file.      |
 | Active image tab → View | Show metadata, axes, and pixel values.                      |
 | Active image tab → Edit | Change scaling or color scale, or crop an image.            |
 | Active image tab → Data | Attach JSON metadata or export numerical data.              |

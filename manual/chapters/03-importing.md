@@ -4,9 +4,9 @@ Import multiple files, ZIP archives, and JSON sidecars.
 
 ## Add images
 
-You can also drag files onto Nova. A dropped workspace opens first, followed by any images in the same drop. Open or create a workspace before dropping images on their own.
+You can also drag files onto Nova. A dropped workspace opens first, followed by any images in the same drop. Images dropped on their own open in the current workspace, including a fresh untitled workspace.
 
-1. Create or open a workspace.
+1. Start Nova, or choose New or Open if you want a different workspace.
 2. Choose Home → Image → Add Image. Select one or more supported images, ZIP archives, or JSON files associated with your images.
 3. Wait for each image window to finish loading. Errors are shown without discarding the other successfully opened images.
 

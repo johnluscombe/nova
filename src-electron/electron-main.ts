@@ -48,7 +48,14 @@ import { PluginProductStore } from "./plugin-products";
 import { ProcessingChains } from "./processing-chains";
 import { WorkspaceDatabase } from "./workspace-database";
 import path from "node:path";
-import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
+import {
+    mkdir,
+    readFile,
+    writeFile,
+    rename,
+    rm,
+    access
+} from "node:fs/promises";
 import type {
     WorkspaceInfo,
     RestoredImageUpdate
@@ -296,6 +303,7 @@ async function createWindow() {
 
     mainWindow.on("close", event => {
         numericalExport?.abort();
+        dataImporter.cancel();
         if (
             !closeConfirmed &&
             rendererReady &&
@@ -323,15 +331,31 @@ async function createWindow() {
         helpWindow?.destroy();
         workspace.close();
     });
-    mainWindow.webContents.ipc.handle("workspace:confirm-close", () => {
-        closeConfirmed = true;
-
-        if (quitRequested) {
-            // The save-flush close guard canceled the original app.quit().
-            // Resume quitting once all document work has finished.
-            void pending.then(() => app.quit());
-        } else {
-            mainWindow.close();
+    mainWindow.webContents.ipc.handle("workspace:confirm-close", async () => {
+        try {
+            const proceed = await documentAction(async () => {
+                if (!(await confirmWorkspaceReplacement())) {
+                    return false;
+                }
+                if (!workspace.current?.path) {
+                    await rememberWorkspace(null);
+                    await rm(recoveryPath, { force: true });
+                }
+                return true;
+            });
+            if (!proceed) {
+                quitRequested = false;
+                return;
+            }
+            closeConfirmed = true;
+            if (quitRequested) {
+                void pending.then(() => app.quit());
+            } else {
+                mainWindow.close();
+            }
+        } catch (cause) {
+            quitRequested = false;
+            throw cause;
         }
     });
 
@@ -352,18 +376,99 @@ async function createWindow() {
     }
 
     const preferencesPath = path.join(app.getPath("userData"), "session.json");
+    const recoveryPath = path.join(
+        app.getPath("userData"),
+        "untitled-workspace.nova"
+    );
+    let documentId = randomUUID();
 
     /**
      * Atomically persist the last workspace path used for session
      * restoration.
      */
-    async function rememberWorkspace(filePath: string | null) {
+    async function rememberWorkspace(
+        filePath: string | null,
+        untitled = false
+    ) {
         await writeFile(
             `${preferencesPath}.tmp`,
-            JSON.stringify({ lastWorkspace: filePath }),
+            JSON.stringify({ lastWorkspace: filePath, untitled }),
             "utf8"
         );
         await rename(`${preferencesPath}.tmp`, preferencesPath);
+    }
+
+    /** Start a recoverable working document without asking for a filename. */
+    async function newUntitledWorkspace(): Promise<WorkspaceInfo> {
+        const created = await workspace.createUntitled(recoveryPath);
+        documentId = randomUUID();
+        await rememberWorkspace(null, true);
+        return restoreWorkspace(created);
+    }
+
+    /** Assign a permanent filename on first save, then use that file for subsequent saves. */
+    async function saveCurrentWorkspace(): Promise<WorkspaceInfo | null> {
+        const current = workspace.current;
+        if (!current) {
+            return null;
+        }
+        let filePath = current.path;
+        if (!filePath) {
+            const result = await dialog.showSaveDialog(mainWindow, {
+                title: "Save Workspace",
+                defaultPath: "Untitled.nova",
+                filters: [{ name: "Nova workspace", extensions: ["nova"] }]
+            });
+            if (result.canceled || !result.filePath) {
+                return null;
+            }
+            filePath = path.extname(result.filePath)
+                ? result.filePath
+                : `${result.filePath}.nova`;
+        }
+        const destination = path.resolve(filePath);
+        const reserved = path.resolve(recoveryPath);
+        if (
+            process.platform === "win32"
+                ? destination.toLowerCase() === reserved.toLowerCase()
+                : destination === reserved
+        ) {
+            throw new Error(
+                "Choose a workspace file outside Nova's recovery location."
+            );
+        }
+        const saved = { ...(await workspace.save(filePath)), documentId };
+        mainWindow.webContents.send("workspace:identity", saved);
+        await rememberWorkspace(filePath);
+        if (path.resolve(filePath) !== path.resolve(recoveryPath)) {
+            await rm(recoveryPath, { force: true });
+        }
+        return saved;
+    }
+
+    /** Protect populated untitled work before New, Open, Close, or application exit. */
+    async function confirmWorkspaceReplacement(): Promise<boolean> {
+        if (
+            !workspace.current ||
+            workspace.current.path ||
+            !workspace.readWorkspace().length
+        ) {
+            return true;
+        }
+        const { response } = await dialog.showMessageBox(mainWindow, {
+            type: "question",
+            title: "Unsaved workspace",
+            message: "Save this workspace before continuing?",
+            detail: "Your images and layout have not been saved to a workspace file.",
+            buttons: ["Save Workspace", "Discard", "Cancel"],
+            defaultId: 0,
+            cancelId: 2,
+            noLink: true
+        });
+        if (response === 0) {
+            return !!(await saveCurrentWorkspace());
+        }
+        return response === 1;
     }
 
     /**
@@ -373,6 +478,7 @@ async function createWindow() {
     function restoreWorkspace(info: WorkspaceInfo): WorkspaceInfo {
         return {
             ...info,
+            documentId,
             workspace: workspace.readWorkspace().map(saved => ({
                 ...saved,
                 loading: true,
@@ -465,80 +571,102 @@ async function createWindow() {
     );
     mainWindow.webContents.ipc.handle(
         "workspace:save",
-        (_event, filePath: string, windows: unknown) =>
+        (
+            _event,
+            filePath: string | null,
+            windows: unknown,
+            requestedId?: string
+        ) =>
             documentAction(async () => {
-                if (workspace.current?.path !== filePath) {
+                if (
+                    workspace.current?.path !== filePath ||
+                    (requestedId !== undefined && requestedId !== documentId)
+                ) {
                     throw new Error(
                         "The workspace has changed; workspace was not saved."
                     );
                 }
 
                 await workspace.saveWorkspace(windows);
+                if (!workspace.current?.path) {
+                    await workspace.saveCopy(recoveryPath);
+                }
+            })
+    );
+    mainWindow.webContents.ipc.handle(
+        "workspace:save-file",
+        (_event, requestedId?: string) =>
+            documentAction(async () => {
+                if (requestedId !== undefined && requestedId !== documentId) {
+                    throw new Error(
+                        "The workspace has changed; workspace was not saved."
+                    );
+                }
+                return saveCurrentWorkspace();
             })
     );
     mainWindow.webContents.ipc.handle("workspace:restore-last", () =>
         documentAction(async () => {
             rendererReady = true;
-
             if (workspace.current) {
                 return restoreWorkspace(workspace.current);
             }
-
-            let lastWorkspace: unknown;
-
+            let session: { lastWorkspace?: unknown; untitled?: unknown };
             try {
-                lastWorkspace = JSON.parse(
-                    await readFile(preferencesPath, "utf8")
-                ).lastWorkspace;
+                session = JSON.parse(await readFile(preferencesPath, "utf8"));
             } catch (cause) {
                 if ((cause as NodeJS.ErrnoException).code === "ENOENT") {
-                    return null;
+                    return newUntitledWorkspace();
                 }
-
                 throw new Error(
                     "Unable to read the previous application session."
                 );
             }
-
-            if (typeof lastWorkspace !== "string" || !lastWorkspace) {
-                return null;
+            if (session.untitled === true) {
+                try {
+                    await access(recoveryPath);
+                } catch (cause) {
+                    if ((cause as NodeJS.ErrnoException).code === "ENOENT") {
+                        return newUntitledWorkspace();
+                    }
+                    throw cause;
+                }
+                try {
+                    const restored = await workspace.open(recoveryPath, true);
+                    documentId = randomUUID();
+                    return restoreWorkspace(restored);
+                } catch (cause) {
+                    // Keep a damaged recovery available for manual recovery instead of overwriting it with New.
+                    const preserved = `${recoveryPath}.unreadable-${Date.now()}`;
+                    await rename(recoveryPath, preserved);
+                    throw new Error(
+                        `Unable to recover the untitled workspace. A copy was preserved at ${preserved}: ${cause instanceof Error ? cause.message : String(cause)}`
+                    );
+                }
             }
-
+            if (
+                typeof session.lastWorkspace !== "string" ||
+                !session.lastWorkspace
+            ) {
+                return newUntitledWorkspace();
+            }
             try {
-                return restoreWorkspace(await workspace.open(lastWorkspace));
+                const restored = await workspace.open(session.lastWorkspace);
+                documentId = randomUUID();
+                return restoreWorkspace(restored);
             } catch (cause) {
-                workspace.close();
-
                 throw new Error(
-                    `Unable to reopen ${lastWorkspace}: ${cause instanceof Error ? cause.message : String(cause)}`
+                    `Unable to reopen ${session.lastWorkspace}: ${cause instanceof Error ? cause.message : String(cause)}`
                 );
             }
         })
     );
     mainWindow.webContents.ipc.handle("workspace:new", () =>
-        documentAction(async () => {
-            const result = await dialog.showSaveDialog(mainWindow, {
-                title: "New workspace",
-                defaultPath: "Untitled.nova",
-                filters: [{ name: "Nova workspace", extensions: ["nova"] }]
-            });
-
-            if (result.canceled || !result.filePath) {
-                return null;
-            }
-
-            let filePath = result.filePath;
-
-            if (!path.extname(filePath)) {
-                filePath += ".nova";
-            }
-
-            const created = await workspace.createFile(filePath);
-
-            await rememberWorkspace(filePath);
-
-            return restoreWorkspace(created);
-        })
+        documentAction(async () =>
+            (await confirmWorkspaceReplacement())
+                ? newUntitledWorkspace()
+                : null
+        )
     );
     mainWindow.webContents.ipc.handle(
         "image:plugins",
@@ -625,7 +753,9 @@ async function createWindow() {
                         pluginId,
                         actionId,
                         {
-                            workspacePath: workspace.current?.path ?? null,
+                            workspacePath: workspace.current
+                                ? (workspace.current.path ?? recoveryPath)
+                                : null,
                             activeImage: activeImage ?? null,
                             operation: { signal: controller.signal, report },
                             products: {
@@ -895,8 +1025,8 @@ async function createWindow() {
                                 mainWindow,
                                 {
                                     title: videoFormat(filePath)
-                                        ? "Save Video"
-                                        : "Save Image",
+                                        ? "Export Video"
+                                        : "Export Image",
                                     defaultPath: pairedSource
                                         ? path.join(
                                               path.dirname(originalSource),
@@ -957,7 +1087,7 @@ async function createWindow() {
                         async (source, output) => {
                             if (videoFormat(source)) {
                                 throw new Error(
-                                    "Video Save preserves the original container. Use Capture Frame to export a PNG; video conversion is not supported."
+                                    "Video export preserves the original container. Use Capture Frame to export a PNG; video conversion is not supported."
                                 );
                             }
                             const extension = path
@@ -1580,8 +1710,11 @@ async function createWindow() {
                     return null;
                 }
 
+                if (!(await confirmWorkspaceReplacement())) {
+                    return null;
+                }
                 const opened = await workspace.open(filePath);
-
+                documentId = randomUUID();
                 await rememberWorkspace(filePath);
 
                 return restoreWorkspace(opened);
@@ -1592,13 +1725,6 @@ async function createWindow() {
         (_event, table: string, offset: number) =>
             workspace.readTable(table, offset)
     );
-    mainWindow.webContents.ipc.handle("workspace:close", () =>
-        documentAction(async () => {
-            await rememberWorkspace(null);
-            workspace.close();
-        })
-    );
-
     if (import.meta.env.QUASAR_DEV) {
         await mainWindow.loadURL(import.meta.env.QUASAR_APP_URL);
     } else {

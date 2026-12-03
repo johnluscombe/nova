@@ -6,6 +6,9 @@ import type { RestoredImageWindow, SavedImageWindow } from "./workspace";
  * SQLite workspace.
  */
 export interface WorkspaceInfo {
+    /** Runtime identity used to reject saves from a replaced untitled workspace. */
+    documentId?: string;
+
     name: string;
 
     /** Native SQLite file path; null when no persistent path is available. */
@@ -55,15 +58,24 @@ export interface WorkspaceAPI {
     ): Promise<void>;
 
     /**
-     * Restore the last remembered workspace when its file remains
-     * available.
+     * Restore saved or untitled work, or start a fresh untitled workspace.
      */
     restoreLast(): Promise<WorkspaceInfo | null>;
 
     /**
-     * Persist validated image window state to the named workspace file.
+     * Persist validated window state to its saved file or private recovery copy.
      */
-    saveWorkspace(path: string, windows: SavedImageWindow[]): Promise<void>;
+    saveWorkspace(
+        path: string | null,
+        windows: SavedImageWindow[],
+        documentId?: string
+    ): Promise<void>;
+
+    /** Save the current workspace, choosing a permanent location on its first save. */
+    save(documentId?: string): Promise<WorkspaceInfo | null>;
+
+    /** Track filename changes caused by saving from a native close/replacement prompt. */
+    onIdentityChanged(callback: (info: WorkspaceInfo) => void): () => void;
 
     /**
      * Subscribe to native close requests that require a workspace save;
@@ -78,8 +90,7 @@ export interface WorkspaceAPI {
     confirmClose(): Promise<void>;
 
     /**
-     * Choose a destination and create a workspace, returning null if the
-     * picker is canceled.
+     * Start an untitled workspace after confirming any unsaved work.
      */
     create(): Promise<WorkspaceInfo | null>;
 
@@ -93,12 +104,6 @@ export interface WorkspaceAPI {
      * offset.
      */
     readTable(table: string, offset: number): Promise<WorkspaceRows>;
-
-    /**
-     * Close the active workspace after pending document operations have
-     * finished.
-     */
-    close(): Promise<void>;
 }
 
 declare global {

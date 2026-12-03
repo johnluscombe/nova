@@ -1,3 +1,4 @@
+import type { WorkspaceInfo } from "../src/types/workspace-document";
 import type { PluginActionProgress } from "@nova/plugin-sdk";
 import type { RibbonActionImage } from "@nova/plugin-sdk";
 import type { ImageImportUpdate } from "../src/types/image-import";
@@ -334,8 +335,19 @@ contextBridge.exposeInMainWorld("workspace", {
         }
     },
     restoreLast: () => ipcRenderer.invoke("workspace:restore-last"),
-    saveWorkspace: (path: string, windows: SavedImageWindow[]) =>
-        ipcRenderer.invoke("workspace:save", path, windows),
+    saveWorkspace: (
+        path: string | null,
+        windows: SavedImageWindow[],
+        documentId?: string
+    ) => ipcRenderer.invoke("workspace:save", path, windows, documentId),
+    save: (documentId?: string) =>
+        ipcRenderer.invoke("workspace:save-file", documentId),
+    onIdentityChanged: (callback: (info: WorkspaceInfo) => void) => {
+        const listener = (_event: unknown, info: WorkspaceInfo) =>
+            callback(info);
+        ipcRenderer.on("workspace:identity", listener);
+        return () => ipcRenderer.removeListener("workspace:identity", listener);
+    },
     onFlushRequested: (callback: () => void) => {
         /**
          * Forward an IPC event payload to the renderer callback registered
@@ -351,6 +363,5 @@ contextBridge.exposeInMainWorld("workspace", {
     create: () => ipcRenderer.invoke("workspace:new"),
     open: (filePath?: string) => ipcRenderer.invoke("workspace:open", filePath),
     readTable: (table: string, offset: number) =>
-        ipcRenderer.invoke("workspace:read", table, offset),
-    close: () => ipcRenderer.invoke("workspace:close")
+        ipcRenderer.invoke("workspace:read", table, offset)
 });

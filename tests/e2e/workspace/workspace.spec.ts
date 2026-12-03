@@ -19,7 +19,7 @@ test("creates a workspace, opens a raster widget, and shows metadata", async ({
     await expect(page.getByRole("tab", { name: /^Image$/ })).toHaveCount(0);
     await expect(
         ribbon.getByRole("button", { name: "Add Image", exact: true })
-    ).toBeDisabled();
+    ).toBeEnabled();
 
     const workspacePath = path.join(profile, "test.nova");
 
@@ -27,6 +27,7 @@ test("creates a workspace, opens a raster widget, and shows metadata", async ({
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, workspacePath);
     await clickRibbon(page, "New");
+    await clickRibbon(page, "Save");
 
     await expect(
         ribbon.getByRole("button", { name: "Add Image", exact: true })
@@ -129,7 +130,7 @@ test("JPEG editor tools remain available after workspace restore", async ({
     ).toHaveAttribute("aria-pressed", "true");
 
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 

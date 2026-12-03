@@ -183,7 +183,7 @@ for (const [extension, mime] of [
         await application.evaluate(({ dialog }, filePath) => {
             dialog.showSaveDialog = async () => ({ canceled: false, filePath });
         }, output);
-        await clickRibbon(page, "Save");
+        await clickRibbon(page, "Export");
         await expect
             .poll(async () =>
                 (await readFile(output).catch(() => Buffer.alloc(0))).equals(
@@ -192,7 +192,7 @@ for (const [extension, mime] of [
             )
             .toBe(true);
         // Reopen from disk to verify persistence beyond the current widget state.
-        await clickRibbon(page, "Close");
+        await clickRibbon(page, "New");
         await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
 

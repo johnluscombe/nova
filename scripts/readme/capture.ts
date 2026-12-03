@@ -58,6 +58,7 @@ try {
         path.join(profile, "Terrain study.nova")
     );
     await clickRibbon(page, "New");
+    await clickRibbon(page, "Save");
 
     /** Load a real source using the application's normal Add Image flow. */
     async function openImage(name: string) {
@@ -117,6 +118,7 @@ try {
     await expect(
         terrain.getByRole("region", { name: "Image statistics" })
     ).toBeVisible({ timeout: 30000 });
+    await page.getByRole("tab", { name: "Home", exact: true }).click();
     await capture("nova-workspace.png");
 
     // Compare two real windows with linked navigation and synchronized slice previews.

@@ -189,7 +189,7 @@ test("Home arrangements prefer linked pairs, support tile/cascade/restore and pe
         .poll(() => relative(first, canvas))
         .toEqual({ x: 0.5, y: 0, width: 0.5, height: 1 });
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 

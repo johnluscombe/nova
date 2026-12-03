@@ -95,12 +95,14 @@ profile's plugin directory. Build your own integration with the
 
 ## Pick up where you left off
 
-Create a workspace, then add files through the ribbon, drag and drop, multi-file
-selection, or ZIP import. Nova saves the workspace as you work and restores the
-last workspace on startup. Original source files remain separate from the
+Start adding files immediately through the ribbon, drag and drop, multi-file
+selection, or ZIP import. Nova starts with an untitled workspace. Choose **Workspace → Save** (Ctrl/Cmd+S) when you want to give it a name and location; subsequent
+changes autosave. Untitled work also has a private recovery copy for session
+restoration. Before replacing or closing populated untitled work, Nova offers
+Save Workspace, Discard, or Cancel. Original source files remain separate from the
 workspace; keep them available when reopening it.
 
-Numerical export preserves selected source quantities in CSV or NPZ. Image Save
+Numerical export preserves selected source quantities in CSV or NPZ. Image Export
 exports a display image or preserves the native container where supported.
 These are distinct workflows: choose the one that fits the next step in your
 analysis. See the bundled manual for format-specific behavior and limitations.

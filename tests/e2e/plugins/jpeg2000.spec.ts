@@ -37,7 +37,7 @@ for (const name of ["rgb.jp2", "georeferenced-uint16.jp2", "raw.j2k"]) {
         await application.evaluate(({ dialog }, filePath) => {
             dialog.showSaveDialog = async () => ({ canceled: false, filePath });
         }, saved);
-        await clickRibbon(page, "Save");
+        await clickRibbon(page, "Export");
         await expect.poll(() => existsSync(saved)).toBe(true);
         expect(await readFile(saved)).toEqual(await readFile(source));
 
@@ -49,7 +49,7 @@ for (const name of ["rgb.jp2", "georeferenced-uint16.jp2", "raw.j2k"]) {
                     filePath
                 });
             }, output);
-            await clickRibbon(page, "Save");
+            await clickRibbon(page, "Export");
             await expect.poll(() => existsSync(output)).toBe(true);
             const pixel = await application.evaluate(
                 ({ nativeImage }, filePath) => [
@@ -106,7 +106,7 @@ for (const name of ["rgb.jp2", "georeferenced-uint16.jp2", "raw.j2k"]) {
             }
         }
 
-        await clickRibbon(page, "Close");
+        await clickRibbon(page, "New");
         await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
         await expect(preview).toBeVisible();

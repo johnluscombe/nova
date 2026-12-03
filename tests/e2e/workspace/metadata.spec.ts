@@ -91,7 +91,7 @@ test("multi-select shares JSON axes and late attachments persist with the worksp
         beta.getByRole("region", { name: "Attached JSON metadata" })
     ).toContainText("Attached later");
 
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await rm(extra);
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
@@ -198,7 +198,7 @@ test("JSON axis override is explicit, updates existing slices and persists", asy
     ).toBeVisible();
 
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
@@ -260,7 +260,7 @@ test("ZIP images and JSON axes restore independently of the original archive", a
         source.getByRole("img", { name: "X axis: Easting (m)", exact: true })
     ).toBeVisible();
 
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await rm(archive);
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");

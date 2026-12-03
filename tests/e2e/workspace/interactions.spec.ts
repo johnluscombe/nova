@@ -213,7 +213,7 @@ test("reopens saved widgets, preserves geometry and reports missing image refere
 
     const bounds = await widget.boundingBox();
 
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
 
     await expect(widget).toHaveCount(0);
 
@@ -223,7 +223,7 @@ test("reopens saved widgets, preserves geometry and reports missing image refere
     await expect(widget.getByRole("img")).toBeVisible();
     expect((await widget.boundingBox())!.x).toBe(bounds!.x);
 
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await rm(file);
     await clickRibbon(page, "Open");
 
@@ -403,7 +403,7 @@ test("restores the last session on renderer startup", async ({
     ).toBeEnabled();
 });
 
-test("reports workspace creation and close failures without discarding the document", async ({
+test("reports workspace save and new-workspace failures without discarding the document", async ({
     application,
     profile
 }) => {
@@ -417,6 +417,7 @@ test("reports workspace creation and close failures without discarding the docum
         path.join(profile, "missing", "invalid.nova")
     );
     await clickRibbon(page, "New");
+    await clickRibbon(page, "Save");
 
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(
@@ -426,14 +427,14 @@ test("reports workspace creation and close failures without discarding the docum
     await application.evaluate(({ BrowserWindow }) => {
         const ipc = BrowserWindow.getAllWindows()[0]!.webContents.ipc;
 
-        ipc.removeHandler("workspace:close");
-        ipc.handle("workspace:close", () => {
-            throw new Error("Close failed");
+        ipc.removeHandler("workspace:new");
+        ipc.handle("workspace:new", () => {
+            throw new Error("New workspace failed");
         });
     });
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
 
-    await expect(page.getByRole("alert")).toContainText("Close failed");
+    await expect(page.getByRole("alert")).toContainText("New workspace failed");
     await expect(
         page.getByRole("button", { name: "Add Image", exact: true })
     ).toBeEnabled();
@@ -463,7 +464,7 @@ test("surfaces autosave errors and prevents switching away from unsaved work", a
 
     await expect(page.getByRole("alert")).toContainText("Disk full");
 
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
 
     await expect(
         page.getByRole("article", { name: "unsaved.test", exact: true })
@@ -776,15 +777,15 @@ test("dropping native files opens a workspace and images without an open dialog"
     const page = await application.firstWindow();
     const workspacePath = await createWorkspace(application, page, profile);
 
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
 
-    // A synthetic drop has no actionability wait; finish the asynchronous close first.
+    // A synthetic drop has no actionability wait; finish the asynchronous reset first.
     await expect(
         page.getByRole("button", { name: "New", exact: true })
     ).toBeEnabled();
     await expect(
-        page.getByRole("button", { name: "Close", exact: true })
-    ).toBeDisabled();
+        page.getByRole("button", { name: "Add Image", exact: true })
+    ).toBeEnabled();
 
     const imagePath = path.join(profile, "dropped.test");
 
@@ -823,4 +824,19 @@ test("dropping native files opens a workspace and images without an open dialog"
     await expect(
         page.getByRole("img", { name: "dropped.test", exact: true })
     ).toBeVisible();
+});
+
+test("plugin workspace actions are available before the first Save Workspace", async ({
+    application
+}) => {
+    const page = await application.firstWindow();
+    await expect(
+        page.getByRole("button", { name: "Add Image", exact: true })
+    ).toBeEnabled();
+    await clickRibbon(page, "Inspect");
+    await expect(
+        page.getByText(/Inspected .*untitled-workspace\.nova/)
+    ).toBeVisible();
+    await page.getByRole("button", { name: "OK", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveCount(0);
 });

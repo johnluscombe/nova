@@ -16,7 +16,7 @@
             :scaling-state="scalingState"
             @new-workspace="newWorkspace"
             @open-workspace="openWorkspace()"
-            @close-workspace="closeWorkspace"
+            @save-workspace="saveWorkspace"
             @open-image="openImage()"
             @color-scale="workspace?.openColorScale()"
             @save-image="workspace?.saveImage()"
@@ -383,19 +383,25 @@ async function loadPlugins() {
 let saves: Promise<void> = Promise.resolve();
 let saveFailure: unknown;
 let stopFlushListener: (() => void) | undefined;
+let stopIdentityListener: (() => void) | undefined;
+let closing = false;
 
 /**
  * Send the latest window layout for persistence and track pending save failures.
  */
 function saveLayout(windows: SavedImageWindow[]) {
-    const filePath = workspaceDocument.value?.path;
+    const document = workspaceDocument.value;
 
-    if (!filePath) {
+    if (!document) {
         return;
     }
 
     // Send immediately; Electron serializes and finishes pending writes before closing.
-    const request = window.workspace.saveWorkspace(filePath, windows);
+    const request = window.workspace.saveWorkspace(
+        document.path,
+        windows,
+        document.documentId
+    );
 
     saves = Promise.all([saves, request])
         .then(() => {
@@ -427,11 +433,21 @@ async function flushLayout() {
 }
 
 onMounted(async () => {
+    stopIdentityListener = window.workspace?.onIdentityChanged?.(info => {
+        workspaceDocument.value = info;
+    });
     stopFlushListener = window.workspace?.onFlushRequested(() => {
+        if (closing) {
+            return;
+        }
+        closing = true;
         void flushLayout()
             .then(() => window.workspace.confirmClose())
             .catch(cause => {
                 error.value = `Unable to save before closing: ${cause instanceof Error ? cause.message : String(cause)}`;
+            })
+            .finally(() => {
+                closing = false;
             });
     });
     await loadPlugins();
@@ -453,11 +469,24 @@ onMounted(async () => {
             cause instanceof Error
                 ? cause.message
                 : "Unable to restore workspace.";
+        if (!workspaceDocument.value) {
+            try {
+                const fresh = await window.workspace.create();
+                if (fresh) {
+                    await showWorkspace(fresh);
+                }
+            } catch (fallback) {
+                error.value += `\nUnable to start an untitled workspace: ${fallback instanceof Error ? fallback.message : String(fallback)}`;
+            }
+        }
     } finally {
         busy.value = false;
     }
 });
-onBeforeUnmount(() => stopFlushListener?.());
+onBeforeUnmount(() => {
+    stopFlushListener?.();
+    stopIdentityListener?.();
+});
 
 /**
  * Advertise copy semantics for supported native file drops when document
@@ -501,7 +530,9 @@ async function dropFiles(event: DragEvent) {
         }
 
         if (workspaces[0]) {
-            await openWorkspace(workspaces[0]);
+            if (!(await openWorkspace(workspaces[0]))) {
+                return;
+            }
         }
 
         if (error.value) {
@@ -622,8 +653,7 @@ async function showWorkspace(opened: WorkspaceInfo) {
 }
 
 /**
- * Flush the current layout, choose a destination, and create a new
- * workspace.
+ * Flush the current layout and request a fresh untitled workspace.
  */
 async function newWorkspace() {
     busy.value = true;
@@ -669,41 +699,60 @@ async function openWorkspace(filePath?: string) {
 
         if (opened) {
             await showWorkspace(opened);
+            return true;
         }
+        return false;
     } catch (cause) {
         error.value =
             cause instanceof Error
                 ? cause.message
                 : "Unable to open workspace.";
+        return false;
     } finally {
         busy.value = false;
     }
 }
 
-/**
- * Save pending window state before closing the document and clearing the
- * workspace.
- */
-async function closeWorkspace() {
+/** Save the current layout to a selected workspace file, preserving all open windows. */
+async function saveWorkspace() {
+    if (busy.value || !workspaceDocument.value) {
+        return;
+    }
     busy.value = true;
-
+    error.value = "";
     try {
         await flushLayout();
-        await window.workspace.close();
-        workspaceDocument.value = null;
-        processingChain.value = null;
-        processingChainOpen.value = false;
-        workspaceSession.value++;
-        error.value = "";
+        const saved = await window.workspace.save(
+            workspaceDocument.value.documentId
+        );
+        if (saved) {
+            workspaceDocument.value = saved;
+        }
     } catch (cause) {
         error.value =
             cause instanceof Error
                 ? cause.message
-                : "Unable to close workspace.";
+                : "Unable to save workspace.";
     } finally {
         busy.value = false;
     }
 }
+
+/** Save Workspace uses the standard document shortcut without triggering image Save. */
+function saveWorkspaceKey(event: KeyboardEvent) {
+    if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "s" &&
+        !document.querySelector(".q-dialog")
+    ) {
+        event.preventDefault();
+        void saveWorkspace();
+    }
+}
+onMounted(() => window.addEventListener("keydown", saveWorkspaceKey));
+onBeforeUnmount(() => window.removeEventListener("keydown", saveWorkspaceKey));
 </script>
 
 <style scoped>

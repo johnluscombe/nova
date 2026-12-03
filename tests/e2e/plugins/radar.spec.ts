@@ -91,7 +91,7 @@ file.with_suffix('.hdr').unlink()`,
     ).toMatchObject({ value: null });
 
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
@@ -108,7 +108,7 @@ file.with_suffix('.hdr').unlink()`,
     await application.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, output);
-    await clickRibbon(page, "Save");
+    await clickRibbon(page, "Export");
 
     await expect.poll(() => existsSync(output)).toBe(true);
 });
@@ -242,7 +242,7 @@ with rasterio.open(sys.argv[1],'w',driver='GTiff',width=8,height=4,count=2,dtype
     ).toContainText("317");
 
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 
@@ -416,7 +416,7 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
     await application.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, exported);
-    await clickRibbon(page, "Save");
+    await clickRibbon(page, "Export");
 
     await expect.poll(() => existsSync(exported)).toBe(true);
     expect(
@@ -457,11 +457,11 @@ Image.new('RGB',(8,4),(255,0,0)).save(sys.argv[2])`,
         })
     ).toEqual([255, 0, 0, 255]);
 
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
 
     await expect(
         page.getByRole("button", { name: "Add Image", exact: true })
-    ).toBeDisabled();
+    ).toBeEnabled();
 
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");

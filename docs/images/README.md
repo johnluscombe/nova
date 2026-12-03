@@ -14,7 +14,8 @@ npm run docs:screenshots
 The command builds the application, creates a temporary isolated profile, and
 uses Playwright to operate Nova's normal controls. It captures:
 
-- `nova-workspace.png`: source inspection, axes, metadata, and percentiles.
+- `nova-workspace.png`: Home ribbon with Workspace Save and Image Export, plus
+  source inspection, axes, metadata, and percentiles.
 - `nova-linked-analysis.png`: linked color/grayscale views with slice previews.
 - `nova-data-import.png`: a MATLAB array preview in Data Import.
 - `nova-image-editor.png`: an image editor preview with a drawn annotation.

@@ -295,3 +295,47 @@ test("workspace operations require an open persisted workspace", async () => {
     await assert.rejects(workspace.saveWorkspace([]), /Open a workspace first/);
     workspace.close();
 });
+
+test("untitled layouts survive recovery copies without acquiring a permanent filename", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "nova-untitled-"));
+    const recovery = path.join(directory, "recovery.nova");
+    const permanent = path.join(directory, "study.nova");
+    const workspace = new WorkspaceDatabase();
+    const windows = [
+        {
+            id: 1,
+            path: "/image.png",
+            pluginId: "nova.raster",
+            rect: { x: 10, y: 20, width: 400, height: 300 },
+            minimized: false,
+            maximized: false,
+            z: 1
+        }
+    ];
+    try {
+        await workspace.createUntitled(recovery);
+        await workspace.saveWorkspace(windows);
+        await workspace.saveCopy(recovery);
+        assert.equal(workspace.current?.path, null);
+        workspace.close();
+        await workspace.open(recovery, true);
+        assert.equal(workspace.current?.name, "Untitled workspace");
+        assert.equal(workspace.current?.path, null);
+        assert.deepEqual(workspace.readWorkspace(), windows);
+        await assert.rejects(
+            workspace.createUntitled(
+                path.join(directory, "missing", "recovery.nova")
+            )
+        );
+        assert.deepEqual(workspace.readWorkspace(), windows);
+        await workspace.save(permanent);
+        assert.equal(workspace.current?.path, permanent);
+        await workspace.saveWorkspace([]);
+        workspace.close();
+        await workspace.open(permanent);
+        assert.deepEqual(workspace.readWorkspace(), []);
+    } finally {
+        workspace.close();
+        rmSync(directory, { recursive: true, force: true });
+    }
+});

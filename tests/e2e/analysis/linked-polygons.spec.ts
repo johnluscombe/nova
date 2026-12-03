@@ -169,7 +169,7 @@ test("linked polygon drafts, saved selections and comparison statistics follow r
     await expect(second.locator(".closed-polygon")).toBeVisible();
 
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 

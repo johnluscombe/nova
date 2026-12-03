@@ -27,7 +27,7 @@ Adjust includes brightness, contrast, saturation, opacity, and color effects.
 Undo/Redo restores these viewing edits, including Ctrl/Cmd+Z and
 Ctrl/Cmd+Shift+Z (or Ctrl+Y). Display settings and zoom persist in workspaces.
 
-**Home → Image → Save** copies the original video in its existing format.
+**Home → Image → Export** copies the original video in its existing format.
 Transcoding and changing containers are not supported. **Tools → Capture Frame**
 pauses playback and opens an adjusted full-frame PNG with its source time in the
 title. Zoom/pan are excluded. The captured image supports drawing, erasing, crop,

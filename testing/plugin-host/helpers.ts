@@ -20,6 +20,10 @@ export async function createWorkspace(
     await expect(
         page.getByRole("button", { name: "Add Image", exact: true })
     ).toBeEnabled();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(
+        page.getByText("test.nova - Nova", { exact: true })
+    ).toBeVisible();
 
     return file;
 }

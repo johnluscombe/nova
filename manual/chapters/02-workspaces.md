@@ -2,11 +2,11 @@
 
 Understand automatic saving, session restoration, and source file references.
 
-## Create, open, and close
+## New, Open, and Save
 
-Choose Home → Workspace → New to create a .nova file, or Open to load an existing one. Nova uses a SQLite workspace file to store workspace state. Close closes the workspace; it does not delete it.
+Nova starts with an untitled workspace, ready for images and data. Choose Home → Workspace → Save (Ctrl/Cmd+S) to give the current workspace a name and location. Save uses that same .nova file afterward. New starts another empty untitled workspace without deleting the previous saved file; Open loads an existing .nova file.
 
-Nova normally restores the last workspace at startup. Explicitly closing a workspace clears that startup preference. You can also drop a .nova file onto Nova to open it.
+Nova normally restores the last workspace at startup. Untitled layouts are kept in a private recovery copy in Nova’s application-data directory, separate from files you save explicitly. Before closing or replacing a populated untitled workspace, Nova offers Save Workspace, Discard, or Cancel. Cancelling the save picker also keeps the existing work open. Discarding on application exit clears recovery so that discarded work does not reappear. You can also drop a .nova file onto Nova to open it.
 
 > **Keep in mind**
 >
@@ -16,7 +16,7 @@ Nova normally restores the last workspace at startup. Explicitly closing a works
 
 Slice graphs and unfinished polygon drafts are temporary. Region statistics are recalculated from the source when restored. Application preferences, such as theme and default window size, are saved separately through Settings.
 
-There is no separate Save Workspace button: workspace changes autosave. Home → Image → Save exports the active image and is a different operation. If Nova reports an autosave error, resolve it before changing workspaces or exiting.
+After the first workspace save, workspace changes autosave to your chosen file. Home → Image → Export exports the active image and is a different operation. If Nova reports an autosave error, resolve it before changing workspaces or exiting.
 
 - Image file and reader references, window positions and sizes, stacking order, and minimized or maximized states.
 - Supported image scaling, color scales, closed polygon selections, attached metadata paths, and coordinate-source preferences.

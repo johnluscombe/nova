@@ -99,9 +99,9 @@ export class WorkspaceDatabase {
      *
      * The existing connection is retained until the new copy and persisted
      * workspace validate. The source file is opened read-only and is changed
-     * only by a later save.
+     * only by a later save. Untitled recovery copies retain no user-facing path.
      */
-    async open(filePath: string): Promise<WorkspaceInfo> {
+    async open(filePath: string, untitled = false): Promise<WorkspaceInfo> {
         if (path.extname(filePath).toLowerCase() !== ".nova") {
             throw new Error("Choose a .nova file.");
         }
@@ -140,8 +140,8 @@ export class WorkspaceDatabase {
             this.database = database;
             this.workingDirectory = directory;
             this.info = {
-                name: path.basename(filePath),
-                path: filePath,
+                name: untitled ? "Untitled workspace" : path.basename(filePath),
+                path: untitled ? null : filePath,
                 tables
             };
 
@@ -170,33 +170,48 @@ export class WorkspaceDatabase {
      * disk operation fails.
      */
     async save(filePath: string): Promise<WorkspaceInfo> {
+        await this.saveCopy(filePath);
+        this.info = {
+            ...this.info!,
+            name: path.basename(filePath),
+            path: filePath
+        };
+        return this.current!;
+    }
+
+    /** Publish an atomic recovery copy without assigning a user-facing filename. */
+    async saveCopy(filePath: string): Promise<void> {
         if (!this.database || !this.info) {
             throw new Error("Open a workspace first.");
         }
-
         if (path.extname(filePath).toLowerCase() !== ".nova") {
             throw new Error("Choose a .nova file.");
         }
-
-        // Finish the SQLite backup before replacing an existing destination.
         const directory = mkdtempSync(
             path.join(path.dirname(filePath), ".nova-save-")
         );
-
         try {
             const stagedPath = path.join(directory, "saved.nova");
-
             await backup(this.database.$client, stagedPath);
             renameSync(stagedPath, filePath);
-            this.info = {
-                ...this.info,
-                name: path.basename(filePath),
-                path: filePath
-            };
-
-            return this.current!;
         } finally {
             rmSync(directory, { recursive: true, force: true });
+        }
+    }
+
+    /** Start a recoverable untitled workspace only after its initial copy succeeds. */
+    async createUntitled(recoveryPath: string): Promise<WorkspaceInfo> {
+        const candidate = new WorkspaceDatabase();
+        try {
+            candidate.create();
+            await candidate.saveCopy(recoveryPath);
+            this.close();
+            this.database = candidate.database;
+            this.info = candidate.info;
+            candidate.database = undefined;
+            return this.current!;
+        } finally {
+            candidate.close();
         }
     }
 
@@ -215,11 +230,11 @@ export class WorkspaceDatabase {
     }
 
     /**
-     * Validate window state, update the workspace row, and save the
-     * working workspace to disk.
+     * Update validated window state and autosave named workspaces. Untitled
+     * recovery copies are published separately by the document controller.
      */
     async saveWorkspace(windows: unknown): Promise<void> {
-        if (!this.database || !this.info?.path) {
+        if (!this.database || !this.info) {
             throw new Error("Open a workspace first.");
         }
 
@@ -233,7 +248,9 @@ export class WorkspaceDatabase {
                 set: { windows: JSON.stringify(checked) }
             })
             .run();
-        await this.save(this.info.path);
+        if (this.info.path) {
+            await this.save(this.info.path);
+        }
     }
 
     /**

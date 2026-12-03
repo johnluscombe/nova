@@ -125,7 +125,7 @@ test("scaling updates previews, statistics and graphs, preserves failures and re
     ).toBeVisible();
 
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspacePath);
     await clickRibbon(page, "Open");
 

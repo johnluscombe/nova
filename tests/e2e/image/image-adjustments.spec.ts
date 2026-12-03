@@ -119,7 +119,7 @@ test("background removal, erasing and opacity preserve alpha and persist in one 
     await expect.poll(async () => (await sample(image, 45, 5))[3]).toBe(3);
 
     // Reopen from disk to verify persistence beyond the current widget state.
-    await clickRibbon(page, "Close");
+    await clickRibbon(page, "New");
     await chooseFile(application, workspace);
     await clickRibbon(page, "Open");
 

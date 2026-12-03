@@ -156,6 +156,8 @@ beforeEach(() => {
     workspaceMock = {
         restoreLast: vi.fn<WorkspaceAPI["restoreLast"]>(async () => null),
         saveWorkspace: vi.fn(async () => {}),
+        save: vi.fn(async () => workspaceInfo),
+        onIdentityChanged: vi.fn(() => vi.fn()),
         onFlushRequested: vi.fn<WorkspaceAPI["onFlushRequested"]>(callback => {
             flush = callback;
 
@@ -164,7 +166,6 @@ beforeEach(() => {
         confirmClose: vi.fn(async () => {}),
         create: vi.fn(async () => workspaceInfo),
         open: vi.fn(async () => workspaceInfo),
-        close: vi.fn(async () => {}),
         loadImages: vi.fn<WorkspaceAPI["loadImages"]>(async () => {}),
         readTable: vi.fn(async () => ({
             columns: [],
@@ -259,8 +260,13 @@ test("image opening handles plugins that return directly or announce loading fir
     await wrapper!.get('[aria-label="Add Image"]').trigger("click");
     await flushPromises();
     expect(workspace.fail).toHaveBeenCalledWith(1, "Unable to open image.");
-    await click("Close");
-    expect(activeWorkspace.value).toBeNull();
+    workspaceMock.create.mockResolvedValueOnce({
+        name: "Untitled workspace",
+        path: null,
+        tables: []
+    });
+    await click("New");
+    expect(activeWorkspace.value?.path).toBeNull();
 });
 
 test("missing desktop APIs provide actionable errors", async () => {
@@ -298,8 +304,8 @@ test("failed saves keep work open and prevent confirming application shutdown", 
     await flushPromises();
     expect(workspaceMock.confirmClose).not.toHaveBeenCalled();
     expect(wrapper!.text()).toContain("Unable to save before closing");
-    await click("Close");
-    expect(workspaceMock.close).not.toHaveBeenCalled();
+    await click("New");
+    expect(workspaceMock.create).not.toHaveBeenCalled();
     expect(activeWorkspace.value).toEqual(workspaceInfo);
 });
 
@@ -593,4 +599,67 @@ test("Help opens the desktop manual and surfaces opening failures", async () => 
     delete window.help;
     await click("Help");
     expect(wrapper!.text()).toContain("Open Help in the Nova desktop app.");
+});
+
+test("Save Workspace persists untitled layouts before assigning a filename and keeps the same windows", async () => {
+    const untitled = {
+        name: "Untitled workspace",
+        path: null,
+        tables: [],
+        documentId: "session"
+    };
+    workspaceMock.restoreLast.mockResolvedValue(untitled);
+    workspaceMock.save
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ ...workspaceInfo, documentId: "session" });
+    await page();
+    const hydrateCount = workspace.hydrate.mock.calls.length;
+    await click("Save");
+    expect(activeWorkspace.value).toEqual(untitled);
+    expect(workspaceMock.saveWorkspace).toHaveBeenLastCalledWith(
+        null,
+        [],
+        "session"
+    );
+    await click("Save");
+    expect(workspaceMock.save).toHaveBeenLastCalledWith("session");
+    expect(activeWorkspace.value?.path).toBe("/test.nova");
+    expect(workspace.hydrate).toHaveBeenCalledTimes(hydrateCount);
+    workspaceMock.save.mockRejectedValueOnce(
+        new Error("Destination unavailable")
+    );
+    await click("Save");
+    expect(wrapper!.text()).toContain("Destination unavailable");
+});
+
+test("native save prompts update workspace identity without rehydrating image windows", async () => {
+    workspaceMock.restoreLast.mockResolvedValue({
+        name: "Untitled workspace",
+        path: null,
+        tables: []
+    });
+    await page();
+    const hydrateCount = workspace.hydrate.mock.calls.length;
+    workspaceMock.onIdentityChanged.mock.calls[0]![0](workspaceInfo);
+    await flushPromises();
+    expect(activeWorkspace.value).toEqual(workspaceInfo);
+    expect(workspace.hydrate).toHaveBeenCalledTimes(hydrateCount);
+    workspaceMock.create.mockResolvedValueOnce(null);
+    await click("New");
+    expect(activeWorkspace.value).toEqual(workspaceInfo);
+});
+
+test("failed session restoration leaves a fresh workspace ready while retaining the error", async () => {
+    workspaceMock.restoreLast.mockRejectedValueOnce(
+        new Error("Previous file is missing")
+    );
+    workspaceMock.create.mockResolvedValueOnce({
+        name: "Untitled workspace",
+        path: null,
+        tables: []
+    });
+    await page();
+    expect(activeWorkspace.value?.name).toBe("Untitled workspace");
+    expect(wrapper!.text()).toContain("Previous file is missing");
+    expect(workspaceMock.create).toHaveBeenCalledOnce();
 });

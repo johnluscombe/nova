@@ -189,7 +189,7 @@ for (const name of [
                     filePath
                 });
             }, output);
-            await clickRibbon(page, "Save");
+            await clickRibbon(page, "Export");
             await expect
                 .poll(async () =>
                     readFile(output)
@@ -202,7 +202,7 @@ for (const name of [
         await expect(widget).toContainText(source);
 
         // The workspace embeds settings; deleting the disposable descriptor is recoverable.
-        await clickRibbon(page, "Close");
+        await clickRibbon(page, "New");
         await rm(cache, { recursive: true, force: true });
         await chooseFile(application, workspace);
         await clickRibbon(page, "Open");
