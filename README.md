@@ -132,6 +132,10 @@ npm run test:coverage:all     # Combined unit and renderer coverage
 npm run docs:screenshots      # Rebuild and capture the README screenshots
 ```
 
+GitHub Actions uploads `Nova-macos.tar.gz` and `Nova-windows-x64.zip` as build
+artifacts. The Windows ZIP contains the application and bundled Python runtime;
+extract the full archive before running Nova.
+
 Built with Electron, Vue, Quasar, TypeScript, Python, and SQLite.
 
 [Testing and coverage](docs/testing.md) · [Code style](docs/code-style.md) · [Manual development](docs/manual-development.md) · [Screenshot capture](docs/images/README.md)

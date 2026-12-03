@@ -40,7 +40,8 @@ records the upstream archive digest and exact installed package versions.
 Build on the target OS and architecture: macOS arm64/x64, Linux arm64/x64, or
 Windows x64. Universal macOS builds, Windows arm64, and cross-packaging are not
 supported by this runtime preparation. The current application publishing workflow
-produces macOS packages; separate Windows/Linux jobs verify the standalone runtime.
+produces macOS packages and a Windows x64 ZIP; the Linux job verifies the
+standalone runtime.
 Wheels can impose a newer OS baseline than the interpreter itself.
 
 Generated files live in ignored `.runtime/python`. The dependency requirements,
@@ -51,7 +52,7 @@ runtime when its fingerprint matches. Keep dependency maintenance and upstream
 Python checksum/version updates together.
 
 CI verifies private dependencies and all bundled numerical example formats with
-system Python removed from PATH. The macOS job repeats those checks using the
+system Python removed from PATH. The macOS and Windows jobs repeat those checks using the
 actual packaged interpreter and packaged worker modules, proving relocation.
 Runtime resolver unit tests cover packaged defaults, Windows executable layout,
 explicit overrides, missing-runtime errors, and development fallback.

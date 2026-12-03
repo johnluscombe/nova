@@ -199,9 +199,9 @@ jobs:
                       }
 
     verify-runtime:
-        name: Python runtime (${{ matrix.os }})
+        name: Runtime and packaging (${{ matrix.os }})
         runs-on: ${{ matrix.os }}
-        timeout-minutes: 20
+        timeout-minutes: 30
         strategy:
             fail-fast: false
             matrix:
@@ -215,3 +215,26 @@ jobs:
               run: |
                   node scripts/prepare-python-runtime.ts
                   node scripts/verify-python-runtime.ts
+            - name: Install Windows application dependencies
+              if: runner.os == 'Windows'
+              run: |
+                  npm ci
+                  npm ci --prefix src-electron
+            - name: Package Windows application
+              if: runner.os == 'Windows'
+              run: npm run build
+            - name: Verify packaged Windows runtime and readers
+              if: runner.os == 'Windows'
+              run: node scripts/verify-python-runtime.ts --packaged
+            - name: Archive Windows application
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: Compress-Archive -Path dist/electron/Packaged/* -DestinationPath Nova-windows-x64.zip -CompressionLevel Optimal
+            - name: Upload Windows application
+              if: runner.os == 'Windows'
+              uses: actions/upload-artifact@v6
+              with:
+                  name: Nova-windows-x64
+                  path: Nova-windows-x64.zip
+                  if-no-files-found: error
+                  retention-days: 14
