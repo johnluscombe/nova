@@ -1,3 +1,10 @@
+import {
+    settingsFields,
+    settingsDefaults,
+    validatePluginSettings,
+    validateSettingValue,
+    validateSettingsValues
+} from "../src/types/plugin-settings";
 import type { ProcessingChains } from "./processing-chains";
 import { validateProcessingChain } from "../src/types/processing-chain";
 import type { Dirent } from "node:fs";
@@ -34,7 +41,16 @@ import {
 } from "../src/types/axes";
 import { isScaling } from "../src/types/scaling";
 import { validateRibbon } from "../src/types/ribbon.ts";
-import { mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
+import {
+    mkdir,
+    readdir,
+    readFile,
+    realpath,
+    stat,
+    writeFile,
+    rename,
+    rm
+} from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type {
@@ -49,6 +65,8 @@ type LoadedPlugin = {
     manifest: ImagePluginManifest;
 
     implementation: ImagePlugin;
+
+    baseParameters: PluginParameters;
 };
 
 /** Retain a per-request band without mutating shared plugin configuration. */
@@ -153,6 +171,10 @@ export class ImagePlugins {
             supportsNativeSave?: boolean;
         }
     >();
+    private settingsOverrides: Record<string, Record<string, unknown>> = {};
+    private settingsSaves: Promise<unknown> = Promise.resolve();
+    private readonly settingsFile: string;
+
     private plugins: LoadedPlugin[] = [];
     private errors: string[] = [];
 
@@ -174,9 +196,12 @@ export class ImagePlugins {
         directory: string,
         bundledDirectory?: string,
         developmentDirectory?: string,
-        processingChains?: ProcessingChains
+        processingChains?: ProcessingChains,
+        settingsFile?: string
     ) {
         this.directory = directory;
+        this.settingsFile =
+            settingsFile ?? path.join(directory, ".settings.json");
         this.processingChains = processingChains;
         this.developmentDirectory = developmentDirectory;
         this.pythonService = new PluginPythonService(
@@ -364,6 +389,27 @@ export class ImagePlugins {
 
         const plugins: LoadedPlugin[] = [];
         const errors: string[] = [];
+        try {
+            const stored = JSON.parse(
+                await readFile(this.settingsFile, "utf8")
+            );
+            if (
+                stored?.version !== 1 ||
+                !stored.plugins ||
+                typeof stored.plugins !== "object" ||
+                Array.isArray(stored.plugins)
+            ) {
+                throw new Error("Invalid plugin settings file.");
+            }
+            this.settingsOverrides = stored.plugins;
+        } catch (cause) {
+            this.settingsOverrides = {};
+            if ((cause as NodeJS.ErrnoException).code !== "ENOENT") {
+                errors.push(
+                    `Plugin settings: ${cause instanceof Error ? cause.message : String(cause)}`
+                );
+            }
+        }
         const entries: {
             entry: Pick<Dirent, "name" | "isDirectory" | "isSymbolicLink">;
             directory: string;
@@ -479,11 +525,34 @@ export class ImagePlugins {
                     );
                 }
 
-                if (manifest.parameters !== undefined) {
-                    manifest.parameters = Object.freeze({
-                        ...manifest.parameters
-                    });
+                if (manifest.settings !== undefined) {
+                    validatePluginSettings(manifest.settings);
                 }
+                const baseParameters = {
+                    ...manifest.parameters,
+                    ...settingsDefaults(manifest.settings)
+                };
+                const overrides: Record<string, unknown> = {};
+                const stored = this.settingsOverrides[manifest.id];
+                for (const field of settingsFields(manifest.settings)) {
+                    if (!stored || !Object.hasOwn(stored, field.key)) {
+                        continue;
+                    }
+                    try {
+                        overrides[field.key] = validateSettingValue(
+                            field,
+                            stored[field.key]
+                        );
+                    } catch {
+                        errors.push(
+                            `${manifest.name}: ignored invalid saved setting ${field.label}.`
+                        );
+                    }
+                }
+                manifest.parameters = Object.freeze({
+                    ...baseParameters,
+                    ...overrides
+                }) as PluginParameters;
 
                 if (manifest.ribbon !== undefined) {
                     validateRibbon(manifest.ribbon);
@@ -493,10 +562,11 @@ export class ImagePlugins {
                     !manifest.extensions.length &&
                     !manifest.filenamePrefixes?.length &&
                     !manifest.filenames?.length &&
-                    !manifest.ribbon?.tabs.length
+                    !manifest.ribbon?.tabs.length &&
+                    !manifest.settings?.tabs.length
                 ) {
                     throw new Error(
-                        "Plugin must provide image types or ribbon tabs."
+                        "Plugin must provide image types or ribbon tabs or settings tabs."
                     );
                 }
 
@@ -602,7 +672,11 @@ export class ImagePlugins {
                         manifest.parameters ?? {}
                     )
                 });
-                plugins.push({ manifest, implementation: module.default });
+                plugins.push({
+                    manifest,
+                    implementation: module.default,
+                    baseParameters
+                });
             } catch (cause) {
                 errors.push(
                     `${entry.name}: ${cause instanceof Error ? cause.message : String(cause)}`
@@ -614,6 +688,85 @@ export class ImagePlugins {
         this.errors = errors;
 
         return this.status;
+    }
+
+    /** Validate the full submitted draft and publish it only after an atomic write. */
+    saveSettings(value: unknown): Promise<ImagePluginStatus> {
+        const save = this.settingsSaves
+            .catch(() => {})
+            .then(async () => {
+                if (
+                    !value ||
+                    typeof value !== "object" ||
+                    Array.isArray(value)
+                ) {
+                    throw new Error("Invalid plugin settings draft.");
+                }
+                const updates = Object.entries(value).map(([id, values]) => {
+                    const plugin = this.plugins.find(
+                        item => item.manifest.id === id
+                    );
+                    if (!plugin?.manifest.settings) {
+                        throw new Error("Unknown plugin settings.");
+                    }
+                    return {
+                        plugin,
+                        values: validateSettingsValues(
+                            plugin.manifest.settings,
+                            values
+                        )
+                    };
+                });
+                const stored = { ...this.settingsOverrides };
+                for (const { plugin, values } of updates) {
+                    const defaults = settingsDefaults(plugin.manifest.settings);
+                    stored[plugin.manifest.id] = Object.fromEntries(
+                        Object.entries(values).filter(
+                            ([key, value]) => value !== defaults[key]
+                        )
+                    );
+                }
+                await mkdir(path.dirname(this.settingsFile), {
+                    recursive: true
+                });
+                const temporary = `${this.settingsFile}.tmp`;
+                try {
+                    await writeFile(
+                        temporary,
+                        JSON.stringify(
+                            { version: 1, plugins: stored },
+                            null,
+                            2
+                        ),
+                        { mode: 0o600 }
+                    );
+                    await rename(temporary, this.settingsFile);
+                } finally {
+                    await rm(temporary, { force: true });
+                }
+                this.settingsOverrides = stored;
+                for (const { plugin, values } of updates) {
+                    plugin.manifest.parameters = Object.freeze({
+                        ...plugin.baseParameters,
+                        ...values
+                    });
+                }
+                return this.status;
+            });
+        this.settingsSaves = save;
+        return save;
+    }
+
+    /** Restrict native browsing to an installed plugin's declared path fields. */
+    settingsPathKind(pluginId: string, key: string): "file" | "directory" {
+        const field = settingsFields(
+            this.plugins.find(item => item.manifest.id === pluginId)?.manifest
+                .settings
+        ).find(field => field.key === key);
+        if (!field || (field.type !== "file" && field.type !== "directory")) {
+            throw new Error("Unknown plugin path setting.");
+        }
+        return field.type;
     }
 
     /**

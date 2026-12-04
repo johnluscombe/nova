@@ -13,8 +13,20 @@ Choose themes, application colors, widget sizes, and processing defaults.
 
 Theme and application color preview immediately while Settings is open. Save keeps the changes; Cancel or dismissing the dialog reverts the appearance preview. Other draft settings are applied when you save.
 
-Restore defaults replaces the dialog's draft values, including scientific preferences when that page is available. Choose Save to keep those defaults or Cancel to keep your previous preferences. Invalid values are shown in the dialog so you can correct them before saving.
+Restore defaults replaces the visible tab's draft values. Choose Save to keep those defaults or Cancel to keep your previous preferences. Invalid values are shown in the dialog so you can correct them before saving.
 
 ## Scientific Imagery page
 
 The Scientific Imagery page appears when a scientific family plugin has loaded. It controls the next CPHD formation and SICD-to-SIDD operation. Changing these defaults does not regenerate products you have already created.
+
+## Plugin preferences
+
+Installed plugins can add their own Settings tabs. These are available without
+opening an image. Depending on the plugin, controls may include numbers, toggles,
+choices, text, and file/folder selectors. Explanatory text describes units and
+automatic values.
+
+Save applies preferences to subsequent plugin operations. Cancel discards edits;
+Restore defaults changes only the current tab until you save. Preferences belong
+to the current Nova profile and do not modify installed plugin files. Saving does
+not rerun processing or regenerate an already open image.

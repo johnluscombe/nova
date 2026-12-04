@@ -266,7 +266,8 @@ async function createWindow() {
         import.meta.env.QUASAR_DEV && process.env.NOVA_DEV_PLUGINS_DIRECTORY
             ? path.resolve(process.env.NOVA_DEV_PLUGINS_DIRECTORY)
             : undefined,
-        processingChains
+        processingChains,
+        path.join(app.getPath("userData"), "plugin-settings.json")
     );
 
     await imagePlugins.reload();
@@ -671,6 +672,22 @@ async function createWindow() {
     mainWindow.webContents.ipc.handle(
         "image:plugins",
         () => imagePlugins.status
+    );
+    mainWindow.webContents.ipc.handle(
+        "plugin:save-settings",
+        (_event, values: unknown) => imagePlugins.saveSettings(values)
+    );
+    mainWindow.webContents.ipc.handle(
+        "plugin:browse-setting",
+        async (_event, pluginId: string, key: string) => {
+            const kind = imagePlugins.settingsPathKind(pluginId, key);
+            const result = await dialog.showOpenDialog(mainWindow, {
+                properties: [
+                    kind === "directory" ? "openDirectory" : "openFile"
+                ]
+            });
+            return result.canceled ? null : (result.filePaths[0] ?? null);
+        }
     );
     mainWindow.webContents.ipc.handle("plugin:open-directory", async () => {
         const directory = path.join(app.getPath("userData"), "plugins");

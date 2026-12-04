@@ -47,7 +47,10 @@
             @transform="workspace?.transformImage($event)"
             @scaling="workspace?.setScaling($event)" />
         <DataImportDialog />
-        <SettingsDialog v-model="settingsOpen" :plugin-status="pluginStatus" />
+        <SettingsDialog
+            v-model="settingsOpen"
+            :plugin-status="pluginStatus"
+            @plugins-saved="pluginStatus = $event" />
         <AboutDialog v-model="aboutOpen" />
         <PluginProgressDialog
             :progress="pluginProgress"

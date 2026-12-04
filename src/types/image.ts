@@ -295,6 +295,17 @@ export interface ImageAPI {
      */
     plugins(): Promise<ImagePluginStatus>;
 
+    /** Persist validated plugin preferences and return updated effective parameters. */
+    savePluginSettings(
+        values: Record<
+            string,
+            Record<string, import("@nova/plugin-sdk").PluginSettingValue>
+        >
+    ): Promise<ImagePluginStatus>;
+
+    /** Choose a file/folder for a plugin-declared path field; null means cancelled. */
+    browsePluginSetting(pluginId: string, key: string): Promise<string | null>;
+
     /** Open the current profile's plugin directory in the system file manager. */
     openPluginsDirectory(): Promise<void>;
 

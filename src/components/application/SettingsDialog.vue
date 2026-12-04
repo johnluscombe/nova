@@ -1,5 +1,5 @@
 <template>
-    <q-dialog v-model="open">
+    <q-dialog v-model="open" :persistent="saving">
         <q-card
             class="nova-dialog-card settings-dialog"
             role="dialog"
@@ -11,7 +11,14 @@
                 no-caps
                 align="left"
                 active-color="primary">
-                <q-tab name="general" label="General" />
+                <q-tab name="general" label="General" :disable="saving" />
+                <q-tab
+                    v-for="entry in pluginTabs"
+                    :key="entry.id"
+                    :name="entry.id"
+                    :label="entry.tab.label"
+                    :disable="saving"
+                    :title="entry.plugin.name" />
             </q-tabs>
             <q-separator />
             <div class="settings-panels">
@@ -20,7 +27,7 @@
                     :class="{
                         'settings-panel-inactive': activeTab !== 'general'
                     }"
-                    :inert="activeTab !== 'general'"
+                    :inert="activeTab !== 'general' || saving"
                     :aria-hidden="activeTab !== 'general'"
                     role="tabpanel"
                     aria-label="General">
@@ -147,6 +154,27 @@
                         </p>
                     </q-card-section>
                 </div>
+                <div
+                    v-for="entry in pluginTabs"
+                    :key="entry.id"
+                    class="settings-panel"
+                    :class="{
+                        'settings-panel-inactive': activeTab !== entry.id
+                    }"
+                    :inert="activeTab !== entry.id"
+                    :aria-hidden="activeTab !== entry.id"
+                    role="tabpanel"
+                    :aria-label="entry.tab.label">
+                    <PluginSettingsPanel
+                        :plugin-id="entry.plugin.id"
+                        :tab="entry.tab"
+                        :model-value="pluginDrafts[entry.plugin.id] ?? {}"
+                        :disabled="saving"
+                        @update:model-value="
+                            pluginDrafts[entry.plugin.id] = $event
+                        "
+                        @error="error = $event" />
+                </div>
             </div>
             <q-card-section v-if="error" class="text-negative" role="alert">
                 {{ error }}
@@ -156,22 +184,34 @@
                     flat
                     no-caps
                     label="Restore defaults"
-                    @click="
-                        percentiles = [...defaultPercentiles];
-                        widgetSize = { ...defaultWidgetWindowSize };
-                        theme = defaultTheme;
-                        appColor = defaultAppColor;
-                        error = '';
-                    " />
-                <q-btn flat no-caps label="Cancel" @click="open = false" />
-                <q-btn color="primary" no-caps label="Save" @click="save" />
+                    :disable="saving"
+                    @click="restoreDefaults" />
+                <q-btn
+                    flat
+                    no-caps
+                    label="Cancel"
+                    :disable="saving"
+                    @click="open = false" />
+                <q-btn
+                    color="primary"
+                    no-caps
+                    label="Save"
+                    :loading="saving"
+                    @click="save" />
             </q-card-actions>
         </q-card>
     </q-dialog>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import PluginSettingsPanel from "./PluginSettingsPanel.vue";
+import type { PluginSettingValue } from "@nova/plugin-sdk";
+import {
+    settingsDefaults,
+    settingsFields,
+    validateSettingValue
+} from "@/types/plugin-settings";
 import type { ImagePluginStatus } from "@/types/image";
 import {
     appColors,
@@ -199,7 +239,23 @@ import {
     saveWidgetWindowSize
 } from "@/composables/useSettings";
 
-defineProps<{ pluginStatus?: ImagePluginStatus | null }>();
+const props = defineProps<{ pluginStatus?: ImagePluginStatus | null }>();
+const emit = defineEmits<{ "plugins-saved": [status: ImagePluginStatus] }>();
+const pluginTabs = computed(
+    () =>
+        props.pluginStatus?.plugins.flatMap(
+            plugin =>
+                plugin.settings?.tabs.map(tab => ({
+                    plugin,
+                    tab,
+                    id: JSON.stringify([plugin.id, tab.id])
+                })) ?? []
+        ) ?? []
+);
+const pluginDrafts = ref<Record<string, Record<string, PluginSettingValue>>>(
+    {}
+);
+const saving = ref(false);
 const activeTab = ref("general");
 
 const error = ref("");
@@ -258,6 +314,19 @@ watch(
             percentiles.value = [...selectedPercentiles.value];
             widgetSize.value = { ...widgetWindowSize.value };
             activeTab.value = "general";
+            pluginDrafts.value = Object.fromEntries(
+                (props.pluginStatus?.plugins ?? [])
+                    .filter(plugin => plugin.settings)
+                    .map(plugin => [
+                        plugin.id,
+                        Object.fromEntries(
+                            settingsFields(plugin.settings).map(field => [
+                                field.key,
+                                plugin.parameters?.[field.key] ?? field.default
+                            ])
+                        )
+                    ])
+            ) as Record<string, Record<string, PluginSettingValue>>;
             theme.value = selectedTheme.value;
             appColor.value = selectedAppColor.value;
             error.value = "";
@@ -284,12 +353,24 @@ onBeforeUnmount(() => {
  * Validate all setting groups, persist their preferences, and close the
  * dialog on success.
  */
-function save() {
+async function save() {
+    if (saving.value) {
+        return;
+    }
+    saving.value = true;
+    error.value = "";
     try {
         validatePercentiles(percentiles.value);
         validateWidgetWindowSize(widgetSize.value);
         validateTheme(theme.value);
         validateAppColor(appColor.value);
+        const validated = validatePluginDrafts();
+        if (Object.keys(pluginDrafts.value).length) {
+            emit(
+                "plugins-saved",
+                await window.images!.savePluginSettings(validated)
+            );
+        }
         savePercentiles(percentiles.value);
         saveWidgetWindowSize(widgetSize.value);
         saveTheme(theme.value);
@@ -298,7 +379,53 @@ function save() {
     } catch (cause) {
         error.value =
             cause instanceof Error ? cause.message : "Unable to save settings.";
+    } finally {
+        saving.value = false;
     }
+}
+
+/** Build plain IPC values and focus the tab containing the first invalid field. */
+function validatePluginDrafts(): Record<
+    string,
+    Record<string, PluginSettingValue>
+> {
+    const validated: Record<string, Record<string, PluginSettingValue>> = {};
+    for (const entry of pluginTabs.value) {
+        const values = (validated[entry.plugin.id] ??= {});
+        for (const field of settingsFields({ tabs: [entry.tab] })) {
+            try {
+                values[field.key] = validateSettingValue(
+                    field,
+                    pluginDrafts.value[entry.plugin.id]?.[field.key]
+                );
+            } catch (cause) {
+                activeTab.value = entry.id;
+                throw cause;
+            }
+        }
+    }
+    return validated;
+}
+
+/** Restore the visible tab only; Cancel still discards these draft changes. */
+function restoreDefaults() {
+    if (activeTab.value === "general") {
+        percentiles.value = [...defaultPercentiles];
+        widgetSize.value = { ...defaultWidgetWindowSize };
+        theme.value = defaultTheme;
+        appColor.value = defaultAppColor;
+    } else {
+        const entry = pluginTabs.value.find(
+            entry => entry.id === activeTab.value
+        );
+        if (entry) {
+            pluginDrafts.value[entry.plugin.id] = {
+                ...pluginDrafts.value[entry.plugin.id],
+                ...settingsDefaults({ tabs: [entry.tab] })
+            };
+        }
+    }
+    error.value = "";
 }
 </script>
 
@@ -324,7 +451,7 @@ function save() {
 }
 
 .settings-panel {
-    /* Both tabs contribute to the same grid row, reserving the taller height. */
+    /* Tabs share a bounded body; headers and actions remain outside scrolling. */
     grid-area: 1 / 1;
     min-width: 0;
     min-height: 0;

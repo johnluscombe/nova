@@ -103,6 +103,8 @@ beforeEach(() => {
         inspectDataImport: vi.fn(),
         answerDataImport: vi.fn(),
         rawMetadata: vi.fn(),
+        savePluginSettings: vi.fn(),
+        browsePluginSetting: vi.fn(),
         edit: vi.fn(),
         editorSource: vi.fn(),
         transform: vi.fn(),

@@ -227,6 +227,10 @@ contextBridge.exposeInMainWorld("images", {
         }
     },
     plugins: () => ipcRenderer.invoke("image:plugins"),
+    savePluginSettings: values =>
+        ipcRenderer.invoke("plugin:save-settings", values),
+    browsePluginSetting: (pluginId, key) =>
+        ipcRenderer.invoke("plugin:browse-setting", pluginId, key),
     openPluginsDirectory: () => ipcRenderer.invoke("plugin:open-directory"),
     cancelRibbonAction: () =>
         ipcRenderer.invoke(

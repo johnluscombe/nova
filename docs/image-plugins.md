@@ -914,3 +914,65 @@ while operations continue targeting the opened descriptor path. A bounded JSON
 `sourceConfiguration` can persist the interpretation with a workspace. It must
 contain settings, never sample arrays. The built-in data importer uses these
 fields to restore configured numeric sources without another dialog.
+
+## Plugin Settings tabs
+
+Plugins may contribute `settings.tabs` in `plugin.json`. Nova renders the form;
+plugins do not ship Vue components or renderer code for these tabs. A settings-only
+plugin may use an empty `extensions` array and export an empty implementation.
+
+```json
+{
+    "settings": {
+        "tabs": [
+            {
+                "id": "processing",
+                "label": "Example Processing",
+                "groups": [
+                    {
+                        "id": "output",
+                        "label": "Output",
+                        "fields": [
+                            {
+                                "key": "outputSize",
+                                "label": "Output size (pixels)",
+                                "type": "number",
+                                "default": 128,
+                                "min": 64,
+                                "max": 512,
+                                "integer": true
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}
+```
+
+Supported controls are `number`, `boolean`, `select`, `text`, `file`, and
+`directory`. Select fields provide labeled scalar `options`; number fields support
+`min`, `max`, `integer`, and a positive input `step`. Text/path fields can be
+`required`. Optional field/group descriptions explain units and choices. Empty
+paths are allowed unless required. Path browsing uses Nova's native file dialog.
+
+Field keys are unique across all tabs in a plugin. Keys for host runtime services
+(`python`, `managedDependencies`, and `rasterBand`) are reserved. Put user-facing
+defaults in the field's `default`, rather than duplicating them in `parameters`:
+schema defaults take precedence over matching manifest parameters. Saved user
+preferences then override those defaults in the read-only parameters argument
+passed to plugin operations. `initialize()` is not called again on Save; plugins
+should read these parameters per operation, rather than caching user preferences
+at initialization. Existing operations retain the parameter snapshot they started
+with; completed outputs and open previews are not regenerated on Save.
+
+Tabs appear in Settings whether or not a product is active. Save validates every
+plugin draft in the renderer and main process, writes `plugin-settings.json`
+atomically in the current Nova profile, then updates operation parameters. Cancel
+discards the draft. Restore defaults resets the visible tab's draft only. The
+installed manifest remains unchanged, including in a symlinked developer checkout.
+Removed preferences are ignored on reload; invalid saved values fall back to the
+field default and are reported in plugin discovery errors. A malformed schema
+rejects that plugin during discovery. UI contributions require a matching host
+and SDK prerelease snapshot.
