@@ -147,4 +147,4 @@ clone or build another repository.
 
 Built with Electron, Vue, Quasar, TypeScript, Python, and SQLite.
 
-[Testing and coverage](docs/testing.md) · [Code style](docs/code-style.md) · [Manual development](docs/manual-development.md) · [Screenshot capture](docs/images/README.md)
+[Built-in reader internals](docs/formats/README.md) · [Testing and coverage](docs/testing.md) · [Code style](docs/code-style.md) · [Manual development](docs/manual-development.md) · [Screenshot capture](docs/images/README.md)

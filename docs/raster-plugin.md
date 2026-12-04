@@ -1,13 +1,16 @@
 # Raster plugin
 
+For parser architecture, file structures, and implementation details, see the
+[developer format guide](formats/README.md).
+
 The bundled `nova.raster` plugin owns JPEG, PNG, WebP, GIF, BMP, AVIF, ICO, ordinary TIFF (`.tif`/`.tiff`), JPEG 2000, ENVI, and configured numeric data imports.
 Install the optional [Capella Reader](../../nova-capella-reader/docs/capella.md) for native Capella
 TIFF interpretation.
 Its Python readers live in `src-electron/electron-assets/plugins/raster/backend/readers/`:
 `tiff.py` handles ordinary TIFF, `geotiff.py` handles georeferenced TIFF, and
 `envi.py` handles ENVI header/data pairs; `jpeg2000.py` handles JP2 containers
-and raw JPEG 2000 codestreams. These numerical readers use windowed reads
-through Rasterio/GDAL. The shared worker loads the readers when needed.
+and raw JPEG 2000 codestreams. GeoTIFF, ENVI, and JPEG 2000 use windowed reads through Rasterio/GDAL.
+Ordinary TIFF uses Pillow, which may decode the full source internally. The shared worker loads the readers when needed.
 
 Shared Python format names and labels live in `raster/backend/constants.py`; the
 TypeScript entry point's numerical format extensions live in `raster/index.ts`.
@@ -18,7 +21,7 @@ Standard images use the ordinary editor: eyedropper, zoom, crop, rotate/flip, an
 Adjust. Standard-image import, inspection, crop, rotation, adjustments, and PNG/JPEG
 export require no Python. GIF and animated WebP/AVIF inputs open as a still image
 from the first frame; ICO opens its default selected image. Frame/animation editing
-is not supported. Original-format Save copies the source bytes, preserving an
+is not supported. Original-format Export copies the source bytes, preserving an
 unedited animation; edited images are lossless PNGs.
 
 PNG/JPEG use Electron's native decoder. WebP, GIF, BMP, AVIF, and ICO use Chromium
@@ -76,7 +79,7 @@ excluded from statistics. Supported unrotated CRS grids supply geographic or
 projected axes; other datasets retain pixel axes.
 
 ZIP imports retain both parts and open one widget per header. Workspaces reference
-the imported copy, or the original pair for files opened directly. **Save** exports
+the imported copy, or the original pair for files opened directly. **Export** exports
 the selected band's visual raster using its current color mapping. Native pair
 copying is disabled. **Crop** creates a lossless GeoTIFF containing all source
 bands, band descriptions, scale/offset, NoData, and adjusted affine coordinates;

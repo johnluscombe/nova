@@ -1,5 +1,8 @@
 # Built-in video plugin
 
+For parser architecture, file structures, and implementation details, see the
+[developer format guide](formats/video.md).
+
 The bundled `nova.video` plugin opens local MP4 (`.mp4`), M4V (`.m4v`), WebM
 (`.webm`), Ogg video (`.ogv`/`.ogg`), QuickTime MOV (`.mov`), and Matroska MKV
 (`.mkv`) containers. Use **Home → Image → Add Image**, drag files into a workspace,

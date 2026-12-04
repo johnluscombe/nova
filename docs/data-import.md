@@ -1,5 +1,8 @@
 # Data Import
 
+For parser architecture, file structures, and implementation details, see the
+[developer format guide](formats/numeric-import.md).
+
 The built-in Raster plugin can open raw binary data, NumPy arrays, MATLAB numeric
 variables, generic HDF5 datasets, and CSV tables. Use **Home → Add Image** or drag
 files into an open workspace. Nova opens **Data Import** when interpretation is
@@ -66,7 +69,7 @@ from the saved configuration and does not ask the import questions again.
 Keep the original source files available: a workspace does not embed their data.
 Changed source dimensions require a fresh import.
 
-Save offers a visual raster export; it does not copy an internal descriptor as
+Export offers a visual raster export; it does not copy an internal descriptor as
 though it were the original source. Numerical Export writes source quantities
 as NPZ or CSV using the existing export controls. Raw Metadata includes the
 stored interpretation, dataset descriptions, and selected HDF5 attributes where
