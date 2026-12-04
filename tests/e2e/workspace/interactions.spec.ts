@@ -239,7 +239,14 @@ test("plugin ribbon contributions run declared actions and surface failures", as
 
     await expect(
         page.getByRole("button", { name: "Inspect", exact: true })
-    ).toBeDisabled();
+    ).toBeEnabled();
+
+    // Startup creates an untitled workspace, so workspace actions work before Save.
+    await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await expect(
+        page.getByText(/Inspected .*untitled-workspace\.nova/)
+    ).toBeVisible();
+    await page.getByRole("button", { name: "OK", exact: true }).click();
 
     await page.getByRole("button", { name: "Ping", exact: true }).click();
 
