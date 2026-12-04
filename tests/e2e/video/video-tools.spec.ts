@@ -105,7 +105,10 @@ test("video tools support sampling, zoom, non-destructive transforms/history, ad
     await expect(page.getByRole("article")).toHaveCount(2);
 
     await page.getByRole("tab", { name: "Home", exact: true }).click();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    // Save the captured frame and edits before reopening the workspace.
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "New", exact: true }).click();
+    await expect(page.getByRole("article")).toHaveCount(0);
     await chooseFile(application, workspace);
     await page.getByRole("button", { name: "Open", exact: true }).click();
 
