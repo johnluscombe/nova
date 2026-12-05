@@ -52,8 +52,12 @@
             :plugin-status="pluginStatus"
             @plugins-saved="pluginStatus = $event" />
         <AboutDialog v-model="aboutOpen" />
+        <PluginActionDialog
+            v-if="actionConfiguration"
+            :configuration="actionConfiguration"
+            @answer="answerConfiguration" />
         <PluginProgressDialog
-            :progress="pluginProgress"
+            :progress="actionConfiguration ? null : pluginProgress"
             :cancelling="pluginCancelling"
             @cancel="cancelPluginAction" />
         <q-dialog
@@ -163,6 +167,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import WorkspaceRibbon from "@/components/application/WorkspaceRibbon.vue";
 import DataImportDialog from "@/components/data-import/DataImportDialog.vue";
 import SettingsDialog from "@/components/application/SettingsDialog.vue";
+import PluginActionDialog from "@/components/application/PluginActionDialog.vue";
+import type {
+    PluginActionDialog as ActionConfiguration,
+    PluginActionValues
+} from "@nova/plugin-sdk";
 import PluginProgressDialog from "@/components/application/PluginProgressDialog.vue";
 import ProcessingChain from "@/components/workspace/ProcessingChain.vue";
 import type { PluginProcessingChain } from "@nova/plugin-sdk";
@@ -202,6 +211,18 @@ async function openProcessingProduct(id: string) {
     if (!workspace.value?.focusImage(product.path)) {
         await openImage(product.path);
     }
+}
+
+const actionConfiguration = ref<ActionConfiguration | null>(null);
+let resolveConfiguration:
+    | ((values: PluginActionValues | null) => void)
+    | undefined;
+
+/** Finish the per-invocation form without touching plugin preferences. */
+function answerConfiguration(values: PluginActionValues | null) {
+    actionConfiguration.value = null;
+    resolveConfiguration?.(values);
+    resolveConfiguration = undefined;
 }
 
 const pluginProgress = ref<(PluginActionProgress & { title: string }) | null>(
@@ -324,7 +345,12 @@ async function runPluginAction(pluginId: string, actionId: string) {
                         ...progress
                     };
                 }
-            }
+            },
+            config =>
+                new Promise(resolve => {
+                    actionConfiguration.value = config;
+                    resolveConfiguration = resolve;
+                })
         );
 
         if (result.cancelled) {

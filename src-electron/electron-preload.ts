@@ -1,3 +1,4 @@
+import type { PluginActionDialog, PluginActionValues } from "@nova/plugin-sdk";
 import type { WorkspaceInfo } from "../src/types/workspace-document";
 import type { PluginActionProgress } from "@nova/plugin-sdk";
 import type { RibbonActionImage } from "@nova/plugin-sdk";
@@ -237,11 +238,16 @@ contextBridge.exposeInMainWorld("images", {
             "plugin:cancel-ribbon-action",
             activeRibbonOperation
         ),
+    previewActionConfiguration: (values, render) =>
+        ipcRenderer.invoke("plugin:configure-preview", values, render),
     executeRibbonAction: async (
         pluginId: string,
         actionId: string,
         activeImage?: RibbonActionImage | null,
-        onProgress?: (progress: PluginActionProgress) => void
+        onProgress?: (progress: PluginActionProgress) => void,
+        configure?: (
+            dialog: PluginActionDialog
+        ) => Promise<PluginActionValues | null>
     ) => {
         const id = globalThis.crypto.randomUUID();
         activeRibbonOperation = id;
@@ -258,6 +264,18 @@ contextBridge.exposeInMainWorld("images", {
                 onProgress?.(progress);
             }
         };
+        const configureListener = async (
+            _event: Electron.IpcRendererEvent,
+            config: PluginActionDialog
+        ) => {
+            try {
+                const values = configure ? await configure(config) : null;
+                await ipcRenderer.invoke("plugin:configure-answer", values);
+            } catch {
+                await ipcRenderer.invoke("plugin:configure-answer", null);
+            }
+        };
+        ipcRenderer.on("plugin:configure-action", configureListener);
         ipcRenderer.on("plugin:action-progress", listener);
         try {
             return await ipcRenderer.invoke(
@@ -268,6 +286,10 @@ contextBridge.exposeInMainWorld("images", {
                 id
             );
         } finally {
+            ipcRenderer.removeListener(
+                "plugin:configure-action",
+                configureListener
+            );
             ipcRenderer.removeListener("plugin:action-progress", listener);
             if (activeRibbonOperation === id) {
                 activeRibbonOperation = null;

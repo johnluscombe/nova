@@ -1,5 +1,6 @@
 // Test-only entry: isolate preferences before the production main module starts.
-import { app } from "electron";
+import { app, dialog } from "electron";
+import { discardWorkspacePrompts } from "./dialogs.ts";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -17,6 +18,8 @@ if (!profile) {
     process.cwd()
 );
 app.setPath("userData", profile);
+// Tests may explicitly override this default to exercise Save or Cancel.
+discardWorkspacePrompts(dialog);
 // This test-only entry is never packaged. Inject fixture policy without writing machine-level files
 // or introducing a production policy-path override.
 const testPolicyFile = path.join(profile, "classification-test.json");

@@ -916,6 +916,7 @@ export class ImagePlugins {
                 ...(processingChain ? { processingChain } : {}),
                 ...(context.files ? { files: context.files } : {}),
                 ...(context.products ? { products: context.products } : {}),
+                ...(context.dialogs ? { dialogs: context.dialogs } : {}),
                 ...(context.operation ? { operation: context.operation } : {})
             },
             plugin.manifest.parameters ?? Object.freeze({})

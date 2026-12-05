@@ -1,3 +1,4 @@
+import { PluginActionDialogService } from "./plugin-action-dialog";
 import type {
     RibbonActionImage,
     MetadataImageContext,
@@ -700,6 +701,22 @@ async function createWindow() {
     let ribbonOperation:
         | { id: string; controller: AbortController }
         | undefined;
+    const actionDialogs = new PluginActionDialogService(config =>
+        mainWindow.webContents.send("plugin:configure-action", config)
+    );
+    mainWindow.webContents.ipc.handle(
+        "plugin:configure-answer",
+        (_event, values) => {
+            if (values === null) {
+                ribbonOperation?.controller.abort();
+            }
+            return actionDialogs.answer(values);
+        }
+    );
+    mainWindow.webContents.ipc.handle(
+        "plugin:configure-preview",
+        (_event, values, render) => actionDialogs.preview(values, render)
+    );
     mainWindow.webContents.ipc.handle(
         "plugin:cancel-ribbon-action",
         (_event, id: string) => {
@@ -775,6 +792,14 @@ async function createWindow() {
                                 : null,
                             activeImage: activeImage ?? null,
                             operation: { signal: controller.signal, report },
+                            dialogs: {
+                                configure: (config, preview) =>
+                                    actionDialogs.configure(
+                                        config,
+                                        preview,
+                                        controller.signal
+                                    )
+                            },
                             products: {
                                 allocate: filename =>
                                     products.allocate(filename)
@@ -826,6 +851,7 @@ async function createWindow() {
                     try {
                         await products.finish(completed);
                     } finally {
+                        actionDialogs.answer(null);
                         ribbonOperation = undefined;
                     }
                 }

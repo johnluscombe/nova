@@ -153,6 +153,7 @@ beforeEach(() => {
             errors: []
         })),
         open: vi.fn<ImageAPI["open"]>(async () => image),
+        previewActionConfiguration: vi.fn(async () => ({ summary: "Ready" })),
         executeRibbonAction: vi.fn(async () => ({}))
     };
     workspaceMock = {

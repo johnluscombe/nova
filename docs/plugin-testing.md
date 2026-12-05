@@ -47,6 +47,12 @@ plugin. Python fixture generators use the toolkit from the same downloaded GUI.
 Optional plugins are never installed into the user's profile. The SAR Processing
 suite explicitly installs its packaged NGA reader dependency as well.
 
+The test entry automatically chooses Discard for unsaved-workspace confirmations.
+Tests of Save or Cancel can override `dialog.showMessageBox` through
+`application.evaluate()`. Teardown resets the answer to Discard before closing,
+so an overridden Cancel response cannot block cleanup. Refresh your local test
+host after changing shared fixtures.
+
 ## Test against local Nova changes
 
 From Nova, create an uninstrumented test host:

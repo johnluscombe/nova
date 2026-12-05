@@ -1,4 +1,9 @@
 import type {
+    PluginActionDialog,
+    PluginActionValues,
+    PluginActionPreview
+} from "@nova/plugin-sdk";
+import type {
     PluginProcessingChain,
     ImagePluginManifest,
     ImagePluginResult,
@@ -315,11 +320,20 @@ export interface ImageAPI {
      */
     cancelRibbonAction(): Promise<boolean>;
 
+    /** Calculate plugin-owned coverage or a bounded numerical preview. */
+    previewActionConfiguration(
+        values: PluginActionValues,
+        render: boolean
+    ): Promise<PluginActionPreview>;
+
     executeRibbonAction(
         pluginId: string,
         actionId: string,
         activeImage?: RibbonActionImage | null,
-        onProgress?: (progress: PluginActionProgress) => void
+        onProgress?: (progress: PluginActionProgress) => void,
+        configure?: (
+            dialog: PluginActionDialog
+        ) => Promise<PluginActionValues | null>
     ): Promise<RibbonActionResult>;
 }
 

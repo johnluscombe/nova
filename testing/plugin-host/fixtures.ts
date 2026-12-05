@@ -1,3 +1,4 @@
+import { closeTestApplication } from "./dialogs.ts";
 import {
     test as base,
     expect,
@@ -108,7 +109,7 @@ export const test = base.extend<PluginFixtures>({
             try {
                 await use(application);
             } finally {
-                await application.close();
+                await closeTestApplication(application);
             }
         },
         { auto: true }

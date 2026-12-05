@@ -1,3 +1,4 @@
+import { closeTestApplication } from "../../../testing/plugin-host/dialogs";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import {
@@ -182,7 +183,7 @@ export const test = base.extend<ElectronFixtures>({
                 try {
                     await collectCoverage(application);
                 } finally {
-                    await application.close();
+                    await closeTestApplication(application);
                 }
             }
         },
