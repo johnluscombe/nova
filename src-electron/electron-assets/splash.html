@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; img-src data:; style-src 'unsafe-inline'" />
+        <title>Starting Nova Imagery</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+            }
+
+            body {
+                display: flex;
+                flex-direction: column;
+                background: #101c2b;
+                user-select: none;
+            }
+
+            main {
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
+            }
+
+            img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+            .classification {
+                flex-shrink: 0;
+                padding: 4px 12px;
+                text-align: center;
+                font:
+                    700 12px system-ui,
+                    sans-serif;
+                overflow-wrap: anywhere;
+                white-space: pre-wrap;
+            }
+        </style>
+    </head>
+    <body>
+        {{classification}}
+        <main>
+            <img src="data:image/png;base64,{{artwork}}" alt="Nova Imagery" />
+        </main>
+        {{classification}}
+    </body>
+</html>

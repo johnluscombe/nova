@@ -1,0 +1,7 @@
+{
+    "apiVersion": 1,
+    "id": "nova.video",
+    "name": "Video",
+    "main": "index.ts",
+    "extensions": ["mp4", "m4v", "webm", "ogv", "ogg", "mov", "mkv"]
+}

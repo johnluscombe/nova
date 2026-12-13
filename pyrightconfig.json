@@ -1,0 +1,14 @@
+{
+    "include": [
+        "src-electron/electron-assets/scientific/backend/request_models.py",
+        "src-electron/electron-assets/plugins/raster/backend/data_import/schemas.py"
+    ],
+    "typeCheckingMode": "strict",
+    "pythonVersion": "3.12",
+    "executionEnvironments": [
+        {
+            "root": ".",
+            "extraPaths": ["src-electron/electron-assets/scientific/backend"]
+        }
+    ]
+}

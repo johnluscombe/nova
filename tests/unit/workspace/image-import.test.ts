@@ -1,0 +1,284 @@
+import { mkdtemp, writeFile, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { zipSync, strToU8 } from "fflate";
+import { test, expect } from "vitest";
+import {
+    prepareImport,
+    readMetadata,
+    matchMetadata,
+    extractImages
+} from "../../../src-electron/image-import";
+
+test("ENVI ZIP keeps paired files and opens each header once", async () => {
+    await fixture(async directory => {
+        const archive = path.join(directory, "envi.zip");
+        await writeFile(
+            archive,
+            zipSync({
+                "cube.hdr": strToU8("ENVI\nsamples = 2"),
+                "cube.dat": new Uint8Array([1, 2]),
+                "plain.hdr": strToU8("ENVI\nsamples = 2"),
+                plain: new Uint8Array([3, 4]),
+                "other.png": new Uint8Array([5])
+            })
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["hdr", "dat", "png"])
+        );
+        expect(result.errors).toEqual([]);
+        expect(
+            result.entries.map(entry => path.basename(entry.filePath)).sort()
+        ).toEqual(["cube.hdr", "other.png", "plain.hdr"]);
+        const header = result.entries.find(entry =>
+            entry.filePath.endsWith("cube.hdr")
+        )!.filePath;
+        expect(await readFile(header.replace(/\.hdr$/, ".dat"))).toEqual(
+            Buffer.from([1, 2])
+        );
+        expect(
+            await readFile(path.join(path.dirname(header), "plain"))
+        ).toEqual(Buffer.from([3, 4]));
+    });
+});
+
+/**
+ * Create and clean up isolated files for an import or metadata association
+ * test.
+ *
+ * @param run - Injected process runner used to execute the operation.
+ */
+async function fixture(run: (directory: string) => Promise<void>) {
+    const directory = await mkdtemp(path.join(tmpdir(), "nova-import-"));
+
+    try {
+        await run(directory);
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+}
+
+test("metadata matching uses shared JSON, product stems and explicit asset references", () => {
+    const one = {
+        path: "/metadata/collection.json",
+        name: "collection.json",
+        data: { sensor: "SAR" }
+    };
+
+    expect(matchMetadata("/images/a.tif", [one])).toEqual([one]);
+
+    const json = [
+        {
+            path: "/metadata/collection_metadata.json",
+            name: "collection_metadata.json",
+            data: {}
+        },
+        {
+            path: "/metadata/assets.json",
+            name: "assets.json",
+            data: {
+                assets: {
+                    image: {
+                        href: "https://example.test/files/other.tif?download=1"
+                    }
+                }
+            }
+        }
+    ];
+
+    expect(matchMetadata("/images/collection_SICD.nitf", json)).toEqual([
+        json[0]
+    ]);
+    expect(matchMetadata("/images/other.tif", json)).toEqual([json[1]]);
+    expect(matchMetadata("/images/unknown.tif", json)).toEqual([]);
+});
+test("ZIP import extracts supported nested images and associates JSON", () =>
+    fixture(async directory => {
+        const archive = path.join(directory, "collection.zip");
+
+        await writeFile(
+            archive,
+            zipSync({
+                "collection/image.tif": strToU8("TIFF bytes"),
+                "collection/image.sidd": strToU8("SIDD bytes"),
+                "collection/meta.json": strToU8('{"sensor":"Test SAR"}'),
+                "ignore.txt": strToU8("ignore"),
+                "__MACOSX/._image.tif": strToU8("ignore")
+            })
+        );
+
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["tif", "sidd"])
+        );
+
+        expect(result.errors).toEqual([]);
+        expect(result.entries).toHaveLength(2);
+        expect(await readFile(result.entries[0]!.filePath, "utf8")).toBe(
+            "TIFF bytes"
+        );
+        expect(result.entries[0]!.metadata[0]?.data).toEqual({
+            sensor: "Test SAR"
+        });
+        expect(result.entries[1]!.metadata[0]?.path).toBe(
+            result.entries[0]!.metadata[0]?.path
+        );
+    }));
+test("ZIP traversal fails without leaving extracted files", () =>
+    fixture(async directory => {
+        const archive = path.join(directory, "bad.zip");
+        const imports = path.join(directory, "imports");
+
+        for (const name of [
+            "../escape.tif",
+            "..\\escape.tif",
+            "/absolute.tif",
+            "C:/escape.tif"
+        ]) {
+            await writeFile(
+                archive,
+                zipSync({
+                    [name]: strToU8("bad"),
+                    "image.tif": strToU8("valid")
+                })
+            );
+            await expect(
+                extractImages(archive, imports, new Set(["tif"]))
+            ).rejects.toThrow("Unsafe ZIP entry");
+            expect(await readdir(imports)).toEqual([]);
+        }
+    }));
+test("invalid metadata is reported without discarding the rest of the import", () =>
+    fixture(async directory => {
+        const image = path.join(directory, "image.tif");
+        const json = path.join(directory, "metadata.json");
+
+        await writeFile(image, "fixture");
+        await writeFile(json, "bad JSON");
+
+        const result = await prepareImport(
+            [image, image, json],
+            path.join(directory, "imports"),
+            new Set(["tif"])
+        );
+
+        expect(result.entries).toHaveLength(1);
+        expect(result.entries[0]!.metadata[0]?.error).toBeTruthy();
+        expect(result.errors[0]).toContain("metadata.json");
+        expect(
+            (await readMetadata(path.join(directory, "missing.json"))).error
+        ).toBeTruthy();
+        await writeFile(json, '\uFEFF{"value":42}');
+        expect((await readMetadata(json)).data).toEqual({ value: 42 });
+        await writeFile(json, " ".repeat(5 * 1024 * 1024 + 1));
+        expect((await readMetadata(json)).error).toContain("exceeds 5 MB");
+    }));
+
+test("imports reject excessive metadata and report unsupported or unmatched input", () =>
+    fixture(async directory => {
+        const imports = path.join(directory, "imports");
+        const json = path.join(directory, "alone.json");
+        await writeFile(json, "{}");
+        expect(
+            (await readMetadata(path.join(directory, "image.png"))).error
+        ).toContain("JSON file");
+        await expect(
+            prepareImport(
+                Array.from({ length: 33 }, (_, i) =>
+                    path.join(directory, `${i}.json`)
+                ),
+                imports,
+                new Set(["tif"])
+            )
+        ).rejects.toThrow(/at most 32/);
+        const result = await prepareImport(
+            [json, path.join(directory, "missing.zip")],
+            imports,
+            new Set(["tif"])
+        );
+        expect(result.errors.join("\n")).toContain("No image match");
+        expect(result.errors.join("\n")).toContain("No supported images");
+        expect(result.errors.join("\n")).toContain("missing.zip");
+        const empty = path.join(directory, "empty.zip");
+        await writeFile(
+            empty,
+            zipSync({ "notes.txt": strToU8("not imagery") })
+        );
+        expect(await extractImages(empty, imports, new Set(["tif"]))).toEqual(
+            []
+        );
+        expect(await readdir(imports)).toEqual([]);
+    }));
+
+test("ZIP member-count limits stop resource exhaustion and clean partial extraction", () =>
+    fixture(async directory => {
+        const archive = path.join(directory, "many.zip");
+        const imports = path.join(directory, "imports");
+        await writeFile(
+            archive,
+            zipSync(
+                Object.fromEntries(
+                    Array.from({ length: 10001 }, (_, i) => [
+                        `${i}.txt`,
+                        new Uint8Array()
+                    ])
+                )
+            )
+        );
+        await expect(
+            extractImages(archive, imports, new Set(["tif"]))
+        ).rejects.toThrow(/10,000 entries/);
+        expect(await readdir(imports)).toEqual([]);
+    }));
+
+test("plugin-owned companions remain in ZIP imports without opening extra widgets", async () => {
+    await fixture(async directory => {
+        const archive = path.join(directory, "product.zip");
+        await writeFile(
+            archive,
+            zipSync({
+                "product/demo.manifest": strToU8("Layer data"),
+                "product/layer.payload": new Uint8Array([1]),
+                "other.png": new Uint8Array([2])
+            })
+        );
+        const result = await prepareImport(
+            [archive],
+            path.join(directory, "imports"),
+            new Set(["manifest", "payload", "png"]),
+            [],
+            ["layer.payload"],
+            async files =>
+                new Set(files.filter(file => file.endsWith(".payload")))
+        );
+        expect(
+            result.entries.map(item => path.basename(item.filePath)).sort()
+        ).toEqual(["demo.manifest", "other.png"]);
+        const manifest = result.entries.find(item =>
+            item.filePath.endsWith("demo.manifest")
+        )!;
+        expect(
+            await readFile(
+                path.join(path.dirname(manifest.filePath), "layer.payload")
+            )
+        ).toEqual(Buffer.from([1]));
+    });
+});
+
+test("unsupported image types explain how to install a custom decoder", async () => {
+    await fixture(async directory => {
+        const result = await prepareImport(
+            [path.join(directory, "product.h5")],
+            directory,
+            new Set(["png"])
+        );
+        expect(result.entries).toEqual([]);
+        expect(result.errors.join("\n")).toContain(
+            "Install a plugin for this file type"
+        );
+        expect(result.errors.join("\n")).not.toContain("Attach Metadata");
+    });
+});

@@ -1,0 +1,58 @@
+# Match the bundled Python interpreter and the existing Python formatting style.
+required-version = "==0.17.6"
+target-version = "py312"
+line-length = 80
+indent-width = 4
+force-exclude = true
+extend-exclude = [
+    ".runtime",
+    ".quasar",
+    "coverage",
+    "src-cordova",
+    "src-capacitor"
+]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+skip-magic-trailing-comma = false
+
+# Match the dependency order in AGENTS.md, including shared in-house readers.
+[lint.isort]
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "nova",
+    "first-party",
+    "local-folder"
+]
+no-lines-before = [
+    "standard-library",
+    "third-party",
+    "nova",
+    "first-party",
+    "local-folder"
+]
+known-first-party = [
+    "constants",
+    "contracts",
+    "enums",
+    "imaging",
+    "load_progress",
+    "metadata_json",
+    "reader",
+    "reader_session",
+    "readers",
+    "request_models",
+    "ribbon",
+    "source_adapter",
+    "source_context",
+    "source_validation",
+    "raster",
+    "scientific_test_support"
+]
+
+[lint.isort.sections]
+nova = ["scientific_io_*", "spectra_plugin_sdk"]

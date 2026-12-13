@@ -1,0 +1,26 @@
+{
+    "application": {
+        "label": "UNCLASSIFIED",
+        "background": "#008000",
+        "foreground": "#ffffff"
+    },
+    "products": {
+        "enabled": true,
+        "metadataKeys": [
+            "Classification",
+            "Security Classification",
+            "CollectionID.Classification",
+            "ProductCreation.Classification.classification"
+        ],
+        "styles": {
+            "UNCLASSIFIED": {
+                "background": "#008000",
+                "foreground": "#ffffff"
+            },
+            "U": {
+                "background": "#008000",
+                "foreground": "#ffffff"
+            }
+        }
+    }
+}

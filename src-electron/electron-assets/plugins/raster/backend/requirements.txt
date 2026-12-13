@@ -1,0 +1,5 @@
+# scientific-io 0.1.0 release wheels, pinned by SHA-256.
+scientific-io-core @ https://github.com/johnluscombe/scientific-io/releases/download/0.1.0/scientific_io_core-0.1.0-py3-none-any.whl#sha256=0c89a3f583c6e278947f5b689ab409ec055cdac8ce85faf1a3f219af6a352037
+scientific-io-raster @ https://github.com/johnluscombe/scientific-io/releases/download/0.1.0/scientific_io_raster-0.1.0-py3-none-any.whl#sha256=b6fa73a9229387547570804d3ac4297ed882e62cea960d4acd2fda247375f647
+scientific-io-arrays @ https://github.com/johnluscombe/scientific-io/releases/download/0.1.0/scientific_io_arrays-0.1.0-py3-none-any.whl#sha256=45bc98a64f13b75278a2af94f3d239c880663fed22e1d54ee80c32ddffdab03d
+Pillow>=10
